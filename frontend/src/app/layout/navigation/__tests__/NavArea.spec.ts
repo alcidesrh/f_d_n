@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { NavItem, NavMenu } from '@/core/navigation/userMenus'
+import { useUiStore } from '@/app/ui'
 import { useUserMenusStore } from '@/core/navigation/userMenus'
 import { defineSidebarStore } from '../../sidebarStore'
 import NavArea from '../NavArea.vue'
@@ -81,5 +82,17 @@ describe('NavArea', () => {
     await nextTick()
     expect(boton.attributes('aria-expanded')).toBe('true')
     expect(w.find('.nav-tree--nested').exists()).toBe(true)
+  })
+
+  it('en mini conserva el estado de los menús: el contraído solo muestra su +, el abierto sus ítems', async () => {
+    useUiStore().isMobile = false
+    const w = montar()
+    sidebar.shown = 'mini'
+    await nextTick()
+    expect(w.findAll('.nav-section-title'), 'los dos encabezados siguen').toHaveLength(2)
+    expect(w.find('.nav-tree').exists(), 'contraídos: sin ítems').toBe(false)
+
+    await pulsarMenu(w, 0)
+    expect(w.find('.nav-tree').exists(), 'abierto: sus ítems como íconos').toBe(true)
   })
 })
