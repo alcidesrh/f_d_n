@@ -42,6 +42,17 @@ final class MapeadorVentaTest extends TestCase
         $this->assertNull($c["nacionalidad_id"]);
     }
 
+    public function testPrecompraAnuladaDeLaPaginaVieja(): void
+    {
+        $precompra = ["pagina_web_reserva_id" => "88123", "estado_id" => "4", "creacion_tipo" => "1", "fg_uuid" => null, "fg_dte" => null];
+
+        $this->assertTrue(Mapeador::precompraAnulada($precompra));
+        $this->assertFalse(Mapeador::precompraAnulada(["estado_id" => "1"] + $precompra), "viva: todavía puede pagarse");
+        $this->assertFalse(Mapeador::precompraAnulada(["fg_uuid" => "ABC-123", "fg_dte" => "991"] + $precompra), "con factura: se vendió");
+        $this->assertFalse(Mapeador::precompraAnulada(["pagina_web_reserva_id" => null] + $precompra), "anulada en taquilla");
+        $this->assertFalse(Mapeador::precompraAnulada(["creacion_tipo" => (string) Mapeador::TIPO_ESTACION_AGENCIA] + $precompra), "anulada en agencia");
+    }
+
     public function testBoletoConVoucherDelLegado(): void
     {
         $this->assertTrue(\App\Sincronizacion\Legado\Importacion\Mapeador::esVoucher(["voucher_estacion_id" => "15"]));

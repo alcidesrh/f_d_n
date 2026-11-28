@@ -404,6 +404,23 @@ class Mapeador
         return !empty($old["fg_uuid"]) && !empty($old["fg_dte"]);
     }
 
+    /** `boleto.estado_id` del anulado en el legado. */
+    public const ESTADO_BOLETO_ANULADO = 4;
+
+    /**
+     * Precompra de la página vieja que no se pagó: esa página crea el boleto
+     * al pulsar «pagar» y una tarea del legado lo anula si el pago no termina.
+     * No es una venta ni una anulación de nadie: no se trae, y si ya estaba,
+     * se borra (`PrecomprasAnuladas`). Uno con factura certificada sí se
+     * vendió y se queda. Lo vendido aquí (`FDN:`) se excluye aparte.
+     */
+    public static function precompraAnulada(array $old): bool
+    {
+        return self::canalVenta($old) === CanalVenta::WEB
+            && (int) ($old["estado_id"] ?? 0) === self::ESTADO_BOLETO_ANULADO
+            && !self::facturaCertificada($old);
+    }
+
     /**
      * BoletoVenta de un boleto del legado (fila de `fetchBoletosPorSalida`).
      * El total se recalcula al terminar la salida con sus boletos. Nunca

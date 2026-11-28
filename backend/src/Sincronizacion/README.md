@@ -15,6 +15,7 @@ mientras las estaciones se mudan. Diseño y límites: [ADR-042](../../../docs/ar
 | `Legado/ImportadorLegado`, `Legado/ActualizadorBoletos` | Trae lo que anotaron los triggers del legado. De lo que nació aquí, solo lo que el legado todavía le hace (chequeo, tránsito; movimientos de encomienda): los triggers `trg_sync_proteger_*` no le dejan anularlo ni reasignarlo. |
 | `Legado/Importacion/` | El motor que escribe aquí una salida del legado con su árbol (bus, ruta, boletos, ventas, facturas, encomiendas) y los puestos y alcances de sus usuarios. Era `App\Migration`; la migración masiva ya se hizo y se quitó (ADR-056). |
 | `Legado/ApartadosLegado` | Aparta aquí lo que el legado está por vender (`/api/sincronizacion/legado/*`). |
+| `Legado/PrecomprasAnuladas` | Las precompras de la página vieja que el legado anuló no se guardan aquí: borra las que llegan y, con `app:sincronizacion:borrar-precompras --aplicar`, las de antes (ADR-042 §6.1). |
 | `Ciclo`, `Conciliador` | La vuelta de cada minuto y la comparación de un día. |
 | `BarrerSalidasLegado` | Cada 30 minutos, las salidas del legado que faltan aquí: las trae y deja anotadas las que no pudo. |
 | `Legado/sql/*.sql` | Tablas `sync_*` y triggers del legado. |

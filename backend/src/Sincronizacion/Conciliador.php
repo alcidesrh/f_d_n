@@ -7,6 +7,7 @@ namespace App\Sincronizacion;
 use App\Entity\Enum\EstadoBoletoAsiento;
 use App\Sincronizacion\Legado\ConexionLegado;
 use App\Sincronizacion\Legado\ImportadorLegado;
+use App\Sincronizacion\Legado\Importacion\Mapeador;
 use App\Sincronizacion\Nuevo\EscritorLegado;
 use App\Sincronizacion\Nuevo\Traduccion;
 use Doctrine\DBAL\Connection;
@@ -17,7 +18,8 @@ use Doctrine\DBAL\Connection;
  * sincronización: lo que se perdió por un fallo se ve aquí.
  *
  * Reparar hace solo lo que no puede equivocarse:
- * - trae del legado lo que falta aquí (la importación no duplica);
+ * - trae del legado lo que falta aquí (la importación no duplica), salvo las
+ *   precompras de la página vieja que el legado anuló, que aquí no van;
  * - lleva allá las encomiendas de aquí que no llegaron (por `sync_cambio`);
  * - anula allá los boletos `FDN:` huérfanos: los escribió una venta de aquí
  *   que no se confirmó (el proceso murió entre los dos commits);
@@ -56,8 +58,12 @@ class Conciliador
 
         $alla = [];
         foreach ($this->legado->filas(
-            "SELECT b.id, b.estado_id, b.identificador_web, CONVERT(varchar(19), b.fecha_creacion, 120) AS creado
+            "SELECT b.id, b.estado_id, b.identificador_web, CONVERT(varchar(19), b.fecha_creacion, 120) AS creado,
+                    b.pagina_web_reserva_id, ec.tipoEstacion_id AS creacion_tipo,
+                    fg.sAutorizacionUUIDsat AS fg_uuid, fg.sNumeroDTEsat AS fg_dte
                FROM boleto b JOIN salida s ON s.id = b.salida_id
+               LEFT JOIN estacion ec ON ec.id = b.estacion_creacion_id
+               LEFT JOIN factura_generada fg ON fg.id = b.factura_generada_id
               WHERE s.fecha >= :desde AND s.fecha < :hasta",
             ["desde" => $desde, "hasta" => $hasta],
         ) as $b) {
@@ -96,7 +102,9 @@ class Conciliador
                 continue;
             }
             if (!str_starts_with((string) $b["identificador_web"], Traduccion::PREFIJO)) {
-                $faltanAqui[] = $id;
+                if (!Mapeador::precompraAnulada($b)) {
+                    $faltanAqui[] = $id;
+                }
             } elseif (Traduccion::ocupa((int) $b["estado_id"]) && (string) $b["creado"] < $limite) {
                 $huerfanos[] = $id;
             }

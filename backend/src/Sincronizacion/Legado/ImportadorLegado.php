@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sincronizacion\Legado;
 
+use App\Sincronizacion\Legado\Importacion\Mapeador;
 use App\Sincronizacion\Legado\Importacion\Migrador;
 use App\Sincronizacion\Legado\Importacion\PdoLegado;
 use App\Sincronizacion\Legado\Importacion\DependenciasLegado;
@@ -24,7 +25,9 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  * estaban. Los clientes nuevos del legado se crean aquí con su id.
  *
  * Lo que escribió este sistema allá (`identificador_web` con `FDN:`) no se
- * trae: ya está aquí. Un solo proceso a la vez (bloqueo consultivo).
+ * trae: ya está aquí. Tampoco las precompras de la página vieja que el
+ * legado anuló (`Mapeador::precompraAnulada`). Un solo proceso a la vez
+ * (bloqueo consultivo).
  */
 class ImportadorLegado
 {
@@ -416,7 +419,7 @@ class ImportadorLegado
             throw new \RuntimeException("Hay {$pendientes} clientes de aquí sin llevar al legado: no se trae nada hasta que pasen.");
         }
         $deFdn = static fn(array $fila): bool => str_starts_with((string) ($fila["identificador_web"] ?? ""), Traduccion::PREFIJO);
-        $this->migrador->excluirBoletos($deFdn);
+        $this->migrador->excluirBoletos(static fn(array $fila): bool => $deFdn($fila) || Mapeador::precompraAnulada($fila));
         $this->encomiendas->deAqui($deFdn);
         try {
             $trabajo();

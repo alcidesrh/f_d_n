@@ -70,6 +70,10 @@ La tarea `barrer_salidas_legado` (cada 30 minutos) cubre lo que los triggers no 
 
 El panel de migración, que no tomaba el cerrojo del ciclo, ya no existe (ADR-056): solo la sincronización escribe salidas del legado. `salida.legacy_id` es único, así que una carrera falla en vez de duplicar.
 
+### 6.1. Precompras anuladas de la página vieja (2026-11)
+
+La página web vieja crea el boleto en el legado al pulsar «pagar», y una tarea del legado lo anula si el pago no termina. Esas anulaciones no son ventas ni anulaciones de nadie: eran más de la mitad de las ventas web traídas y casi todas las anulaciones del tablero. `Mapeador::precompraAnulada` las reconoce (canal web, anulado, sin factura certificada) y no se traen: la importación las excluye como a lo `FDN:`, `ActualizadorBoletos` borra la que llegó viva y el legado anula después, y la conciliación no las cuenta como faltantes. `app:sincronizacion:borrar-precompras [--aplicar]` borra las que ya estaban, con su bitácora (`PrecomprasAnuladas`: solo ventas web del legado sin factura, encomiendas ni pago, con todos sus boletos anulados). Mientras el pago está en curso la precompra sigue llegando viva y ocupa el asiento, como en el legado.
+
 ### 7. Modo «solo traer»
 
 Con `SINCRONIZACION_SOLO_TRAER=1`, un FDN (de desarrollo) trae del legado de producción y nunca escribe allá: `ConexionLegado` rechaza toda escritura fuera de las tablas `sync_*` y del esquema, el interruptor deja `sync_config.activo = 0`, no se vigila el flush ni se exporta, y los endpoints del legado responden 503. Solo hacen falta los triggers en el legado, no el bundle.

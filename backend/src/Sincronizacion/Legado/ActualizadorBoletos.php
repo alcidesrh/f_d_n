@@ -26,7 +26,8 @@ use Doctrine\DBAL\Connection;
  * y la conciliación la muestra como estado distinto.
  *
  * Escribe con DBAL (no vuelve al legado) y anota cada cambio en la bitácora
- * del boleto con `detalle.legado`.
+ * del boleto con `detalle.legado`. Una precompra de la página vieja que el
+ * legado anula no pasa a anulada: se borra (`PrecomprasAnuladas`).
  */
 class ActualizadorBoletos
 {
@@ -51,6 +52,7 @@ class ActualizadorBoletos
         private readonly ConexionLegado $legado,
         private readonly Mapeador $mapeador,
         private readonly DependenciasLegado $dependencias,
+        private readonly PrecomprasAnuladas $precompras,
     ) {}
 
     /**
@@ -60,7 +62,7 @@ class ActualizadorBoletos
      */
     public function actualizar(array $legados): array
     {
-        $contadores = ["boleto_actualizado" => 0, "boleto_reasignacion" => 0, "venta_facturada" => 0];
+        $contadores = ["boleto_actualizado" => 0, "boleto_reasignacion" => 0, "venta_facturada" => 0, "precompra_borrada" => 0];
         if ($legados === []) {
             return $contadores;
         }
@@ -86,6 +88,11 @@ class ActualizadorBoletos
                 if ($this->db->transactional(fn(): bool => $this->estado($old, $b, self::NO_DESDE_EL_LEGADO))) {
                     $contadores["boleto_actualizado"]++;
                 }
+                continue;
+            }
+            if (Mapeador::precompraAnulada($old)
+                && $this->db->transactional(fn(): array => $this->precompras->borrar([(int) $b["id"]]))["boletos"] > 0) {
+                $contadores["precompra_borrada"]++;
                 continue;
             }
             $this->db->transactional(function () use ($old, $b, &$contadores, &$ventas) {
@@ -214,6 +221,7 @@ class ActualizadorBoletos
     {
         return $this->legado->filas(
             "SELECT b.id, b.estado_id, b.reasignado_id, b.identificador_web,
+                    b.pagina_web_reserva_id, ec.tipoEstacion_id AS creacion_tipo,
                     CONVERT(varchar(19), b.fecha_creacion, 120) AS fecha_creacion,
                     CONVERT(varchar(19), b.fecha_actualizacion, 120) AS fecha_actualizacion,
                     LEFT(LTRIM(RTRIM(CONCAT(u.names, ' ', u.surnames))), 100) AS usuario_nombre,
@@ -223,6 +231,7 @@ class ActualizadorBoletos
                     fg.importeTotal AS fg_total, fl.empresa_id AS fg_empresa_id
                FROM boleto b
                LEFT JOIN custom_user u ON u.id = COALESCE(b.usuario_actualizacion_id, b.usuario_creacion_id)
+               LEFT JOIN estacion ec ON ec.id = b.estacion_creacion_id
                LEFT JOIN factura_generada fg ON fg.id = b.factura_generada_id
                LEFT JOIN factura fl ON fl.id = fg.factura_id
               WHERE b.id IN (" . implode(",", array_map("intval", $ids)) . ")",
