@@ -107,7 +107,8 @@ export function crearApp(idioma: Idioma, historia: RouterHistory, opciones: { ss
       pt: { select: { transition: conPanel, overlay: { class: SELECT_PANEL } }, datepicker: { transition: conPanel } },
       theme: {
         preset: Marca,
-        options: { darkModeSelector: '.oscuro', cssLayer: { name: 'primevue', order: 'theme, base, primevue, components, utilities' } },
+        // Solo claro: nada pone una clase de modo oscuro, así que PrimeVue no genera el suyo.
+        options: { darkModeSelector: false, cssLayer: { name: 'primevue', order: 'theme, base, primevue, components, utilities' } },
       },
     })
     .use(formkit, defaultConfig(formkitConfig(idioma)()))
