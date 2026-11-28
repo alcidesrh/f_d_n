@@ -16,6 +16,11 @@
 
    El CSS que solo sirve a un componente va en su `<style scoped>`, no aquí.
    Ver docs/frontend/apariencia.md. */
+/* PrimeVue en su propia capa (main.ts), entre la base y las utilidades de Tailwind: `hidden`,
+   `p-0`, `lg:flex`… ganan a sus estilos, y el reset de Tailwind no los pisa. Lo que está fuera
+   de capa (este archivo y los <style> de los componentes) gana a todas. */
+@layer theme, base, primevue, components, utilities;
+
 @import "tailwindcss";
 @import "tailwindcss-primeui";
 
