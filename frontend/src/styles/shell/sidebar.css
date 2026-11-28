@@ -193,6 +193,12 @@
   }
 }
 
+/* Ítem sin destino: el árbol del sidebar (`NavTree`) y la barra de menús de la cabecera (`NavMenuBar`). */
+.nav-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .menu-icon {
   display: flex;
   justify-content: center;
