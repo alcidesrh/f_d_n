@@ -225,12 +225,15 @@ export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
   },
 }
 
-/** Secciones del editor, en orden. */
-export const GRUPOS: readonly { titulo: string; claves: readonly ClaveAjuste[] }[] = [
-  { titulo: 'Color', claves: ['modo', 'primario', 'superficie', 'contraste', 'fondo'] },
-  { titulo: 'Forma', claves: ['estilo', 'esquinas', 'densidad', 'sombras'] },
-  { titulo: 'Texto', claves: ['texto', 'fuente'] },
-  { titulo: 'Movimiento', claves: ['movimiento'] },
+/** Color de una sección del editor (su cabecera y su borde); cada sección tiene el suyo. */
+export type Tono = 'violeta' | 'esmeralda' | 'ambar' | 'cielo'
+
+/** Secciones del editor, en orden: su ícono y su tono las distinguen unas de otras. */
+export const GRUPOS: readonly { titulo: string; icono: string; tono: Tono; claves: readonly ClaveAjuste[] }[] = [
+  { titulo: 'Color', icono: 'palette-outline', tono: 'violeta', claves: ['modo', 'primario', 'superficie', 'contraste', 'fondo'] },
+  { titulo: 'Forma', icono: 'shapes-outline', tono: 'esmeralda', claves: ['estilo', 'esquinas', 'densidad', 'sombras'] },
+  { titulo: 'Texto', icono: 'text-fields-outline', tono: 'ambar', claves: ['texto', 'fuente'] },
+  { titulo: 'Movimiento', icono: 'animation-outline', tono: 'cielo', claves: ['movimiento'] },
 ]
 
 export const CLAVES = Object.keys(AJUSTES) as ClaveAjuste[]

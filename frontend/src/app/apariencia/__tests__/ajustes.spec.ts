@@ -15,6 +15,11 @@ describe('catálogo', () => {
     expect([...enGrupos].sort()).toEqual([...CLAVES].sort())
   })
 
+  it('cada sección del editor tiene su tono y su ícono, para distinguirla de las demás', () => {
+    expect(new Set(GRUPOS.map((g) => g.tono)).size).toBe(GRUPOS.length)
+    expect(new Set(GRUPOS.map((g) => g.icono)).size).toBe(GRUPOS.length)
+  })
+
   it('solo el modo, los colores y el estilo regeneran el preset', () => {
     expect([...CLAVES_DEL_PRESET].sort()).toEqual(['estilo', 'modo', 'primario', 'superficie'])
   })
