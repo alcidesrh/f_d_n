@@ -29,7 +29,8 @@ async function bootstrap() {
     .use(router)
     .use(formkitPlugin, formkitDefaultConfig(formkitConfig()))
     // Sin modo oscuro propio de PrimeVue: el oscuro sale de invertir las rampas (app/apariencia/preset.ts).
-    .use(PrimeVue, { locale: es, theme: { options: { darkModeSelector: false } } })
+    // En la capa `primevue` (orden en styles/main.css): las utilidades de Tailwind le ganan.
+    .use(PrimeVue, { locale: es, theme: { options: { darkModeSelector: false, cssLayer: { name: "primevue", order: "theme, base, primevue, components, utilities" } } } })
     .use(DialogService)
     .use(ConfirmationService)
     .use(ToastService);

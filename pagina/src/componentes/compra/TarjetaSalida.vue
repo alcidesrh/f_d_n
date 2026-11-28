@@ -7,7 +7,7 @@
 -->
 <template>
   <article
-    class="overflow-hidden rounded-2xl border bg-white shadow-tarjeta transition-colors"
+    class="overflow-hidden rounded-2xl border bg-surface-0 shadow-tarjeta transition-colors"
     :class="
       elegida
         ? 'border-2 border-acento-500 bg-acento-50 shadow-md ring-2 ring-acento-500/40'
@@ -191,7 +191,7 @@ const idBase = computed(() => `salida-${props.s.id}-${props.s.trayecto}`);
 const ocupado = computed(() => porcentajeOcupado(props.s));
 const agotada = computed(() => props.s.disponibles <= 0);
 const claseBoton =
-  "inline-flex items-center gap-1.5 rounded-lg border border-marca-700 bg-marca-700 px-3 py-1.5 text-sm font-medium text-white";
+  "inline-flex items-center gap-1.5 rounded-lg border border-marca-700 bg-marca-700 px-3 py-1.5 text-sm font-medium text-primary-contrast";
 
 // Acordeón suave: el panel crece desde 0 (altura y opacidad) y se pliega al cerrar.
 function alEntrar(el: Element, hecho: () => void) {

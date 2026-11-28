@@ -168,42 +168,32 @@ onBeforeUnmount(() => {
  */
 
 .tablero {
-  --secuencial-min: #e6f0fd;
-  --secuencial-max: #0d366b;
+  /* Escala de la ocupación sobre el primario: la rampa ya se invierte en oscuro. */
+  --secuencial-min: color-mix(in oklab, var(--p-primary-500) 12%, var(--p-surface-100));
+  --secuencial-max: var(--p-primary-800);
   --estado-bueno: #0ca30c;
   --estado-alerta: #fab219;
   --estado-serio: #ec835a;
   --estado-critico: #d03b3b;
-  --estado-info: #2a78d6;
+  --estado-info: light-dark(#2a78d6, #3987e5);
   --estado-generico: var(--p-emerald-500);
   /* Distribución de la venta: un color por puesto en todas las vistas (la
      mayor siempre --cat-1…, `DonaPorciones`); la cola agrupada ("Otros"), en
      gris. El porcentaje sobre cada cuña va en blanco o casi negro según la
      luminancia de su fondo (--cat-N-tinta). */
-  --cat-1: #2a78d6;
-  --cat-2: #eb6834;
-  --cat-3: #1baf7a;
-  --cat-4: #eda100;
-  --cat-5: #e87ba4;
+  --cat-1: light-dark(#2a78d6, #3987e5);
+  --cat-2: light-dark(#eb6834, #d95926);
+  --cat-3: light-dark(#1baf7a, #199e70);
+  --cat-4: light-dark(#eda100, #c98500);
+  --cat-5: light-dark(#e87ba4, #d55181);
   --cat-6: #008300;
-  --cat-1-tinta: #ffffff;
+  --cat-1-tinta: light-dark(#ffffff, #0b0b0b);
   --cat-2-tinta: #0b0b0b;
   --cat-3-tinta: #0b0b0b;
   --cat-4-tinta: #0b0b0b;
   --cat-5-tinta: #0b0b0b;
   --cat-6-tinta: #ffffff;
   --dona-otros: var(--p-surface-300);
-}
-.dark .tablero {
-  --secuencial-min: #1b2636;
-  --secuencial-max: #9ec5f4;
-  --estado-info: #3987e5;
-  --cat-1: #3987e5;
-  --cat-2: #d95926;
-  --cat-3: #199e70;
-  --cat-4: #c98500;
-  --cat-5: #d55181;
-  --cat-1-tinta: #0b0b0b;
 }
 .fila-1-1 {
   display: grid;

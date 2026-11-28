@@ -46,7 +46,7 @@
 
     <!-- La clase va en el envoltorio: Vue reescribiría el class del mapa y le borraría las clases de MapLibre. -->
     <div :class="maximizado ? 'mapa-maximizado flex min-h-0 flex-1 flex-col' : ''">
-      <div ref="mapaEl" class="mapa-tarifas rounded-border border border-surface-200" role="application" aria-label="Mapa de tarifas" />
+      <div ref="mapaEl" class="mapa-pantalla mapa-tarifas rounded-border border border-surface-200" role="application" aria-label="Mapa de tarifas" />
     </div>
 
     <!-- Debajo del mapa: al aparecer no lo desplazan. -->
@@ -391,19 +391,14 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style>
+<style scoped>
 .mapa-tarifas {
-  height: clamp(24rem, 66dvh, 46rem);
-  width: 100%;
-  z-index: 0;
+  --mapa-alto: clamp(24rem, 66dvh, 46rem);
 }
-.mapa-maximizado .mapa-tarifas {
-  height: 100%;
-  min-height: 18rem;
-}
-.tarifa-tip {
-  font-weight: 500;
-}
+</style>
+
+<!-- Sin `scoped`: el indicador y el popup se arman con `document.createElement` sobre el mapa (sin scope id). -->
+<style>
 .tarifa-indicador__boton {
   display: grid;
   place-items: center;

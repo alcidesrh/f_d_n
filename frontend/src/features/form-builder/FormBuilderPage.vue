@@ -47,11 +47,11 @@ function onClearAll() {
 </script>
 
 <!--
-  Estilos NO scoped: los nodos los renderiza FormKitSchema fuera del árbol
-  de scope ids de este componente. Namespaced bajo `.fb-preview`.
+  Los nodos los renderiza FormKitSchema fuera del árbol de scope ids de este
+  componente: `:deep()` bajo `.fb-preview`.
 -->
-<style>
-.fb-preview .fb-cell {
+<style scoped>
+.fb-preview :deep(.fb-cell) {
   position: relative;
   min-height: 76px;
   padding: 0.75rem;
@@ -63,17 +63,17 @@ function onClearAll() {
     box-shadow 0.15s ease;
 }
 
-.fb-preview .fb-cell:hover {
+.fb-preview :deep(.fb-cell:hover) {
   border-color: var(--p-primary-color);
 }
 
-.fb-preview .fb-cell--selected {
+.fb-preview :deep(.fb-cell--selected) {
   border-color: var(--p-primary-color);
   border-style: solid;
   box-shadow: inset 0 0 0 1px var(--p-primary-color);
 }
 
-.fb-preview .fb-cell--empty::after {
+.fb-preview :deep(.fb-cell--empty)::after {
   content: '+';
   position: absolute;
   inset: 0;

@@ -117,7 +117,7 @@
           <TabPanel value="en-camino">
             <p v-if="!enCamino.length" class="m-0 py-6 text-center text-sm text-muted-color">No hay envíos en camino desde ni hacia sus almacenes.</p>
             <div v-else class="flex flex-col gap-2">
-              <article v-for="m in enCamino" :key="m.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-surface-200 p-3 dark:border-surface-700">
+              <article v-for="m in enCamino" :key="m.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-surface-200 p-3">
                 <div class="flex min-w-0 flex-col gap-0.5">
                   <span class="font-medium">{{ cantidad(String(-Number(m.cantidad))) }} {{ m.articulo.unidad }} de «{{ m.articulo.nombre }}»</span>
                   <span class="flex items-center gap-1 text-sm">{{ m.almacen.nombre }} <icon name="arrow-forward" sm /> {{ m.destino?.nombre ?? "—" }}</span>

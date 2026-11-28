@@ -29,6 +29,14 @@ frontend/src/app/apariencia/
 
 El CSS que solo sirve a un componente queda en su `<style scoped>`: aquí va solo lo global.
 
+## Capas CSS
+
+`styles/main.css` fija el orden `theme, base, primevue, components, utilities`. PrimeVue genera su CSS en la capa
+`primevue` (`cssLayer` en `main.ts`) y los elementos HTML de `base.css` van en `base`, así que una utilidad de
+Tailwind (`justify-between` en un `Button`, `text-xs` en un `InputText`, `text-primary` en un enlace) les gana. Lo que
+no está en ninguna capa (`shell/`, `primevue/`, los `<style>` de los componentes) gana a todas: ahí van los ajustes
+que deben pisar a PrimeVue aunque el componente lleve utilidades.
+
 ## Los tres niveles
 
 Son los mismos de PrimeVue (primitivos → semánticos → componentes), un nivel más arriba:

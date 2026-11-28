@@ -2,15 +2,28 @@
    aquí solo lo que se dibuja encima con HTML. Los colores de rampa ya se invierten
    en oscuro (AGENTS.md): el chip slate-800 queda claro sobre el mapa oscuro. */
 
+/* El mapa de una pantalla (seguimiento, reproducción, tarifas): alto según el viewport
+   (`--mapa-alto` lo cambia); maximizado, el que le deja su contenedor. */
+.mapa-pantalla {
+  height: var(--mapa-alto, clamp(22rem, 60dvh, 44rem));
+  width: 100%;
+  z-index: 0;
+}
+.mapa-maximizado .mapa-pantalla {
+  height: 100%;
+  min-height: 18rem;
+}
+
 /* Etiqueta fija de un punto (`Etiquetas`): a la derecha, con su saeta hacia él. */
 .mapa-chip {
   padding: 1px 6px;
-  font-size: 10px;
+  /* 10px con la raíz de fábrica (15px); crece con «Tamaño del texto». */
+  font-size: 0.667rem;
   line-height: 1.4;
   font-weight: 700;
   color: var(--p-slate-50);
   background: var(--p-slate-800);
-  border-radius: 4px;
+  border-radius: var(--p-border-radius-sm);
   white-space: nowrap;
   pointer-events: none;
 }

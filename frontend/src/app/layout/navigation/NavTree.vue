@@ -193,9 +193,6 @@ const toggle = (id: number) => props.sidebar.toggleItem(id);
 </script>
 
 <style scoped>
-.sidebar-menu {
-  background-color: var(--p-surface-0);
-}
 .nav-tree--nested {
   padding: 0;
 }
@@ -238,10 +235,6 @@ const toggle = (id: number) => props.sidebar.toggleItem(id);
   background: none;
 }
 
-.nav-disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 /* `mini`: un ítem con hijos lleva una marca en la esquina y se resalta mientras su panel está abierto. */
 .menu-link--flyout {
   position: relative;

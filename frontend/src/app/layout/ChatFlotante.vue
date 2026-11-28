@@ -29,7 +29,7 @@ function invocarChat() {
 }
 </script>
 
-<style>
+<style scoped>
 .chat-flotante {
   bottom: calc(1rem + env(safe-area-inset-bottom));
   background: var(--p-surface-0);

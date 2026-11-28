@@ -15,7 +15,8 @@
      xl   ≥ 80rem (1280px)   Wide desktop
    Son los de Tailwind; se declaran aquí para que la escala sea explícita.
    `sm` (40rem) y `2xl` (96rem) siguen existiendo en Tailwind pero no son
-   cortes del layout. En JS: `app/breakpoints.ts` (mismos valores). */
+   cortes del layout. En JS: `app/breakpoints.ts` (mismos valores). La página web
+   (pagina/src/assets/main.css) los repite: cambiar los dos. */
 @theme {
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;

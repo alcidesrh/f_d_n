@@ -89,7 +89,7 @@
 
           <p v-if="!form.seleccion.length" class="m-0 text-sm text-muted-color">Todavía no hay nadie seleccionado: no se registrará la actividad de nadie.</p>
           <ul v-else class="m-0 flex list-none flex-col gap-1 p-0">
-            <li v-for="(e, i) in form.seleccion" :key="`${e.tipo}-${e.id}-${e.desde}-${e.hasta}`" class="flex items-center justify-between gap-2 rounded-md bg-surface-100 px-3 py-1.5 text-sm dark:bg-surface-800">
+            <li v-for="(e, i) in form.seleccion" :key="`${e.tipo}-${e.id}-${e.desde}-${e.hasta}`" class="flex items-center justify-between gap-2 rounded-md bg-surface-100 px-3 py-1.5 text-sm">
               <span class="min-w-0 truncate">
                 <Tag :value="tiposSeleccion.find((t) => t.value === e.tipo)?.label" severity="secondary" class="mr-2" />{{ e.nombre ?? `${e.tipo} ${e.id}` }}
                 <span v-if="e.desde || e.hasta" class="text-xs text-muted-color"> · {{ vigencia(e) }}</span>

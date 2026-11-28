@@ -60,13 +60,13 @@
           </header>
 
           <div v-if="detalle.resumen" class="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
-            <div v-for="c in cifras" :key="c.etiqueta" class="rounded-md bg-surface-100 px-3 py-2 dark:bg-surface-800">
+            <div v-for="c in cifras" :key="c.etiqueta" class="rounded-md bg-surface-100 px-3 py-2">
               <div class="text-xs text-muted-color">{{ c.etiqueta }}</div>
               <div class="text-lg font-semibold" :class="{ 'text-red-500': c.alerta }">{{ c.valor }}</div>
             </div>
           </div>
           <ul v-if="operaciones.length" class="m-0 flex list-none flex-wrap gap-1.5 p-0 text-xs">
-            <li v-for="[op, n] in operaciones" :key="op" class="rounded-full bg-surface-100 px-2.5 py-1 dark:bg-surface-800">{{ op }}: {{ n }}</li>
+            <li v-for="[op, n] in operaciones" :key="op" class="rounded-full bg-surface-100 px-2.5 py-1">{{ op }}: {{ n }}</li>
           </ul>
 
           <div class="flex flex-wrap items-center gap-3">

@@ -53,7 +53,7 @@
             </dd>
           </div>
         </dl>
-        <p v-if="t.resultado === 'error' && t.error" class="m-0 break-words text-sm text-red-600 dark:text-red-400">{{ t.error }}</p>
+        <p v-if="t.resultado === 'error' && t.error" class="m-0 break-words text-sm text-red-600">{{ t.error }}</p>
         <p v-else-if="describirResumen(t.resumen)" class="m-0 break-words text-xs text-muted-color">Última corrida: {{ describirResumen(t.resumen) }}</p>
       </li>
     </ul>

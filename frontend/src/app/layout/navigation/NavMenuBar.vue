@@ -104,8 +104,4 @@ function onRoot(event: MouseEvent, item: NavItem) {
     display: inline;
   }
 }
-.nav-disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 </style>

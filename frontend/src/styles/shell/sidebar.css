@@ -73,7 +73,8 @@
 
 .sidebar-menu {
   list-style: none;
-  padding: 0px 0;
+  padding: 0;
+  background-color: var(--p-surface-0);
 }
 /* Vista del panel, arriba a la orilla del contenido. Debajo de `lg` (drawer) no hay barra:
    las vistas son de escritorio. */
@@ -190,6 +191,12 @@
       color: inherit;
     }
   }
+}
+
+/* Ítem sin destino: el árbol del sidebar (`NavTree`) y la barra de menús de la cabecera (`NavMenuBar`). */
+.nav-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .menu-icon {

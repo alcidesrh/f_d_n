@@ -31,7 +31,7 @@
           <span class="text-xs text-muted-color">Mínimo {{ config.limites.cierreMinimo }}: los asientos apartados se liberan a más tardar 30 minutos antes de salir.</span>
         </label>
 
-        <fieldset class="m-0 flex flex-col gap-5 rounded-xl border border-surface-200 p-4 dark:border-surface-700">
+        <fieldset class="m-0 flex flex-col gap-5 rounded-xl border border-surface-200 p-4">
           <legend class="px-1 font-semibold">Modificación de compras por el cliente</legend>
 
           <label class="flex flex-col gap-1.5">

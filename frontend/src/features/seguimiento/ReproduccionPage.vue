@@ -47,7 +47,7 @@
       <div class="flex min-w-0 flex-col gap-3">
         <!-- La clase dinámica va en el padre: Vue reescribiría el class del contenedor de MapLibre y le borraría las clases que él añade. -->
         <div class="relative" :class="{ 'mapa-maximizado min-h-[18rem] flex-1': maximizado }">
-          <div ref="mapaEl" class="mapa-reproduccion rounded-border border border-surface-200" role="application" aria-label="Mapa de la trayectoria" />
+          <div ref="mapaEl" class="mapa-pantalla rounded-border border border-surface-200" role="application" aria-label="Mapa de la trayectoria" />
           <p v-if="(!trayectoria && !telefono) || puntos.length === 0" class="pointer-events-none absolute inset-x-0 top-1/2 z-[500] mx-auto w-fit max-w-[90%] -translate-y-1/2 rounded-border bg-surface-0/90 px-3 py-2 text-center text-sm shadow">
             <template v-if="cargando">Cargando la trayectoria…</template>
             <template v-else-if="trayectoria">Esta salida no tiene lecturas GPS guardadas.</template>
@@ -465,14 +465,3 @@ onBeforeUnmount(() => {
   marcador = null;
 });
 </script>
-
-<style>
-.mapa-reproduccion {
-  height: clamp(22rem, 60dvh, 44rem);
-  width: 100%;
-  z-index: 0;
-}
-.mapa-maximizado .mapa-reproduccion {
-  height: 100%;
-}
-</style>

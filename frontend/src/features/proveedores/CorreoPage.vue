@@ -109,7 +109,7 @@
           <h3 class="m-0 text-sm font-semibold">Webhook de entrada</h3>
           <p class="m-0 text-muted-color">Pegue esta URL en MailPace (Domain → Inbound) para que lo que llega al dominio de entrada aparezca en el correo de cada usuario.</p>
           <div class="flex items-center gap-1.5">
-            <code class="min-w-0 flex-1 truncate rounded-border bg-surface-100 px-2 py-1.5 text-xs dark:bg-surface-800" :title="config.webhook">{{ config.webhook }}</code>
+            <code class="min-w-0 flex-1 truncate rounded-border bg-surface-100 px-2 py-1.5 text-xs" :title="config.webhook">{{ config.webhook }}</code>
             <Button severity="secondary" text rounded aria-label="Copiar la URL" @click="copiar"><template #icon><icon :name="copiado ? 'check' : 'content-copy-outline'" /></template></Button>
           </div>
           <Tag :value="config.claveWebhook ? 'Firma verificada' : 'Sin clave: se rechaza'" :severity="config.claveWebhook ? 'success' : 'warn'" class="self-start" />
