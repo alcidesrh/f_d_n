@@ -62,7 +62,7 @@
     <div class="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem]" :class="maximizado ? 'min-h-0 flex-1 grid-rows-[minmax(18rem,1fr)_auto] @4xl:grid-rows-1' : ''">
       <!-- La clase dinámica va en el padre: Vue reescribiría el class del contenedor de MapLibre y le borraría las clases que él añade. -->
       <div class="relative min-h-0" :class="{ 'mapa-maximizado': maximizado }">
-        <div ref="mapaEl" class="mapa-buses rounded-border border border-surface-200" role="application" aria-label="Mapa de buses en recorrido" />
+        <div ref="mapaEl" class="mapa-pantalla rounded-border border border-surface-200" role="application" aria-label="Mapa de buses en recorrido" />
         <p v-if="datos && !cargando && visibles.length === 0 && telefonos.length === 0" class="pointer-events-none absolute inset-x-0 top-1/2 z-[500] mx-auto w-fit -translate-y-1/2 rounded-border bg-surface-0/90 px-3 py-2 text-sm shadow">{{ filtro.soloGps ? "Ningún bus está enviando GPS" : "No hay buses en recorrido" }}{{ hayFiltro ? " con este filtro" : " en este momento" }}.<template v-if="filtro.soloGps && simulados > 0"> Apague «Solo con GPS» para ver los {{ simulados }} simulados.</template></p>
       </div>
 
@@ -530,15 +530,3 @@ onBeforeUnmount(() => {
   estelas.clear();
 });
 </script>
-
-<style>
-.mapa-buses {
-  height: clamp(22rem, 60dvh, 44rem);
-  width: 100%;
-  z-index: 0;
-}
-.mapa-maximizado .mapa-buses {
-  height: 100%;
-  min-height: 18rem;
-}
-</style>
