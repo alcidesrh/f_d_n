@@ -5,7 +5,8 @@
 @import "tailwindcss";
 @import "tailwindcss-primeui";
 
-/* Mismos cortes que el frontend (docs/frontend/responsive.md): mobile-first. */
+/* Mismos cortes que el frontend (docs/frontend/responsive.md): mobile-first. Copia de
+   frontend/src/styles/tema/tokens.css (proyectos sin paquete común): cambiar los dos. */
 @theme {
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;
@@ -109,7 +110,8 @@ body {
 /*
   Select agrupado (estaciones por departamento): las opciones llevan un fondo
   apenas distinto del de los grupos para separarlas a la vista. Sin efecto en la
-  opción elegida ni en la que tiene el foco o el puntero.
+  opción elegida ni en la que tiene el foco o el puntero. Misma regla que
+  frontend/src/styles/primevue/select.css: cambiar las dos.
 */
 .p-select-list:has(> .p-select-option-group)
   > .p-select-option:not(.p-select-option-selected, .p-focus, :hover) {

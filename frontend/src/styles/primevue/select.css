@@ -7,6 +7,7 @@
   Select agrupado (estaciones por departamento, rutas por origen…): las opciones
   llevan un fondo apenas distinto del de los grupos para separarlas a la vista.
   Sin efecto en la opción elegida ni en la que tiene el foco o el puntero.
+  La página web (pagina/src/assets/main.css) la repite: cambiar las dos.
 */
 .p-select-list:has(> .p-select-option-group)
   > .p-select-option:not(.p-select-option-selected, .p-focus, :hover) {
