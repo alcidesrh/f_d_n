@@ -7,7 +7,7 @@
   height: 100%;
   text-align: left;
   border: 1px solid var(--p-content-border-color);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   background: var(--p-content-background);
   overflow: hidden;
   transition:
