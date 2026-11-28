@@ -57,7 +57,7 @@
         </Button>
         <div v-if="llegada(m) || vencido(m)" class="momento__detalle flex flex-col gap-1 text-xs">
           <p v-if="llegada(m)" class="m-0 text-muted-color">{{ llegada(m) }}</p>
-          <p v-if="vencido(m)" class="m-0 flex items-center gap-1 text-amber-700 dark:text-amber-400" role="status"><icon name="build-outline" />Este bus tiene el mantenimiento vencido. Puede programarlo igual.</p>
+          <p v-if="vencido(m)" class="m-0 flex items-center gap-1 text-amber-700" role="status"><icon name="build-outline" />Este bus tiene el mantenimiento vencido. Puede programarlo igual.</p>
         </div>
       </li>
     </ol>
