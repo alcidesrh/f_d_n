@@ -391,13 +391,14 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style>
+<style scoped>
 .mapa-tarifas {
   --mapa-alto: clamp(24rem, 66dvh, 46rem);
 }
-.tarifa-tip {
-  font-weight: 500;
-}
+</style>
+
+<!-- Sin `scoped`: el indicador y el popup se arman con `document.createElement` sobre el mapa (sin scope id). -->
+<style>
 .tarifa-indicador__boton {
   display: grid;
   place-items: center;
