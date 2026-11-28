@@ -193,9 +193,6 @@ const toggle = (id: number) => props.sidebar.toggleItem(id);
 </script>
 
 <style scoped>
-.sidebar-menu {
-  background-color: var(--p-surface-0);
-}
 .nav-tree--nested {
   padding: 0;
 }
