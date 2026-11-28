@@ -14,8 +14,8 @@
 
   /*
    * Ocupados (venta, ADR-021/023): tonos claros que no chocan con los libres
-   * (A y B pizarra) ni entre sí. Estación = azul, página = ámbar,
-   * agencia = esmeralda, cortesía = lima, voucher = rosa; la
+   * (A y B pizarra) ni entre sí. Estación = esmeralda, página = ámbar,
+   * agencia = azul, cortesía = lima, voucher = gris; la
    * preventa es un contorno naranja punteado (es temporal).
    */
 
@@ -23,11 +23,11 @@
   --bm-occupied-stroke: color-mix(in srgb, var(--p-emerald-600, #059669) 80%, var(--p-content-background));
   --bm-occupied-ink: var(--p-emerald-800, #065f46);
 
-  --bm-sold-agency: color-mix(in srgb, var(--p-blue-500, #14b8a6) 22%, var(--p-content-background));
-  --bm-sold-agency-stroke: color-mix(in srgb, var(--p-blue-600, #0d9488) 65%, var(--p-content-background));
-  --bm-sold-agency-ink: var(--p-blue-800, #115e59);
+  --bm-sold-agency: color-mix(in srgb, var(--p-blue-500, #3b82f6) 22%, var(--p-content-background));
+  --bm-sold-agency-stroke: color-mix(in srgb, var(--p-blue-600, #2563eb) 65%, var(--p-content-background));
+  --bm-sold-agency-ink: var(--p-blue-800, #1e40af);
 
-  --bm-sold-web: color-mix(in srgb, var(--p-amber-500, #fbbf24) 20%, var(--p-content-background));
+  --bm-sold-web: color-mix(in srgb, var(--p-amber-500, #f59e0b) 20%, var(--p-content-background));
   --bm-sold-web-stroke: color-mix(in srgb, var(--p-amber-600, #d97706) 78%, var(--p-content-background));
   --bm-sold-web-ink: var(--p-amber-800, #92400e);
 
@@ -35,9 +35,9 @@
   --bm-courtesy-stroke: color-mix(in srgb, var(--p-lime-600, #65a30d) 70%, var(--p-content-background));
   --bm-courtesy-ink: var(--p-lime-800, #3f6212);
 
-  --bm-voucher: color-mix(in srgb, var(--p-neutral-200, #fb7185) 22%, var(--p-content-background));
-  --bm-voucher-stroke: color-mix(in srgb, var(--p-neutral-800, #f43f5e) 60%, var(--p-content-background));
-  --bm-voucher-ink: var(--p-neutral-800, #9f1239);
+  --bm-voucher: color-mix(in srgb, var(--p-neutral-200, #e5e5e5) 22%, var(--p-content-background));
+  --bm-voucher-stroke: color-mix(in srgb, var(--p-neutral-800, #262626) 60%, var(--p-content-background));
+  --bm-voucher-ink: var(--p-neutral-800, #262626);
 
   --bm-reserved: var(--p-orange-500, #f97316);
   --bm-reserved-soft: color-mix(in srgb, var(--p-orange-500, #f97316) 10%, var(--p-content-background));
