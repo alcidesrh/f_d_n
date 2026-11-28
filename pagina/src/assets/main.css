@@ -78,9 +78,9 @@ body {
     --p-button-primary-hover-border-color: var(--color-acento-600);
     --p-button-primary-active-background: var(--color-acento-700);
     --p-button-primary-active-border-color: var(--color-acento-700);
-    --p-button-primary-color: #fff;
-    --p-button-primary-hover-color: #fff;
-    --p-button-primary-active-color: #fff;
+    --p-button-primary-color: var(--p-primary-contrast-color);
+    --p-button-primary-hover-color: var(--p-primary-contrast-color);
+    --p-button-primary-active-color: var(--p-primary-contrast-color);
     font-weight: 600;
   }
   .prosa p {
