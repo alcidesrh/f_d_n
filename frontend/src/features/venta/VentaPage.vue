@@ -50,15 +50,15 @@
 
           <section class="panel flex flex-col gap-3">
             <div class="grid grid-cols-2 items-start gap-x-2 gap-y-1.5 md:gap-3 @xl:grid-cols-3">
-              <div class="campo col-span-2 @xl:col-span-1">
+              <div class="campo filtro col-span-2 @xl:col-span-1">
                 <span class="text-sm font-medium">Fecha de salida</span>
                 <DatePicker size="small" v-model="store.fecha" date-format="dd/mm/yy" show-icon fluid @update:model-value="store.cargarSalidas()" />
               </div>
-              <label class="campo col-span-1">
+              <label class="campo filtro col-span-1">
                 <span class="text-sm font-medium">Sube en</span>
                 <estacion-select size="small" v-model="store.estacionId" :estaciones="store.contexto?.estaciones ?? []" :propio="store.contexto?.estacion?.departamento" placeholder="Todas" @update:model-value="store.cambiarFiltroEstacion()" />
               </label>
-              <label class="campo col-span-1">
+              <label class="campo filtro col-span-1">
                 <span class="text-sm font-medium">Baja en</span>
                 <estacion-select size="small" v-model="store.destinoId" :estaciones="store.contexto?.estaciones ?? []" show-clear placeholder="Todas" @update:model-value="store.cambiarFiltroEstacion()" />
               </label>
@@ -628,7 +628,7 @@ const consecuenciaFallo = computed(() => {
   color: var(--p-text-color);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--p-surface-900) 18%, transparent);
 }
-.campo {
+.filtro {
   position: relative;
 }
 /* Móvil: menos aire vertical (paneles, etiquetas e inputs) sin achicar la letra. */
@@ -639,10 +639,10 @@ const consecuenciaFallo = computed(() => {
   .panel.cliente {
     padding: 0.625rem 0.75rem;
   }
-  .campo {
+  .filtro {
     gap: 0.125rem;
   }
-  .campo > span {
+  .filtro > span {
     font-size: 0.8125rem;
     line-height: 1.2;
   }
