@@ -41,8 +41,18 @@ habían rendido a eso (cuentan la hora programada, no el estado).
 
 ## Consecuencias
 
-- La sincronización (ADR-042) no lleva estos cambios al legado, porque no pasan por el flush. Si el legado
-  vuelve a tocar una salida o un boleto, lo trae, y la siguiente corrida lo vuelve a cerrar. La
+- La sincronización (ADR-042) no lleva estos cambios al legado, porque no pasan por el flush: allá la
+  salida sigue como estaba, casi siempre programada. Cuando el legado la vuelve a tocar (una venta después
+  de la hora, un chequeo), la trae con ese estado. Al principio eso la hacía retroceder y la siguiente
+  corrida la volvía a iniciar: entre una corrida y otra quedaba sin iniciar, y la bitácora se llenaba de
+  filas automáticas (en producción, el 2026-11-28, la salida 6130 recibió nueve «iniciada» entre las 09:19
+  y las 10:45). Por eso la sincronización **no hace retroceder** una salida
+  (`Legado\Importacion\EstadoSalidaLegado`): el estado del legado se aplica solo si no está más atrás en
+  el viaje (programada → abordando → iniciada → finalizada) que el de aquí. Que el legado la cancele o la
+  finalice se aplica siempre.
+- Los boletos sí se traen con el estado del legado. Uno que llega o cambia mientras la salida está iniciada
+  se finaliza con ella. Uno que llega o cambia después de que se finaliza queda como lo trae el legado
+  (emitido, chequeado), porque la tarea solo finaliza los boletos de las salidas que finaliza. La
   conciliación puede mostrar `estadosDistintos` (chequeado allá, finalizado aquí).
 - Un usuario que quiera iniciar o finalizar después de la hora encuentra la salida ya en ese estado.
 - La primera corrida cierra todo el atraso de una vez. No avisa por Mercure si cambian más de 100 salidas.

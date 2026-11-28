@@ -3,6 +3,7 @@
 namespace App\Sincronizacion\Legado\Importacion;
 
 use App\Entity\Enum\EstadoBoletoAsiento;
+use App\Entity\Enum\EstadoSalida;
 use App\Ruta\Horarios;
 use App\Ruta\Trayectos;
 use Doctrine\DBAL\ArrayParameterType;
@@ -26,9 +27,10 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  *   → las encomiendas que viajaron en ella, con su árbol (clientes,
  *     especial, factura, boleto, artículo y bitácora; `EncomiendasLegado`).
  *
- * Es idempotente: una salida ya migrada se completa (estado, bus que se le
- * asignó después, boletos que faltan) en vez de saltarse. Lo que el modelo
- * nuevo no admite se omite y se cuenta (`omitido_*`), nunca en silencio.
+ * Es idempotente: una salida ya migrada se completa (estado, que no
+ * retrocede; bus que se le asignó después; boletos que faltan) en vez de
+ * saltarse. Lo que el modelo nuevo no admite se omite y se cuenta
+ * (`omitido_*`), nunca en silencio.
  */
 class Migrador
 {
@@ -211,16 +213,21 @@ class Migrador
             // Ya migrada: se completa con lo que cambió en el legado (estado,
             // bus asignado después). Un bus ya puesto no se reemplaza, salvo
             // el que infirió la migración cuando el legado asigna el real.
+            // El estado no retrocede (`EstadoSalidaLegado`).
             $salidaId = (int) $existente["id"];
             if ($existente["inferido"] !== null && $busId !== null) {
                 $busId = $this->busRealTrasInferido($salidaId, (int) $existente["bus_id"], $busId, $legacyId, $contadores);
             } elseif ($existente["bus_id"] !== null) {
                 $busId = (int) $existente["bus_id"];
             }
-            if ($existente["estado"] !== $data["estado"] || ($existente["bus_id"] === null && $busId !== null)) {
+            $estado = EstadoSalidaLegado::resultante(EstadoSalida::from((string) $existente["estado"]), EstadoSalida::from($data["estado"]))->value;
+            if ($estado !== $data["estado"]) {
+                $this->contar($contadores, "salida_estado_conservado");
+            }
+            if ($existente["estado"] !== $estado || ($existente["bus_id"] === null && $busId !== null)) {
                 $this->newConn->executeStatement(
                     "UPDATE salida SET estado = :estado, bus_id = :bus WHERE id = :id",
-                    ["estado" => $data["estado"], "bus" => $busId, "id" => $salidaId],
+                    ["estado" => $estado, "bus" => $busId, "id" => $salidaId],
                 );
                 $contadores["salida_actualizada"]++;
             }
