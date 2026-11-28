@@ -432,8 +432,10 @@ export function useSidebarMotion(store: SidebarStore, panel: Ref<HTMLElement | n
     const gen = ++generation;
     el.style.setProperty(`--sb-${store.side}-open`, `${store.open}px`);
 
-    // Primer panel de este lado, o móvil (el ancho no se ve): sin animación.
-    if ((mounted && !shared.ready) || ui.isMobile) return snap(el);
+    // Primer panel de este lado, móvil (el ancho no se ve) o sin animaciones («Ninguna»,
+    // duración 0): se coloca en su modo al instante. Un tween de duración 0 llama a
+    // `onComplete` antes de existir y deja el panel a medias.
+    if ((mounted && !shared.ready) || ui.isMobile || !duration()) return snap(el);
 
     const to = store.mode;
     // Interrumpido ya va en movimiento: arrancar desde reposo se sentiría como un tirón.
