@@ -23,27 +23,43 @@ final class ClienteCybersource
 
     /**
      * @param array<string, mixed> $cuerpo
+     * @param int                  $maximo segundos que puede tardar la respuesta completa
      *
      * @return array{0: int, 1: array<string, mixed>} código HTTP y respuesta
      *
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface sin respuesta
      */
-    public function post(Comercio $comercio, string $ruta, array $cuerpo): array
+    public function post(Comercio $comercio, string $ruta, array $cuerpo, int $maximo = 45): array
+    {
+        return $this->enviar($comercio, "POST", $ruta, json_encode($cuerpo, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $maximo);
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>} código HTTP y respuesta
+     *
+     * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface sin respuesta
+     */
+    public function get(Comercio $comercio, string $ruta, int $maximo = 45): array
+    {
+        return $this->enviar($comercio, "GET", $ruta, null, $maximo);
+    }
+
+    /** @return array{0: int, 1: array<string, mixed>} */
+    private function enviar(Comercio $comercio, string $metodo, string $ruta, ?string $json, int $maximo): array
     {
         $url = $this->ajustes->actual()->getUrl();
-        $json = json_encode($cuerpo, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $host = (string) parse_url($url, PHP_URL_HOST);
         $fecha = $this->reloj->now()->setTimezone(new \DateTimeZone("UTC"))->format("D, d M Y H:i:s") . " GMT";
 
-        $respuesta = $this->http->request("POST", rtrim($url, "/") . $ruta, [
+        $respuesta = $this->http->request($metodo, rtrim($url, "/") . $ruta, [
             "headers" => [
                 "Accept" => "application/hal+json;charset=utf-8",
-                "Content-Type" => "application/json;charset=utf-8",
-                ...self::firmar($comercio, $host, "post", $ruta, $fecha, $json),
+                ...($json !== null ? ["Content-Type" => "application/json;charset=utf-8"] : []),
+                ...self::firmar($comercio, $host, $metodo, $ruta, $fecha, $json),
             ],
-            "body" => $json,
+            ...($json !== null ? ["body" => $json] : []),
             "timeout" => 30,
-            "max_duration" => 45,
+            "max_duration" => $maximo,
         ]);
         $codigo = $respuesta->getStatusCode();
         $texto = $respuesta->getContent(false);

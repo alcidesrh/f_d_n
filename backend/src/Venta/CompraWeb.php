@@ -22,6 +22,7 @@ use App\Venta\Facturacion\ConsultaContribuyente;
 use App\Venta\Facturacion\Facturador;
 use App\Venta\Mensaje\EnviarBoletoPorCorreo;
 use App\Venta\Pago\Continuacion;
+use App\Venta\Pago\Devolucion;
 use App\Venta\Pago\DireccionFacturacion;
 use App\Venta\Pago\Navegador;
 use App\Venta\Pago\PagoIncierto;
@@ -29,6 +30,7 @@ use App\Venta\Pago\PasarelaPago;
 use App\Venta\Pago\ResultadoPago;
 use App\Venta\Pago\SolicitudPago;
 use App\Venta\Pago\Tarjeta;
+use App\Venta\Pago\Transacciones\Reembolsos;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -60,6 +62,7 @@ final class CompraWeb
         private readonly MessageBusInterface $bus,
         private readonly LoggerInterface $logger,
         private readonly AjustesPagina $ajustes,
+        private readonly Reembolsos $reembolsos,
     ) {}
 
     /**
@@ -282,16 +285,20 @@ final class CompraWeb
             // Cobrado pero sin venta: se devuelve el dinero (asiento perdido o error inesperado).
             $pago = $this->em->find(PagoWeb::class, $pagoId);
             $motivo = $e instanceof VentaRechazada ? $e->getMessage() : "error al registrar la venta";
+            $devolucion = null;
+            $fallo = null;
             try {
-                $this->pasarela->reembolsar((string) $pago->getReferenciaPasarela(), $pago->getMonto(), (int) $pago->getEmpresa()?->getId());
+                $devolucion = $this->pasarela->reembolsar((string) $pago->getReferenciaPasarela(), $pago->getMonto(), (int) $pago->getEmpresa()?->getId());
                 $pago->registrar(EstadoPagoWeb::REEMBOLSADO, mensaje: $motivo);
             } catch (\Throwable $r) {
+                $fallo = $r->getMessage();
                 $this->logger->critical("Compra web {token}: cobrada sin venta y sin reembolso automático ({error}): devolverla a mano.", [
                     "token" => (string) $pago->getToken(),
                     "error" => $r->getMessage(),
                 ]);
                 $pago->registrar(EstadoPagoWeb::REEMBOLSO_PENDIENTE, mensaje: "{$motivo}; reembolso automático fallido: " . $r->getMessage());
             }
+            $this->anotarDevolucion($pago, $devolucion, $motivo, $fallo);
             $this->em->flush();
             $this->logger->error("Compra web {token} reembolsada: {motivo}", [
                 "token" => (string) $pago->getToken(),
@@ -421,5 +428,15 @@ final class CompraWeb
         $this->em->persist($cliente);
 
         return $cliente;
+    }
+
+    /** El intento de devolución queda en `ReembolsoPago` (ADR-075); si eso falla, solo se registra en el log. */
+    private function anotarDevolucion(PagoWeb $pago, ?Devolucion $devolucion, string $motivo, ?string $fallo): void
+    {
+        try {
+            $this->reembolsos->anotarAutomatico($pago, $devolucion, "Automático: {$motivo}", $fallo);
+        } catch (\Throwable $e) {
+            $this->logger->error("Compra web {token}: no se anotó la devolución automática: {error}", ["token" => (string) $pago->getToken(), "error" => $e->getMessage()]);
+        }
     }
 }

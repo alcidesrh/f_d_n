@@ -52,4 +52,4 @@
 
 - El estado `iniciada`/`abordando`/`finalizada` de una salida todavía no lo cambia ninguna pantalla; cuando lo haga, la bitácora lo anotará sola.
 - Un boleto reasignado a otra salida deja la venta con boletos en dos salidas: el ticket se imprime por viaje.
-- Falta decidir el reembolso de cobros con tarjeta (Cybersource) de las compras web anuladas.
+- El reembolso de cobros con tarjeta (Cybersource) de las compras web anuladas se decidió en [ADR-075](ADR-075-transacciones-con-tarjeta.md): anular no reembolsa solo; se devuelve aparte, con `pago.reembolsar`.

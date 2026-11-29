@@ -34,6 +34,7 @@ use App\Venta\Pago\PagoIncierto;
 use App\Venta\Pago\PasarelaPago;
 use App\Venta\Pago\ResultadoPago;
 use App\Venta\Pago\SolicitudPago;
+use App\Venta\Pago\Transacciones\Reembolsos;
 use App\Venta\PublicadorOcupacion;
 use App\Venta\ReglasBoletos;
 use App\Venta\ReglasVenta;
@@ -88,6 +89,7 @@ final class ModificacionCompras
         private readonly MessageBusInterface $bus,
         private readonly LoggerInterface $logger,
         private readonly ClockInterface $reloj,
+        private readonly Reembolsos $reembolsos,
     ) {}
 
     /**
@@ -147,9 +149,7 @@ final class ModificacionCompras
     /** Empresa que cobra la modificación: la del viaje (su comercio en la pasarela). */
     public function empresaDe(BoletoVenta $venta): ?int
     {
-        $b = MisCompras::vivos($venta)[0] ?? $venta->getAsientos()->first() ?: null;
-
-        return $b?->getSalida()?->getEmpresa()?->getId();
+        return MisCompras::empresaQueCobra($venta);
     }
 
     /**
@@ -262,15 +262,24 @@ final class ModificacionCompras
         } catch (\Throwable $e) {
             $registro = $this->em->find(ModificacionCompra::class, $registroId);
             $motivo = $e instanceof VentaRechazada ? $e->getMessage() : "error al aplicar el cambio";
+            $devolucion = null;
+            $fallo = null;
             try {
-                $this->pasarela->reembolsar((string) $registro->getReferenciaPasarela(), $registro->getMonto(), (int) $this->empresaDe($registro->getBoletoVenta()));
+                $devolucion = $this->pasarela->reembolsar((string) $registro->getReferenciaPasarela(), $registro->getMonto(), (int) $this->empresaDe($registro->getBoletoVenta()));
                 $registro->registrar(EstadoPagoWeb::REEMBOLSADO, mensaje: $motivo);
             } catch (\Throwable $r) {
+                $fallo = $r->getMessage();
                 $this->logger->critical("Modificación web {token}: cobrada sin aplicar y sin reembolso automático ({error}): devolverla a mano.", [
                     "token" => (string) $token,
                     "error" => $r->getMessage(),
                 ]);
                 $registro->registrar(EstadoPagoWeb::REEMBOLSO_PENDIENTE, mensaje: "{$motivo}; reembolso automático fallido: " . $r->getMessage());
+            }
+            try {
+                // El intento queda en `ReembolsoPago` (ADR-075); si eso falla, solo en el log.
+                $this->reembolsos->anotarAutomatico($registro, $devolucion, "Automático: {$motivo}", $fallo);
+            } catch (\Throwable $a) {
+                $this->logger->error("Modificación web {token}: no se anotó la devolución automática: {error}", ["token" => (string) $token, "error" => $a->getMessage()]);
             }
             $this->em->flush();
             $this->reservas->vaciar($token);

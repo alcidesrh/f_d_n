@@ -1,0 +1,90 @@
+/** Reglas puras de «Transacciones con tarjeta» (ADR-075): etiquetas, filtro y monto a devolver. */
+import type { EstadoReembolso, EstadoTransaccion, FiltroTransacciones, Transaccion } from './types'
+
+type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast'
+
+/** Lo que Cybersource recomienda: rangos de 7 días o menos. */
+export const MAXIMO_DIAS = 7
+
+export const ESTADOS: Record<EstadoTransaccion, { etiqueta: string; severidad: Severidad }> = {
+  cobrada: { etiqueta: 'Cobrada', severidad: 'success' },
+  autorizada: { etiqueta: 'Autorizada', severidad: 'info' },
+  rechazada: { etiqueta: 'Rechazada', severidad: 'danger' },
+  autenticacion: { etiqueta: '3-D Secure', severidad: 'secondary' },
+  anulacion: { etiqueta: 'Anulación', severidad: 'warn' },
+  reembolso: { etiqueta: 'Reembolso', severidad: 'warn' },
+  reverso: { etiqueta: 'Reverso', severidad: 'warn' },
+  anulada: { etiqueta: 'Anulada', severidad: 'secondary' },
+  reembolsada: { etiqueta: 'Reembolsada', severidad: 'secondary' },
+  reembolsada_parcial: { etiqueta: 'Reembolsada en parte', severidad: 'warn' },
+  otra: { etiqueta: 'Otra', severidad: 'secondary' },
+}
+
+export const ESTADOS_REEMBOLSO: Record<EstadoReembolso, { etiqueta: string; severidad: Severidad }> = {
+  enviado: { etiqueta: 'Enviado', severidad: 'info' },
+  aprobado: { etiqueta: 'Aprobado', severidad: 'success' },
+  rechazado: { etiqueta: 'Rechazado', severidad: 'danger' },
+  incierto: { etiqueta: 'Sin respuesta', severidad: 'warn' },
+}
+
+export const AUTENTICACION: Record<NonNullable<Transaccion['autenticacion']>, string> = {
+  autenticada: 'Autenticada',
+  intento: 'Intento (el banco no participa)',
+  sin_autenticar: 'Sin autenticar',
+}
+
+export const etiquetaEstado = (e: EstadoTransaccion) => ESTADOS[e] ?? { etiqueta: e, severidad: 'secondary' as const }
+
+/** `AAAA-MM-DD` del día local. */
+export function dia(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** Por defecto: hoy, sin más filtros. */
+export function filtroInicial(empresa: number | null = null, hoy = new Date()): FiltroTransacciones {
+  return { empresa, desde: dia(hoy), hasta: dia(hoy), referencia: '', tarjeta: '', monto: null, pagina: 1 }
+}
+
+/** Días del rango, contando los dos extremos. */
+export function diasDelRango(desde: string, hasta: string): number {
+  const a = Date.parse(`${desde}T00:00:00Z`)
+  const b = Date.parse(`${hasta}T00:00:00Z`)
+  return Number.isNaN(a) || Number.isNaN(b) ? 0 : Math.round((b - a) / 86_400_000) + 1
+}
+
+/** Lo que impide buscar, o null. */
+export function problemaDelFiltro(f: FiltroTransacciones): string | null {
+  if (f.empresa === null) return 'Elija la empresa.'
+  const dias = diasDelRango(f.desde, f.hasta)
+  if (dias < 1) return 'La fecha final es anterior a la inicial.'
+  if (dias > MAXIMO_DIAS) return `Busque en ${MAXIMO_DIAS} días o menos: Cybersource no recomienda rangos más largos.`
+  if (f.tarjeta.trim() && !/^\d{4}$/.test(f.tarjeta.trim())) return 'Indique los últimos 4 dígitos de la tarjeta.'
+  if (f.referencia.trim() && !/^[A-Za-z0-9_-]{3,64}$/.test(f.referencia.trim())) return 'La referencia solo puede tener letras, números y guiones.'
+  return null
+}
+
+/** Parámetros de `GET /pagos/transacciones`: solo lo que tiene valor. */
+export function aQuery(f: FiltroTransacciones): string {
+  const q = new URLSearchParams()
+  if (f.empresa !== null) q.set('empresa', String(f.empresa))
+  q.set('desde', f.desde)
+  q.set('hasta', f.hasta)
+  if (f.referencia.trim()) q.set('referencia', f.referencia.trim())
+  if (f.tarjeta.trim()) q.set('tarjeta', f.tarjeta.trim())
+  if (f.monto !== null && f.monto > 0) q.set('monto', f.monto.toFixed(2))
+  if (f.pagina > 1) q.set('pagina', String(f.pagina))
+  return q.toString()
+}
+
+/** Centavos → `"125.50"`, como lo pide el reembolso. */
+export const quetzales = (centavos: number) => (centavos / 100).toFixed(2)
+
+/** Lo que impide devolver ese monto (en quetzales), o null. */
+export function problemaDelMonto(monto: number | null, topeCentavos: number): string | null {
+  if (monto === null || monto <= 0) return 'Indique cuánto devolver.'
+  const centavos = Math.round(monto * 100)
+  if (Math.abs(monto * 100 - centavos) > 1e-6) return 'Use como mucho dos decimales.'
+  if (centavos > topeCentavos) return `Puede devolver hasta Q ${quetzales(topeCentavos)}.`
+  return null
+}

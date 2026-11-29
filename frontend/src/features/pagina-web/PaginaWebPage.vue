@@ -5,6 +5,9 @@
 -->
 <template>
   <div class="flex flex-col gap-4">
+    <RouterLink v-if="acceso.puede('pago.ver')" :to="{ name: 'transacciones-tarjeta' }" class="flex items-center gap-1 self-end text-sm">
+      <icon name="credit-card-outline" />Transacciones con tarjeta
+    </RouterLink>
     <Tabs v-model:value="pestana">
       <TabList>
         <Tab value="compras"><icon name="receipt-outline" class="mr-1.5" />Compras</Tab>
@@ -24,11 +27,13 @@
 </template>
 
 <script setup lang="ts">
+import { useAccesoStore } from "@/core/acceso/store";
 import { fetchMensajes } from "@/core/pagina-web/api";
 import ComprasPanel from "./ComprasPanel.vue";
 import ConfiguracionPanel from "./ConfiguracionPanel.vue";
 import MensajesPanel from "./MensajesPanel.vue";
 
+const acceso = useAccesoStore();
 const route = useRoute();
 const router = useRouter();
 const pestana = ref(String(route.query.pestana ?? "compras"));

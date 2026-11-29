@@ -1,4 +1,4 @@
-<!-- Detalle de una compra web: pago, comprador, ventas y facturas. -->
+<!-- Detalle de una compra web: pago, comprador, ventas y facturas; con `pago.ver`, su transacción en la pasarela. -->
 <template>
   <div class="flex flex-col gap-4 text-sm">
     <div class="flex flex-wrap items-center gap-2">
@@ -50,19 +50,32 @@
       </dl>
     </section>
 
-    <a v-if="compra.ventas.length" :href="`/api/publico/compras/${compra.token}/boleto.pdf?ver=1`" target="_blank" rel="noopener" class="self-start no-underline">
-      <Button label="Ver boleto (PDF)" severity="secondary" outlined size="small"><template #icon><icon name="picture-as-pdf-outline" class="mr-1" /></template></Button>
-    </a>
+    <div class="flex flex-wrap gap-2">
+      <a v-if="compra.ventas.length" :href="`/api/publico/compras/${compra.token}/boleto.pdf?ver=1`" target="_blank" rel="noopener" class="no-underline">
+        <Button label="Ver boleto (PDF)" severity="secondary" outlined size="small"><template #icon><icon name="picture-as-pdf-outline" class="mr-1" /></template></Button>
+      </a>
+      <Button v-if="verTransaccion" label="Transacción en la pasarela" severity="secondary" outlined size="small" @click="transaccion = true">
+        <template #icon><icon name="credit-card-outline" class="mr-1" /></template>
+      </Button>
+    </div>
+
+    <TransaccionDialog v-if="verTransaccion" v-model:visible="transaccion" :empresa="compra.empresa!.id" :id="compra.referencia" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { useAccesoStore } from '@/core/acceso/store'
 import { etiquetaEstado as etiquetaBoleto } from '@/core/boleto/listado'
 import { ESTADOS_COMPRA, estadoCompra } from '@/core/pagina-web/acciones'
 import { etiquetaEstado } from '@/core/pagina-web/filtro'
 import type { CompraWeb } from '@/core/pagina-web/types'
+import TransaccionDialog from '@/shared/pago/TransaccionDialog.vue'
 
-defineProps<{ compra: CompraWeb }>()
+const props = defineProps<{ compra: CompraWeb }>()
+const acceso = useAccesoStore()
+/** Con `pago.ver`, lo que registró la pasarela de este cobro (ADR-075). */
+const verTransaccion = computed(() => !!props.compra.referencia && !!props.compra.empresa && acceso.puede('pago.ver'))
+const transaccion = ref(false)
 const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat('es-GT', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 </script>

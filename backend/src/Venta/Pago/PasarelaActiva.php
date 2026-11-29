@@ -26,9 +26,9 @@ final class PasarelaActiva implements PasarelaPago
         return $this->activa()->cobrar($solicitud, $continuacion);
     }
 
-    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): void
+    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): Devolucion
     {
-        $this->activa()->reembolsar($referenciaPasarela, $monto, $empresaId);
+        return $this->activa()->reembolsar($referenciaPasarela, $monto, $empresaId);
     }
 
     public function huella(int $empresaId, string $referencia): ?array

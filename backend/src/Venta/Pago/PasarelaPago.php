@@ -21,11 +21,12 @@ interface PasarelaPago
     public function cobrar(SolicitudPago $solicitud, ?Continuacion $continuacion = null): ResultadoPago;
 
     /**
-     * Devuelve un cobro aprobado (p. ej. si el asiento se perdió después de cobrar).
+     * Devuelve un cobro aprobado (p. ej. si el asiento se perdió después de
+     * cobrar): lo anula y, si ya no se puede, lo reembolsa.
      *
      * @throws \RuntimeException si la pasarela no lo aceptó (hay que devolverlo a mano)
      */
-    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): void;
+    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): Devolucion;
 
     /**
      * Huella del dispositivo para el antifraude del banco: el script que la

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Venta\Pago;
 
+use App\Entity\Enum\TipoDevolucion;
 use Money\Money;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -34,7 +35,7 @@ final class PasarelaSimulada implements PasarelaPago
                 : ResultadoPago::rechazado("La autenticación 3-D Secure con su banco no se completó.", $ref);
         }
 
-        $ref = "SIM-" . strtoupper(substr(Uuid::v4()->toBase58(), 0, 12));
+        $ref = self::referencia();
 
         return match ($solicitud->tarjeta->numero()) {
             "4000000000000002" => ResultadoPago::rechazado("El banco rechazó la transacción: fondos insuficientes.", $ref),
@@ -50,13 +51,21 @@ final class PasarelaSimulada implements PasarelaPago
         };
     }
 
-    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): void
+    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): Devolucion
     {
         $this->logger->notice("Reembolso simulado de {monto} {moneda} ({ref}).", [
             "monto" => $monto->getAmount(),
             "moneda" => $monto->getCurrency()->getCode(),
             "ref" => $referenciaPasarela,
         ]);
+
+        return new Devolucion(TipoDevolucion::ANULACION, true, self::referencia());
+    }
+
+    /** Id de una transacción simulada, como las de la pasarela. */
+    public static function referencia(): string
+    {
+        return "SIM-" . strtoupper(substr(Uuid::v4()->toBase58(), 0, 12));
     }
 
     public function huella(int $empresaId, string $referencia): ?array

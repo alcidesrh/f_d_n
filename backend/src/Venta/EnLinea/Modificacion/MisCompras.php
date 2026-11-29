@@ -126,6 +126,14 @@ final class MisCompras
         return $vivos;
     }
 
+    /** Empresa cuyo comercio cobra una modificación de la venta: la del viaje. */
+    public static function empresaQueCobra(BoletoVenta $venta): ?int
+    {
+        $b = self::vivos($venta)[0] ?? $venta->getAsientos()->first() ?: null;
+
+        return $b?->getSalida()?->getEmpresa()?->getId();
+    }
+
     /** @return list<PagoWeb> */
     private function pagos(string $correo): array
     {

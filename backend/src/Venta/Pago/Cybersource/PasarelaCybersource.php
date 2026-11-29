@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Venta\Pago\Cybersource;
 
 use App\Venta\Pago\Continuacion;
+use App\Venta\Pago\Devolucion;
 use App\Venta\Pago\PagoIncierto;
 use App\Venta\Pago\PasarelaPago;
 use App\Venta\Pago\ResultadoPago;
@@ -42,13 +43,18 @@ final class PasarelaCybersource implements PasarelaPago
     private const RUTA_SETUP = "/risk/v1/authentication-setups";
     private const RUTA_PAGOS = "/pts/v2/payments";
 
+    private readonly DevolucionCybersource $devolucion;
+
     public function __construct(
         private readonly ClienteCybersource $cliente,
         private readonly CredencialesCybersource $credenciales,
         private readonly LoggerInterface $logger,
         /** Org ID de ThreatMetrix (huella del dispositivo para Decision Manager) en `ConfiguracionCybersource`. */
         private readonly AjustesCybersource $ajustes = new AjustesCybersource(),
-    ) {}
+        ?DevolucionCybersource $devolucion = null,
+    ) {
+        $this->devolucion = $devolucion ?? new DevolucionCybersource($cliente, $logger);
+    }
 
     public function cobrar(SolicitudPago $solicitud, ?Continuacion $continuacion = null): ResultadoPago
     {
@@ -71,12 +77,12 @@ final class PasarelaCybersource implements PasarelaPago
         };
     }
 
-    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): void
+    public function reembolsar(string $referenciaPasarela, Money $monto, int $empresaId): Devolucion
     {
         $comercio = $this->credenciales->de($empresaId);
-        if (!$this->anular($comercio, $referenciaPasarela, $monto)) {
-            throw new \RuntimeException(sprintf("Cybersource no aceptó anular ni reembolsar el pago %s.", $referenciaPasarela));
-        }
+
+        return $this->anular($comercio, $referenciaPasarela, $monto)
+            ?? throw new \RuntimeException(sprintf("Cybersource no aceptó anular ni reembolsar el pago %s.", $referenciaPasarela));
     }
 
     public function huella(int $empresaId, string $referencia): ?array
@@ -203,37 +209,25 @@ final class PasarelaCybersource implements PasarelaPago
         return ResultadoPago::rechazado(self::mensaje($r), $id);
     }
 
-    /** Anula (void) y, si ya no se puede, reembolsa. */
-    private function anular(Comercio $comercio, string $id, Money $monto): bool
+    /** Anula (void) y, si ya no se puede, reembolsa. Null si no se devolvió (o no se sabe). */
+    private function anular(Comercio $comercio, string $id, Money $monto): ?Devolucion
     {
-        $ruta = self::RUTA_PAGOS . "/" . rawurlencode($id);
         try {
-            [$codigo, $r] = $this->cliente->post($comercio, "{$ruta}/voids", ["clientReferenceInformation" => ["code" => $id]]);
-            if ($codigo < 300 && in_array($r["status"] ?? null, ["VOIDED", "PENDING"], true)) {
-                $this->logger->notice("Cybersource: pago {id} anulado.", ["id" => $id]);
-
-                return true;
+            $devolucion = $this->devolucion->devolver($comercio, $id, $monto);
+            if ($devolucion->aprobada) {
+                return $devolucion;
             }
-            [$codigo, $r] = $this->cliente->post($comercio, "{$ruta}/refunds", [
-                "clientReferenceInformation" => ["code" => $id],
-                "orderInformation" => ["amountDetails" => self::importe($monto)],
-            ]);
-            if ($codigo < 300 && in_array($r["status"] ?? null, ["PENDING", "REFUNDED", "TRANSMITTED"], true)) {
-                $this->logger->notice("Cybersource: pago {id} reembolsado.", ["id" => $id]);
-
-                return true;
-            }
-            $this->logger->critical("Cybersource: no se pudo anular ni reembolsar {id}: {respuesta}", ["id" => $id, "respuesta" => self::paraLog($r)]);
+            $this->logger->critical("Cybersource: no se pudo anular ni reembolsar {id}: {motivo}", ["id" => $id, "motivo" => $devolucion->mensaje]);
         } catch (TransportExceptionInterface $e) {
             $this->logger->critical("Cybersource: sin respuesta al anular {id}: {error}", ["id" => $id, "error" => $e->getMessage()]);
         }
 
-        return false;
+        return null;
     }
 
     private function anularOAvisar(Comercio $comercio, string $id, Money $monto): void
     {
-        if (!$this->anular($comercio, $id, $monto)) {
+        if ($this->anular($comercio, $id, $monto) === null) {
             $this->logger->critical("Cybersource: el pago {id} quedó cobrado sin venta: devolverlo desde el Business Center.", ["id" => $id]);
         }
     }
@@ -399,7 +393,7 @@ final class PasarelaCybersource implements PasarelaPago
      *
      * @param array<string, mixed> $r
      */
-    private static function paraLog(array $r): string
+    public static function paraLog(array $r): string
     {
         unset($r["_links"]);
         if (isset($r["consumerAuthenticationInformation"]) && is_array($r["consumerAuthenticationInformation"])) {

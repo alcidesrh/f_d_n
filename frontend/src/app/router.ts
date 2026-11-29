@@ -661,6 +661,18 @@ export const router = createRouter({
       },
     },
     {
+      // Búsqueda y detalle en la pasarela; las devoluciones piden además `pago.reembolsar` (ADR-075).
+      path: "/pagos/transacciones",
+      name: "transacciones-tarjeta",
+      component: () => import("@/features/pago/TransaccionesPage.vue"),
+      meta: {
+        capacidad: "pago.ver",
+        title: "Transacciones con tarjeta",
+        label: "Transacciones con tarjeta",
+        icon: "credit-card-outline",
+      },
+    },
+    {
       path: "/chat/:canal(\\d+)?",
       name: "chat",
       component: () => import("@/features/chat/ChatPage.vue"),
