@@ -246,7 +246,7 @@ const template = computed(() =>
     live: resize.live,
   }),
 );
-alert(ROW_HEIGHT[props.density]);
+
 const rootVars = computed(() => ({
   "--dg-cols": template.value.columns,
   // La densidad de la vista, por el parámetro «Densidad» de la apariencia (styles/tema/apariencia.css).
