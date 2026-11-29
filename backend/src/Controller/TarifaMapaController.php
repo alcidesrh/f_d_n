@@ -11,7 +11,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Tarifas para el mapa de tarifas (`/tarifas/mapa`). Verlas pide `salida.ver`,
- * igual que las rutas; cambiarlas va por el formulario de `BoletoTarifa`.
+ * igual que las rutas; crearlas, cambiarlas y borrarlas va por la API
+ * genérica de `BoletoTarifa` (`tarifa.editar`, `tarifa.eliminar`).
  */
 #[Route("/api/gestion-tarifas", name: "api_gestion_tarifas_")]
 final class TarifaMapaController extends AbstractController

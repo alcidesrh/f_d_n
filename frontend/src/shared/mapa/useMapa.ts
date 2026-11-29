@@ -10,6 +10,7 @@
  */
 import type { Map as MapaLibre } from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
+import { ControlZoom } from './controlZoom'
 import { combinarEstilo, estiloBase, type ManifiestoMapa, type TemaMapa } from './estilo'
 import { LOCALE_ES } from './locale'
 import { cargarManifiesto } from './manifiesto'
@@ -22,6 +23,8 @@ const ZOOM_INICIAL = 6
 export interface OpcionesMapa {
   /** Flechas y +/− del teclado (por defecto sí). Apagado, pulsar el mapa no le da el foco. */
   teclado?: boolean
+  /** Niveles de zoom que suma o resta cada botón + o − (por defecto 1, como MapLibre). */
+  pasoZoom?: number
 }
 
 const temaDeLaApp = (): TemaMapa => (document.documentElement.classList.contains('dark') ? 'dark' : 'light')
@@ -95,7 +98,7 @@ export function useMapa(contenedor: Ref<HTMLElement | null>, alListo: (mapa: Map
     }
     m.touchZoomRotate.disableRotation()
     m.keyboard.disableRotation()
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
+    m.addControl(new ControlZoom(opciones.pasoZoom), 'top-left')
     if (!manifiesto) m.addControl(new AvisoSinFondo(), 'bottom-left')
     mapa.value = m
     m.once('load', () => {

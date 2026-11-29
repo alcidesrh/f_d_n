@@ -3,8 +3,11 @@
   (la ruta sí pasa por sus paradas inactivas). Sin ruta: los enclaves, solo con su nombre; clic en uno y luego en otro los elige como origen y destino.
   Con una ruta: su trazo con las paradas, los enclaves que
   no están en ella se ocultan y, a medio camino de cada trayecto con tarifas,
-  un indicador con su número. Clic en el indicador: popup con un acordeón de
-  las tarifas (detalle y «Editar»). Reglas puras en `core/tarifa/mapa.ts`.
+  un indicador con su número (el del trayecto elegido sale aunque no tenga,
+  para agregarle la primera). Clic en el indicador: diálogo con las tarifas
+  editables en línea y el alta (`TarifasTrayectoDialog`); las casillas de
+  empresa de ese diálogo filtran también los números. Reglas puras en
+  `core/tarifa/mapa.ts` y `core/tarifa/edicion.ts`.
 -->
 <template>
   <div class="@container flex flex-col gap-4" :class="maximizado ? 'fixed inset-0 z-[900] overflow-auto bg-surface-0 p-3' : ''">
@@ -23,7 +26,6 @@
           <SelectorEntidad v-model="destinoId" entidad="Enclave" placeholder="Cualquiera" aria-label="Destino" />
         </label>
         <div class="flex items-center gap-2">
-          <Button label="Nueva tarifa" size="small" severity="secondary" outlined @click="router.push('/form/BoletoTarifa')" />
           <Button size="small" text rounded class="tap-target" :aria-label="maximizado ? 'Salir de pantalla completa' : 'Maximizar mapa'" :title="maximizado ? 'Salir de pantalla completa (Esc)' : 'Maximizar'" :aria-pressed="maximizado" @click="alternarMaximizado">
             <icon :name="maximizado ? 'fullscreen-exit' : 'fullscreen'" />
           </Button>
@@ -37,10 +39,6 @@
           <ToggleSwitch v-model="mostrarNombres" input-id="nombres-tarifas" />
           <span>Nombres de enclaves</span>
         </label>
-        <label class="flex cursor-pointer items-center gap-2">
-          <ToggleSwitch v-model="mostrarTarifas" input-id="tarifas-mapa" />
-          <span>Tarifas</span>
-        </label>
       </div>
     </section>
 
@@ -52,30 +50,32 @@
     <!-- Debajo del mapa: al aparecer no lo desplazan. -->
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <Message v-else-if="sinUbicar.length" severity="warn" :closable="false">Sin ubicación en el mapa: {{ sinUbicar.join(", ") }}.</Message>
+
+    <TarifasTrayectoDialog v-model:desmarcadas="desmarcadas" :trayecto="trayectoAbierto" :empresas="datos?.empresas ?? []" @cerrar="abierto = null" @cambio="recargar" />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Map as MapaLibre, Marker, Popup } from "maplibre-gl";
+import type { Map as MapaLibre, Marker } from "maplibre-gl";
 import { fetchOpcionesRutas } from "@/core/ruta/api";
 import type { Lugar } from "@/core/ruta/types";
 import SelectorEntidad from "@/shared/entidad/SelectorEntidad.vue";
 import { fetchTarifasDeRuta, fetchTarifasDeTrayecto } from "@/core/tarifa/api";
-import { puntoMedio, type RutaTarifasMapa, type TarifaMapa, type TrayectoMapa } from "@/core/tarifa/mapa";
+import { puntoMedio, tarifasDeEmpresas, trayectosConIndicador, type RutaTarifasMapa } from "@/core/tarifa/mapa";
 import { HttpError } from "@/core/http";
+import { notify } from "@/core/notify";
 import { BLANCO, Etiquetas, GRIS_LUGAR, alPulsar, asegurarCapas, colorPrimario, encuadrar, fijarDatos, globoAlPasar } from "@/shared/mapa/capas";
 import { aLngLat, coleccion, linea, lineas, punto, type LatLng } from "@/shared/mapa/geo";
 import { maplibregl } from "@/shared/mapa/maplibre";
 import { useMapa } from "@/shared/mapa/useMapa";
+import TarifasTrayectoDialog from "./TarifasTrayectoDialog.vue";
 
 /** Relleno del enclave elegido como origen; el mismo ámbar del trayecto en la ruta. */
 const COLOR_ORIGEN = "#f59e0b";
 
-const router = useRouter();
 const mapaEl = ref<HTMLElement | null>(null);
 let etiquetas: Etiquetas | null = null;
 let indicadores: Marker[] = [];
-let popup: Popup | null = null;
 let carga = 0;
 // Sin teclado: pulsar el mapa no le da el foco (el navegador desplazaría la página y se perdería el clic en un indicador).
 const { mapa, listo } = useMapa(
@@ -89,7 +89,7 @@ const { mapa, listo } = useMapa(
     // Sin los chips, el nombre del enclave al pasar el cursor.
     globoAlPasar(m, "tarifas-lugares", (p) => (mostrarNombres.value ? null : escapar(String(p.nombre ?? ""))));
     dibujarTodo();
-    enfocar(false);
+    enfocar(false, 1);
   },
   { teclado: false },
 );
@@ -111,8 +111,12 @@ const avisoTrayecto = computed(() => {
 });
 const error = ref("");
 const mostrarNombres = ref(false);
-const mostrarTarifas = ref(false);
 const maximizado = ref(false);
+/** Empresas desmarcadas en la lista de tarifas (vacío = todas): también cuentan para los números del mapa. */
+const desmarcadas = ref<number[]>([]);
+/** Trayecto cuyo diálogo de tarifas está abierto (su id). */
+const abierto = ref<number | null>(null);
+const trayectoAbierto = computed(() => (abierto.value === null ? null : (datos.value?.trayectos.find((t) => t.id === abierto.value) ?? null)));
 
 /** Pantalla completa: cubre la ventana y bloquea el scroll de la página detrás. */
 function alternarMaximizado() {
@@ -131,6 +135,16 @@ const trayectosVista = computed(() => {
   const desde = indiceParada(origenId.value);
   const hasta = indiceParada(destinoId.value);
   return todos.filter((t) => t.desde === desde && t.hasta === hasta);
+});
+
+/**
+ * Los trayectos con indicador, con solo las tarifas de las empresas marcadas.
+ * Con origen y destino elegidos, el de ese par sale aunque no tenga tarifas.
+ */
+const trayectosIndicados = computed(() => {
+  const empresas = datos.value?.empresas ?? [];
+  const filtrados = trayectosVista.value.map((t) => ({ ...t, tarifas: tarifasDeEmpresas(t.tarifas, empresas, desmarcadas.value) }));
+  return trayectosConIndicador(filtrados, origenId.value !== null && destinoId.value !== null);
 });
 
 /** Posición del enclave en la ruta cargada; -1 si no está. */
@@ -232,22 +246,22 @@ function dibujarRuta() {
   etiquetarse();
 }
 
-/** Un indicador por trayecto con tarifas, a medio camino de su tramo de la ruta. */
+/** Un indicador por trayecto con tarifas (o el elegido), a medio camino de su tramo de la ruta. */
 function dibujarTarifas() {
   for (const i of indicadores) i.remove();
   indicadores = [];
-  cerrarPopup();
   const m = mapa.value;
-  if (!m || !listo.value || !mostrarTarifas.value || !datos.value) return;
+  if (!m || !listo.value || !datos.value) return;
   const paradas = datos.value.ruta.paradas;
-  for (const t of trayectosVista.value) {
+  for (const t of trayectosIndicados.value) {
     const en = puntoMedio(paradas, t.desde, t.hasta);
     if (!en) continue;
-    const etiqueta = `${t.origen} → ${t.destino}: ${t.tarifas.length} ${t.tarifas.length === 1 ? "tarifa" : "tarifas"}`;
+    const n = t.tarifas.length;
+    const etiqueta = `${t.origen} → ${t.destino}: ${n === 0 ? "sin tarifas" : `${n} ${n === 1 ? "tarifa" : "tarifas"}`}`;
     const boton = document.createElement("button");
     boton.type = "button";
     boton.className = "mapa-boton tarifa-indicador__boton";
-    boton.textContent = String(t.tarifas.length);
+    boton.textContent = String(n);
     boton.title = etiqueta;
     boton.setAttribute("aria-label", etiqueta);
     // Encima de los chips con nombres.
@@ -257,71 +271,22 @@ function dibujarTarifas() {
     boton.addEventListener("click", (e) => {
       // El clic no sigue al mapa: elegiría la parada que quede debajo.
       e.stopPropagation();
-      abrirPopup(t, en);
+      abierto.value = t.id;
     });
     indicadores.push(new maplibregl.Marker({ element: boton }).setLngLat(aLngLat(en)).addTo(m));
   }
 }
 
-function cerrarPopup() {
-  popup?.remove();
-  popup = null;
-}
-
-function abrirPopup(t: TrayectoMapa, en: [number, number]) {
-  const m = mapa.value;
-  if (!m) return;
-  cerrarPopup();
-  popup = new maplibregl.Popup({ maxWidth: "360px", className: "tarifa-popup", focusAfterOpen: false, offset: 14 }).setLngLat(aLngLat(en)).setDOMContent(contenidoPopup(t)).addTo(m);
-}
-
-/** Acordeón con las tarifas del trayecto; se arma con DOM para no interpolar texto sin escapar. */
-function contenidoPopup(t: TrayectoMapa): HTMLElement {
-  const raiz = document.createElement("div");
-  const titulo = document.createElement("p");
-  titulo.className = "tarifa-popup__titulo";
-  titulo.textContent = `${t.origen} → ${t.destino}`;
-  const acordeon = document.createElement("div");
-  acordeon.className = "tarifa-popup__acordeon";
-  for (const tarifa of t.tarifas) acordeon.append(itemTarifa(tarifa));
-  raiz.append(titulo, acordeon);
-  return raiz;
-}
-
-function itemTarifa(tarifa: TarifaMapa): HTMLElement {
-  const item = document.createElement("details");
-  item.className = "tarifa-item";
-  const resumen = document.createElement("summary");
-  resumen.textContent = `Clase ${tarifa.clase} · ${tarifa.importe ?? "—"} · ${tarifa.empresa ?? "Todas las empresas"}`;
-  const detalle = document.createElement("dl");
-  detalle.append(fila("Nombre", tarifa.nombre ?? "—"), fila("Bus", tarifa.bus ?? "Cualquiera"), fila("Clase de bus", tarifa.busClase ?? "Cualquiera"), fila("Horario", tarifa.horaDesde || tarifa.horaHasta ? `${tarifa.horaDesde ?? "…"} – ${tarifa.horaHasta ?? "…"}` : "Cualquier hora"), fila("Vigente desde", tarifa.vigenteDesde.replace(" ", " · ")), fila("Registró", tarifa.usuario ?? "—"));
-  const editar = document.createElement("button");
-  editar.type = "button";
-  editar.className = "tarifa-item__editar";
-  editar.textContent = "Editar";
-  editar.addEventListener("click", () => {
-    cerrarPopup();
-    void router.push(`/form/BoletoTarifa/${tarifa.id}`);
-  });
-  item.append(resumen, detalle, editar);
-  return item;
-}
-
-function fila(etiqueta: string, valor: string): DocumentFragment {
-  const f = document.createDocumentFragment();
-  const dt = document.createElement("dt");
-  dt.textContent = etiqueta;
-  const dd = document.createElement("dd");
-  dd.textContent = valor;
-  f.append(dt, dd);
-  return f;
-}
-
-function enfocar(animar = true) {
+/**
+ * Encuadra lo que se ve y acerca `acercar` pasos más (al abrir, uno: como un
+ * clic en «+», los enclaves se ven más grandes aunque alguno quede fuera).
+ */
+function enfocar(animar = true, acercar = 0) {
   const m = mapa.value;
   if (!m || !listo.value) return;
   const puntos: LatLng[] = datos.value ? datos.value.ruta.paradas.filter((p) => p.latitud !== null && p.longitud !== null).map((p) => [p.latitud!, p.longitud!]) : enMapa(lugares.value).map((l) => [l.latitud!, l.longitud!]);
   encuadrar(m, puntos, { margen: 40, maxZoom: 10, animar });
+  if (acercar) m.setZoom(m.getZoom() + acercar);
 }
 
 /** Lo que se ve: una ruta, un trayecto origen→destino o los enclaves. */
@@ -340,15 +305,32 @@ async function cargarVista() {
   datos.value = null;
   if (clave !== "enclaves") {
     try {
-      const r = rutaId.value !== null ? await fetchTarifasDeRuta(rutaId.value) : await fetchTarifasDeTrayecto(origen!, destino!);
+      const r = await pedirVista();
       if (mia !== carga) return;
       datos.value = r;
     } catch (e) {
       if (mia !== carga) return;
-      error.value = e instanceof HttpError && e.status === 403 ? "No tiene permiso para ver las tarifas (salida.ver)." : e instanceof Error ? e.message : String(e);
+      error.value = mensajeError(e);
     }
   }
   dibujarTodo();
+}
+
+/** Las tarifas de lo que se ve: la ruta o el trayecto origen→destino. */
+const pedirVista = () => (rutaId.value !== null ? fetchTarifasDeRuta(rutaId.value) : fetchTarifasDeTrayecto(origenId.value!, destinoId.value!));
+
+const mensajeError = (e: unknown) => (e instanceof HttpError && e.status === 403 ? "No tiene permiso para ver las tarifas (salida.ver)." : e instanceof Error ? e.message : String(e));
+
+/** Tras crear, cambiar o borrar una tarifa: lee de nuevo lo que se ve sin vaciar el mapa (el diálogo sigue abierto). */
+async function recargar() {
+  if (vistaActual === "enclaves") return;
+  const mia = ++carga;
+  try {
+    const r = await pedirVista();
+    if (mia === carga) datos.value = r;
+  } catch (e) {
+    if (mia === carga) notify.error(mensajeError(e));
+  }
 }
 
 /** Elegir una ruta quita origen y destino; elegir origen o destino quita la ruta. */
@@ -366,8 +348,7 @@ watch([origenId, destinoId], () => {
   // Con una ruta, el trayecto sale de sus paradas: no hay nada que pedir al servidor.
   if (rutaId.value === null) void cargarVista();
 });
-watch(trayectosVista, dibujarTarifas);
-watch(mostrarTarifas, dibujarTarifas);
+watch(trayectosIndicados, dibujarTarifas);
 watch(mostrarNombres, dibujarTodo);
 
 onMounted(async () => {
@@ -376,16 +357,15 @@ onMounted(async () => {
     // Los enclaves activos con coordenadas se dibujan en el mapa (no son un filtro).
     lugares.value = (await fetchOpcionesRutas()).lugares;
     dibujarEnclaves();
-    enfocar(false);
+    enfocar(false, 1);
   } catch (e) {
-    error.value = e instanceof HttpError && e.status === 403 ? "No tiene permiso para ver las tarifas (salida.ver)." : e instanceof Error ? e.message : String(e);
+    error.value = mensajeError(e);
   }
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", alTeclear);
   document.body.style.overflow = "";
-  cerrarPopup();
   for (const i of indicadores) i.remove();
   indicadores = [];
 });
@@ -397,7 +377,7 @@ onBeforeUnmount(() => {
 }
 </style>
 
-<!-- Sin `scoped`: el indicador y el popup se arman con `document.createElement` sobre el mapa (sin scope id). -->
+<!-- Sin `scoped`: el indicador se arma con `document.createElement` sobre el mapa (sin scope id). -->
 <style>
 .tarifa-indicador__boton {
   display: grid;
@@ -414,54 +394,5 @@ onBeforeUnmount(() => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-}
-.tarifa-popup .maplibregl-popup-content {
-  min-width: min(280px, 80vw);
-  padding: 10px 12px;
-  font-size: 13px;
-}
-.tarifa-popup__titulo {
-  margin: 0 0 6px;
-  font-weight: 600;
-}
-.tarifa-popup__acordeon {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 18rem;
-  overflow-y: auto;
-}
-.tarifa-item {
-  border: 1px solid var(--p-surface-200);
-  border-radius: 6px;
-  padding: 4px 8px;
-}
-.tarifa-item summary {
-  cursor: pointer;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.tarifa-item dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 10px;
-  margin: 6px 0;
-  font-size: 12px;
-}
-.tarifa-item dt {
-  color: var(--p-text-muted-color);
-}
-.tarifa-item dd {
-  margin: 0;
-}
-.tarifa-item__editar {
-  margin: 2px 0 4px;
-  color: var(--p-primary-color);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  padding: 0;
 }
 </style>

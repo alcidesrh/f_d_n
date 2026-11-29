@@ -3,6 +3,8 @@ import {
   FILTRO_MAPA_VACIO,
   filtrarTarifas,
   puntoMedio,
+  tarifasDeEmpresas,
+  trayectosConIndicador,
   type ParadaMapa,
   type TarifaMapa,
 } from '../mapa'
@@ -83,6 +85,44 @@ describe('filtrarTarifas', () => {
     expect(
       filtrarTarifas(lista, { ...FILTRO_MAPA_VACIO, vigenteHasta: '2026-01-10' }).map((t) => t.id),
     ).toEqual([1, 3])
+  })
+})
+
+describe('tarifasDeEmpresas', () => {
+  const empresas = [
+    { id: 10, nombre: 'Fuentes' },
+    { id: 20, nombre: 'Rosita' },
+  ]
+  const lista = [
+    tarifa({ id: 1, empresaId: 10 }),
+    tarifa({ id: 2, empresaId: 20 }),
+    tarifa({ id: 3, empresaId: null }),
+    tarifa({ id: 4, empresaId: 99 }),
+  ]
+  const ids = (desmarcadas: number[]) =>
+    tarifasDeEmpresas(lista, empresas, desmarcadas).map((t) => t.id)
+
+  it('con todas marcadas, todas (también las de otra empresa)', () => {
+    expect(ids([])).toEqual([1, 2, 3, 4])
+  })
+
+  it('oculta solo las de las empresas desmarcadas; las sin empresa siguen', () => {
+    expect(ids([20])).toEqual([1, 3, 4])
+  })
+
+  it('sin ninguna marcada, las sin empresa tampoco se ven', () => {
+    expect(ids([10, 20])).toEqual([4])
+  })
+})
+
+describe('trayectosConIndicador', () => {
+  it('sin trayecto elegido, solo los que tienen tarifas a la vista', () => {
+    const trayectos = [{ tarifas: [tarifa()] }, { tarifas: [] }]
+    expect(trayectosConIndicador(trayectos, false)).toEqual([trayectos[0]])
+  })
+
+  it('el elegido lleva indicador aunque no tenga tarifas (para agregar la primera)', () => {
+    expect(trayectosConIndicador([{ tarifas: [] }], true)).toHaveLength(1)
   })
 })
 

@@ -1,6 +1,6 @@
 /**
  * Tarifas sobre el mapa de una ruta (`/tarifas/mapa`, `GET /api/gestion-tarifas/ruta/{id}`).
- * Puro: filtros de las tarifas y el punto donde va el indicador de cada trayecto.
+ * Puro: filtros de las tarifas, qué trayectos llevan indicador y el punto donde va.
  */
 
 export interface TarifaMapa {
@@ -36,7 +36,10 @@ export interface ParadaMapa {
   activo: boolean
 }
 
-/** Par de paradas en orden de la ruta (`desde` < `hasta`, índices en `paradas`) con sus tarifas. */
+/**
+ * Par de paradas en orden de la ruta (`desde` < `hasta`, índices en `paradas`)
+ * con sus tarifas (puede no tener ninguna). `id` es el del `Trayecto`.
+ */
 export interface TrayectoMapa {
   id: number
   desde: number
@@ -46,10 +49,38 @@ export interface TrayectoMapa {
   tarifas: TarifaMapa[]
 }
 
+export interface EmpresaMapa {
+  id: number
+  nombre: string
+}
+
 export interface RutaTarifasMapa {
   /** `null` para un trayecto origen→destino, que no es una ruta. */
   ruta: { id: number | null; nombre: string; paradas: ParadaMapa[] }
   trayectos: TrayectoMapa[]
+  /** Las empresas del usuario (las de su alcance), para filtrar la lista. */
+  empresas: EmpresaMapa[]
+}
+
+/**
+ * Las tarifas de las empresas marcadas (`desmarcadas`: los ids que se
+ * quitaron; vacío = todas). Una tarifa sin empresa rige para todas: se ve
+ * mientras quede alguna marcada. Una de otra empresa (fuera de la lista) se
+ * ve: solo se ocultan las desmarcadas.
+ */
+export function tarifasDeEmpresas(tarifas: TarifaMapa[], empresas: EmpresaMapa[], desmarcadas: readonly number[]): TarifaMapa[] {
+  if (desmarcadas.length === 0) return tarifas
+  const algunaMarcada = empresas.length === 0 || empresas.some((e) => !desmarcadas.includes(e.id))
+  return tarifas.filter((t) => (t.empresaId === null ? algunaMarcada : !desmarcadas.includes(t.empresaId)))
+}
+
+/**
+ * Los trayectos que llevan indicador en el mapa: los que tienen alguna tarifa
+ * a la vista y, con un trayecto elegido (origen y destino), ese aunque no
+ * tenga ninguna, para agregarle la primera.
+ */
+export function trayectosConIndicador<T extends Pick<TrayectoMapa, 'tarifas'>>(trayectos: T[], elegido: boolean): T[] {
+  return elegido ? trayectos : trayectos.filter((t) => t.tarifas.length > 0)
 }
 
 export interface FiltroMapaTarifa {

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tarifa;
 
+use App\Acceso\Autorizacion;
 use App\Entity\BoletoTarifa;
+use App\Entity\Empresa;
 use App\Entity\Enclave;
 use App\Entity\Parada;
 use App\Entity\Ruta;
@@ -14,19 +16,23 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Tarifas para el mapa de tarifas (`/tarifas/mapa`): por ruta (sus paradas con
  * ubicación y los trayectos de sus pares de paradas, ADR-030) o por un par
- * origen→destino suelto. Solo lectura: la gestión va por los formularios de
- * `BoletoTarifa`.
+ * origen→destino suelto, con las empresas del usuario (el filtro de la
+ * lista). Solo lectura: la pantalla las crea, cambia y borra por la API
+ * genérica de `BoletoTarifa`.
  */
 final class MapaTarifas
 {
-    public function __construct(private readonly EntityManagerInterface $em) {}
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly Autorizacion $autorizacion,
+    ) {}
 
     /**
      * `null` si la ruta no existe. Los trayectos vienen en el orden de sus
-     * paradas (`desde`/`hasta` son índices en `paradas`) y solo los que tienen
-     * tarifas.
+     * paradas (`desde`/`hasta` son índices en `paradas`), también los que no
+     * tienen tarifas (para agregarles la primera).
      *
-     * @return array{ruta: array{id: int, nombre: string, paradas: list<array<string, mixed>>}, trayectos: list<array<string, mixed>>}|null
+     * @return array{ruta: array{id: int, nombre: string, paradas: list<array<string, mixed>>}, trayectos: list<array<string, mixed>>, empresas: list<array{id: int, nombre: string}>}|null
      */
     public function ruta(int $rutaId): ?array
     {
@@ -42,15 +48,17 @@ final class MapaTarifas
         return [
             "ruta" => ["id" => (int) $ruta->getId(), "nombre" => $ruta->getNombre(), "paradas" => $this->paradas($enclaves)],
             "trayectos" => $this->trayectos($enclaves),
+            "empresas" => $this->empresas(),
         ];
     }
 
     /**
      * Las tarifas del trayecto origen→destino, con la línea entre sus dos
-     * enclaves. `null` si alguno no existe o son el mismo. Sin tarifas, la
-     * línea sale igual y `trayectos` va vacío.
+     * enclaves. `null` si alguno no existe o son el mismo. Si no hay un
+     * `Trayecto` para el par (ninguna ruta lo une), la línea sale igual y
+     * `trayectos` va vacío.
      *
-     * @return array{ruta: array{id: null, nombre: string, paradas: list<array<string, mixed>>}, trayectos: list<array<string, mixed>>}|null
+     * @return array{ruta: array{id: null, nombre: string, paradas: list<array<string, mixed>>}, trayectos: list<array<string, mixed>>, empresas: list<array{id: int, nombre: string}>}|null
      */
     public function trayecto(int $origenId, int $destinoId): ?array
     {
@@ -67,7 +75,29 @@ final class MapaTarifas
         return [
             "ruta" => ["id" => null, "nombre" => $origen->getNombre() . " → " . $destino->getNombre(), "paradas" => $this->paradas($enclaves)],
             "trayectos" => $this->trayectos($enclaves),
+            "empresas" => $this->empresas(),
         ];
+    }
+
+    /**
+     * Las empresas activas donde el usuario tiene alguna asignación (todas si
+     * su alcance es sobre todas): las mismas cuyas tarifas ve (`TenantFilter`).
+     *
+     * @return list<array{id: int, nombre: string}>
+     */
+    private function empresas(): array
+    {
+        $ids = $this->autorizacion->permisos()->general()->empresas();
+        $consulta = $this->em->createQueryBuilder()
+            ->select("e")->from(Empresa::class, "e")
+            ->where("e.activa = true");
+        if ($ids !== null) {
+            $consulta->andWhere("e.id IN (:ids)")->setParameter("ids", $ids === [] ? [0] : $ids);
+        }
+        $empresas = array_map(static fn(Empresa $e) => ["id" => (int) $e->getId(), "nombre" => (string) $e->getNombreCorto()], $consulta->getQuery()->getResult());
+        usort($empresas, static fn(array $a, array $b) => strcasecmp($a["nombre"], $b["nombre"]));
+
+        return $empresas;
     }
 
     /**
@@ -136,16 +166,13 @@ final class MapaTarifas
 
         $salida = [];
         foreach ($pares as [$i, $j, $trayecto]) {
-            if (!isset($agrupadas[(int) $trayecto->getId()])) {
-                continue;
-            }
             $salida[] = [
                 "id" => (int) $trayecto->getId(),
                 "desde" => $i,
                 "hasta" => $j,
                 "origen" => $enclaves[$i]->getNombre(),
                 "destino" => $enclaves[$j]->getNombre(),
-                "tarifas" => $agrupadas[(int) $trayecto->getId()],
+                "tarifas" => $agrupadas[(int) $trayecto->getId()] ?? [],
             ];
         }
 

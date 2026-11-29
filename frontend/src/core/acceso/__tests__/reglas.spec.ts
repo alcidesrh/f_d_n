@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparCatalogo, cambiosDeCapacidades, debeElegirEstacion, describirAmbito, puedeEntrar, recursoDeRuta, tiene } from '../reglas'
+import { agruparCatalogo, cambiosDeCapacidades, debeElegirEstacion, describirAmbito, enTodasLasEmpresas, puedeEntrar, recursoDeRuta, tiene } from '../reglas'
 import type { DefinicionCapacidad, MiAcceso, RecursoDeRuta } from '../tipos'
 
 const acceso = (cambios: Partial<MiAcceso> = {}): MiAcceso => ({
@@ -28,6 +28,19 @@ describe('tiene', () => {
 
   it('una capacidad sin ámbitos no cuenta', () => {
     expect(tiene(acceso({ capacidades: { 'venta.vender': [] } }), 'venta.vender')).toBe(false)
+  })
+})
+
+describe('enTodasLasEmpresas', () => {
+  it('basta un ámbito sin empresas concretas', () => {
+    const capacidades = { 'tarifa.editar': [{ empresas: [1], estaciones: null, agencia: null }, { empresas: null, estaciones: [3], agencia: null }] }
+    expect(enTodasLasEmpresas(acceso({ capacidades }), 'tarifa.editar')).toBe(true)
+  })
+
+  it('con empresas concretas, sin la capacidad o sin acceso, no', () => {
+    expect(enTodasLasEmpresas(acceso(), 'venta.vender')).toBe(false)
+    expect(enTodasLasEmpresas(acceso(), 'tarifa.editar')).toBe(false)
+    expect(enTodasLasEmpresas(null, 'tarifa.editar')).toBe(false)
   })
 })
 

@@ -13,6 +13,15 @@ export function tiene(acceso: MiAcceso | null, exige: Exige | undefined): boolea
   return codigos.length === 0 || codigos.some((c) => (acceso.capacidades[c]?.length ?? 0) > 0)
 }
 
+/**
+ * Tiene la capacidad sobre todas las empresas (algún ámbito sin empresas
+ * concretas): lo que exige el backend para escribir un registro compartido,
+ * sin empresa (`App\Acceso\Recurso::$empresa`).
+ */
+export function enTodasLasEmpresas(acceso: MiAcceso | null, codigo: string): boolean {
+  return acceso?.capacidades[codigo]?.some((a) => a.empresas === null) ?? false
+}
+
 /** `bus-clase` (parámetro de `/lista/:entity`) → `BusClase` (la entidad). */
 export function recursoDeRuta(entidad: string): string {
   return entidad

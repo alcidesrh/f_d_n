@@ -8,7 +8,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { http, request } from '@/core/http'
-import { debeElegirEstacion, puedeEntrar, puedeRecurso, tiene } from './reglas'
+import { debeElegirEstacion, enTodasLasEmpresas, puedeEntrar, puedeRecurso, tiene } from './reglas'
 import type { Exige, MiAcceso } from './tipos'
 
 export const useAccesoStore = defineStore('acceso', () => {
@@ -65,6 +65,7 @@ export const useAccesoStore = defineStore('acceso', () => {
     debeElegirEstacion: computed(() => debeElegirEstacion(acceso.value)),
     puede: (exige: Exige | undefined) => tiene(acceso.value, exige),
     puedeRecurso: (entidad: string, operacion: 'ver' | 'editar' | 'eliminar') => puedeRecurso(acceso.value, entidad, operacion),
+    enTodasLasEmpresas: (codigo: string) => enTodasLasEmpresas(acceso.value, codigo),
     puedeEntrar: (ruta: Parameters<typeof puedeEntrar>[1]) => puedeEntrar(acceso.value, ruta),
     cargar,
     asegurar,
