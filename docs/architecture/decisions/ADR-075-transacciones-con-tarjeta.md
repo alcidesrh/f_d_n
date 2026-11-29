@@ -1,6 +1,7 @@
 # ADR-075: Transacciones con tarjeta desde el sistema
 
-**Estado:** Aceptada: fases 1 y 2 hechas el 2026-11-29. La 0 (JWT) y la 3 (conciliación) siguen pendientes.
+**Estado:** Aceptada: fases 0, 1 y 2 hechas el 2026-11-29. La 0 (JWT) falta probarla con el comercio de pruebas.
+La 3 (conciliación) sigue pendiente.
 
 ## Contexto
 
@@ -60,12 +61,55 @@ pasar a JWT antes de marzo de 2027.
   - `TransaccionesActivas`: elige entre las dos según `ConfiguracionCybersource.activo`, como `PasarelaActiva`.
 
   `PasarelaPago` se queda con lo que necesita el cobro y nada más.
+- **Todas las llamadas se autentican con JWT** (fase 0, abajo).
 - **No guardamos copia de las transacciones: se consulta a Cybersource en cada uso.**
   - Cybersource es la fuente del estado del dinero. `PagoWeb` y `ModificacionCompra` son la fuente de la venta.
   - Los une la referencia que ya mandamos al cobrar (`clientReferenceInformation.code`, el token del pago o de
     la modificación) y el id de la transacción (`referenciaPasarela`).
 - De la tarjeta solo se muestra la marca y los últimos 4 dígitos. Las respuestas no van completas al log; se
   filtran con `paraLog`, como hoy.
+
+### Autenticación con JWT (fase 0)
+
+- **Todas las llamadas, incluido el cobro, van con `Authorization: Bearer <JWT>`.** El JWT va firmado con HS256
+  y la llave secreta compartida que ya tiene cada comercio (`CredencialPago`: id del comercio, id de la llave y
+  secreto en base64). No hace falta certificado P12 ni llave nueva.
+- **`ClienteCybersource::firmar` arma el JWT a mano**, sin dependencias:
+  - Encabezado: `{"alg":"HS256","typ":"JWT","kid":<id de la llave>}`.
+  - Reclamos:
+    - `digest` y `digestAlgorithm: "SHA-256"`, solo si hay cuerpo (un `GET` va sin ellos). El `digest` es el
+      SHA-256 del cuerpo tal como se envía, en base64.
+    - `iat` y `exp`, en segundos Unix. `exp` es `iat` + 120, el máximo que acepta Cybersource.
+    - `request-method` (`POST`, `GET`), `request-host` (el host de la URL de la configuración) y
+      `request-resource-path` (la ruta, p. ej. `/pts/v2/payments`).
+    - `iss` y `v-c-merchant-id`: el id del comercio.
+    - `jti`: un UUID v4 por petición, contra la repetición.
+    - `v-c-jwt-version: "2"`.
+  - Firma: HMAC-SHA256 de `base64url(encabezado).base64url(reclamos)`, con el secreto decodificado de base64.
+    Las tres partes van en base64url sin relleno.
+- **Ya no se mandan los encabezados `Signature`, `Digest`, `Date` ni `v-c-merchant-id`.** El comercio va dentro
+  del JWT.
+- **Donde la guía y el SDK no coinciden, seguimos al SDK.** Es el código que Cybersource publica para JWT con
+  `SHARED_SECRET` (PHP 0.0.78 y Python, ambos del 2026-11-12), y en esto los dos coinciden:
+  - `request-method` va en mayúsculas (`POST`). La guía lo pide en minúsculas.
+  - `digest` es el base64 de los 32 bytes del hash, como el `Digest` de HTTP Signature. El ejemplo de la guía
+    codifica el hash en hexadecimal antes del base64.
+- **El cifrado de mensajes (MLE) queda fuera.** La guía dice que la actualización de febrero de 2026 también lo
+  pide. Pero en el SDK es opcional en todas las rutas que usamos: cobro, `authentication-setups`, anulación,
+  reembolso, búsqueda y detalle. Si Cybersource lo vuelve obligatorio, será otra fase.
+- La prueba (`CybersourceTest::testFirmaJwt`) compara con dos tokens, uno con cuerpo y otro sin él. Se armaron
+  aparte, con la receta de `openssl` de la guía.
+
+Fuentes:
+
+- Guía de Cybersource, «Set Up JWT Message Using Shared Secret Key Pair»:
+  <https://developer.cybersource.com/docs/cybs/en-us/platform/developer/all/rest/rest-getting-started/restgs-jwt-shared-secret-intro/restgs-jwt-con-shared-secret-intro.html>
+- «Deprecating March 2027: HTTP Signature Messaging»:
+  <https://developer.cybersource.com/docs/cybs/en-us/platform/developer/all/rest/rest-getting-started/restgs-http-message-intro.html>
+- SDK de PHP, `JsonWebTokenGenerator.php`, `PayloadDigest.php` y `ApiClient::callAuthenticationHeader`:
+  <https://github.com/CyberSource/cybersource-rest-client-php/blob/1f5ec03a7c072f342d4b131efcb2341fbbdf2a1b/lib/Authentication/Jwt/JsonWebTokenGenerator.php>
+- SDK de Python, `authenticationsdk/jwt/Token.py`:
+  <https://github.com/CyberSource/cybersource-rest-client-python/blob/ec0fada0e1fa5923c41284fa2cde05889274cd3d/authenticationsdk/jwt/Token.py>
 
 ### Búsqueda y detalle (fase 1)
 
@@ -163,7 +207,18 @@ Las fases 1 y 2 se hicieron el 2026-11-29. Con la pasarela simulada se probaron 
 reembolso parcial con el tope, el total de un cobro sin venta y los rechazos.
 
 - **Fase 0, JWT.** La firma pasa de HTTP Signature a JWT en todas las llamadas, incluido el cobro, antes de marzo
-  de 2027. Es un cambio aparte y no bloquea la fase 1, pero conviene hacerlo antes de sumar rutas.
+  de 2027. Se hizo el 2026-11-29, sin el sandbox. Falta probar con el comercio de pruebas de cada empresa
+  (`https://apitest.cybersource.com`):
+  - Un cobro completo con 3-D Secure (`authentication-setups` y `payments`). Si responde 401, revisar primero
+    `request-method` en minúsculas y luego el `digest` (ver arriba).
+  - Una anulación y un reembolso (`DevolucionCybersource`).
+  - Una búsqueda y un detalle. El detalle es un `GET`, sin `digest`.
+  - Que la llave REST de cada empresa sea de secreto compartido y que Cybersource la acepte con JWT. Según la
+    guía, es la misma llave («Key» y «Shared Secret» del Business Center).
+  - Que el reloj del servidor esté en hora: el JWT vale dos minutos.
+
+  Si el sandbox rechaza el JWT y no hay tiempo de corregirlo, se revierte el commit y se vuelve a HTTP Signature,
+  que sirve hasta marzo de 2027.
 - **Fase 1, búsqueda y detalle:**
   - `get()` en `ClienteCybersource`;
   - `Transacciones` con sus tres implementaciones;
@@ -213,5 +268,6 @@ Antes de la fase 1 hay que hacer dos cosas:
   `clientReferenceInformation.code`, `paymentInformation.card.suffix`, `orderInformation.amountDetails.totalAmount`,
   `id`) y la forma de las respuestas siguen la documentación. Antes de usarlo en producción hay que probarlo con
   el comercio de pruebas y corregir lo que no coincida (`TransaccionesCybersource`).
-- La migración a JWT hay que hacerla de todos modos: según Cybersource, después de marzo de 2027 la firma actual
-  deja de servir, también para cobrar.
+- La firma ya es JWT (fase 0). Según Cybersource, después de marzo de 2027 HTTP Signature deja de servir,
+  también para cobrar. Hasta probarla con el comercio de pruebas, la fase 0 tampoco está probada contra
+  Cybersource.

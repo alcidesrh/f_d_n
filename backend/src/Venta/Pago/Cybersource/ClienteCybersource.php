@@ -8,10 +8,11 @@ use Psr\Clock\ClockInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * API REST de Cybersource con autenticación HTTP Signature (HMAC-SHA256
- * sobre host, fecha, método + ruta, digest del cuerpo y merchant id).
- * La URL está en `ConfiguracionCybersource`: https://apitest.cybersource.com
- * (pruebas) o https://api.cybersource.com (producción).
+ * API REST de Cybersource con autenticación JWT (HS256 con la llave secreta
+ * compartida del comercio, ADR-075), igual que el SDK oficial con
+ * `SHARED_SECRET`. La URL está en `ConfiguracionCybersource`:
+ * https://apitest.cybersource.com (pruebas) o https://api.cybersource.com
+ * (producción).
  */
 final class ClienteCybersource
 {
@@ -49,13 +50,12 @@ final class ClienteCybersource
     {
         $url = $this->ajustes->actual()->getUrl();
         $host = (string) parse_url($url, PHP_URL_HOST);
-        $fecha = $this->reloj->now()->setTimezone(new \DateTimeZone("UTC"))->format("D, d M Y H:i:s") . " GMT";
 
         $respuesta = $this->http->request($metodo, rtrim($url, "/") . $ruta, [
             "headers" => [
                 "Accept" => "application/hal+json;charset=utf-8",
                 ...($json !== null ? ["Content-Type" => "application/json;charset=utf-8"] : []),
-                ...self::firmar($comercio, $host, $metodo, $ruta, $fecha, $json),
+                ...self::firmar($comercio, $host, $metodo, $ruta, $this->reloj->now()->getTimestamp(), self::uuid(), $json),
             ],
             ...($json !== null ? ["body" => $json] : []),
             "timeout" => 30,
@@ -69,32 +69,47 @@ final class ClienteCybersource
     }
 
     /**
-     * Encabezados de autenticación (HTTP Signature de Cybersource).
+     * Encabezado de autenticación: un JWT firmado con HMAC-SHA256 y la llave
+     * secreta compartida, sin el SDK. Vale dos minutos desde `$emitido`
+     * (segundos Unix); `$jti` (UUID v4) es único por petición y `digest`
+     * ata el cuerpo a la firma (va solo si hay cuerpo).
      *
-     * @return array<string, string>
+     * @return array{Authorization: string}
      */
-    public static function firmar(Comercio $comercio, string $host, string $metodo, string $ruta, string $fecha, ?string $cuerpo): array
+    public static function firmar(Comercio $comercio, string $host, string $metodo, string $ruta, int $emitido, string $jti, ?string $cuerpo): array
     {
-        $encabezados = ["v-c-merchant-id" => $comercio->id, "Date" => $fecha, "Host" => $host];
-        $lineas = ["host: {$host}", "date: {$fecha}", "request-target: " . strtolower($metodo) . " {$ruta}"];
-        $nombres = "host date request-target";
-        if ($cuerpo !== null) {
-            $digest = "SHA-256=" . base64_encode(hash("sha256", $cuerpo, true));
-            $encabezados["Digest"] = $digest;
-            $lineas[] = "digest: {$digest}";
-            $nombres .= " digest";
-        }
-        $lineas[] = "v-c-merchant-id: {$comercio->id}";
-        $nombres .= " v-c-merchant-id";
+        $reclamos = $cuerpo !== null ? ["digest" => base64_encode(hash("sha256", $cuerpo, true)), "digestAlgorithm" => "SHA-256"] : [];
+        $reclamos += [
+            "iat" => $emitido,
+            "exp" => $emitido + 120,
+            "request-method" => strtoupper($metodo),
+            "request-host" => $host,
+            "request-resource-path" => $ruta,
+            "iss" => $comercio->id,
+            "jti" => $jti,
+            "v-c-jwt-version" => "2",
+            "v-c-merchant-id" => $comercio->id,
+        ];
+        $partes = [
+            self::base64url(json_encode(["alg" => "HS256", "typ" => "JWT", "kid" => $comercio->llave], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+            self::base64url(json_encode($reclamos, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+        ];
+        $partes[] = self::base64url(hash_hmac("sha256", implode(".", $partes), (string) base64_decode($comercio->secreto, true), true));
 
-        $firma = base64_encode(hash_hmac("sha256", implode("\n", $lineas), (string) base64_decode($comercio->secreto, true), true));
-        $encabezados["Signature"] = sprintf(
-            'keyid="%s", algorithm="HmacSHA256", headers="%s", signature="%s"',
-            $comercio->llave,
-            $nombres,
-            $firma,
-        );
+        return ["Authorization" => "Bearer " . implode(".", $partes)];
+    }
 
-        return $encabezados;
+    private static function base64url(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), "+/", "-_"), "=");
+    }
+
+    private static function uuid(): string
+    {
+        $b = random_bytes(16);
+        $b[6] = chr((ord($b[6]) & 0x0F) | 0x40);
+        $b[8] = chr((ord($b[8]) & 0x3F) | 0x80);
+
+        return vsprintf("%s%s-%s-%s-%s-%s%s%s", str_split(bin2hex($b), 4));
     }
 }

@@ -61,7 +61,7 @@ El modelo nuevo tenía `BoletoVenta`, `BoletoAsiento`, `BoletoTarifa` (sin resol
 ### Pago con tarjeta
 
 - **Pasarela: Cybersource** (`App\Venta\Pago\Cybersource`), la misma de la página anterior. `PAGO_PASARELA=cybersource` la activa (`PasarelaActiva`); por defecto `simulada` (`4000 0000 0000 0002` rechazada, `4000 0000 0000 3220` con desafío 3-D Secure, otra aprobada).
-  - REST con HTTP Signature (HMAC-SHA256 sobre host, fecha, ruta, digest y merchant id). `CYBERSOURCE_URL`: pruebas `https://apitest.cybersource.com`, producción `https://api.cybersource.com`.
+  - REST con HTTP Signature (HMAC-SHA256 sobre host, fecha, ruta, digest y merchant id); desde [ADR-075](ADR-075-transacciones-con-tarjeta.md), con JWT (HS256 y la misma llave secreta compartida). `CYBERSOURCE_URL`: pruebas `https://apitest.cybersource.com`, producción `https://api.cybersource.com`.
   - Flujo de Payer Authentication (3-D Secure 2, Cardinal): `authentication-setups` → recolección de datos del dispositivo (DDC) → pago con `CONSUMER_AUTHENTICATION` y captura (sin desafío queda cobrado; con `PENDING_AUTHENTICATION` el navegador abre el `stepUpUrl`) → pago con `VALIDATE_CONSUMER_AUTHENTICATION` y captura.
   - Un cobro autorizado **sin evidencia de 3-D Secure** (`cavv`, `token`, UCAF con `paresStatus` Y, o tarjeta no inscrita con intento registrado) se anula, como hacía el legado; también los retenidos por el análisis de riesgo.
   - Reembolso: anulación (`voids`) y, si ya no se puede, `refunds`. Si ninguno funciona, el pago queda `reembolso_pendiente` y se registra un error crítico para devolverlo desde el Business Center.

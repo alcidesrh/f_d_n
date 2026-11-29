@@ -156,8 +156,9 @@ final class TransaccionesCybersourceTest extends TestCase
         self::assertSame(EstadoTransaccion::REEMBOLSO, $t->relacionadas[0]->estado);
         self::assertSame("GET", $this->peticiones[0]["metodo"]);
         self::assertStringEndsWith("/tss/v2/transactions/7001", $this->peticiones[0]["url"]);
-        self::assertArrayNotHasKey("digest", $this->peticiones[0]["encabezados"]);
-        self::assertStringContainsString('headers="host date request-target v-c-merchant-id"', $this->peticiones[0]["encabezados"]["signature"][0]);
+        $reclamos = (array) json_decode(base64_decode(strtr(explode(".", $this->peticiones[0]["encabezados"]["authorization"][0])[1], "-_", "+/")), true);
+        self::assertSame("GET", $reclamos["request-method"]);
+        self::assertArrayNotHasKey("digest", $reclamos, "Un GET va sin digest.");
     }
 
     public function testDetalleAnuladoYReembolsadoPorCompleto(): void

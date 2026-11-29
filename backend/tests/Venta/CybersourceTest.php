@@ -54,25 +54,25 @@ final class CybersourceTest extends TestCase
         $this->assertStringStartsWith("https://api.cybersource.com/", $this->peticiones[0]["url"]);
     }
 
-    public function testFirmaHttpSignature(): void
+    public function testFirmaJwt(): void
     {
         $comercio = new Comercio("fdn_test", "llave-1", self::SECRETO);
-        $cuerpo = '{"a":1}';
-        $h = ClienteCybersource::firmar($comercio, "apitest.cybersource.com", "POST", "/pts/v2/payments", "Wed, 30 Sep 2026 18:00:00 GMT", $cuerpo);
+        $jti = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
-        $digest = "SHA-256=" . base64_encode(hash("sha256", $cuerpo, true));
-        $esperada = base64_encode(hash_hmac(
-            "sha256",
-            "host: apitest.cybersource.com\ndate: Wed, 30 Sep 2026 18:00:00 GMT\nrequest-target: post /pts/v2/payments\ndigest: {$digest}\nv-c-merchant-id: fdn_test",
-            base64_decode(self::SECRETO),
-            true,
-        ));
-        self::assertSame($digest, $h["Digest"]);
-        self::assertSame("fdn_test", $h["v-c-merchant-id"]);
-        self::assertSame(
-            sprintf('keyid="llave-1", algorithm="HmacSHA256", headers="host date request-target digest v-c-merchant-id", signature="%s"', $esperada),
-            $h["Signature"],
-        );
+        // Los tokens esperados se armaron aparte, con la receta de openssl de la guía de Cybersource.
+        $post = ClienteCybersource::firmar($comercio, "apitest.cybersource.com", "POST", "/pts/v2/payments", 1790791200, $jti, '{"a":1}');
+        self::assertSame(["Authorization" => "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImxsYXZlLTEifQ"
+            . ".eyJkaWdlc3QiOiJBVnE5ZjF6RmVpM1pTM1dROEVyWUNFSnprRjdqUHNYT3ZxNWlKMnFYK0dJPSIsImRpZ2VzdEFsZ29yaXRobSI6IlNIQS0yNTYiLCJpYXQiOjE3OTA3OTEyMDAsImV4cCI6MTc5MDc5MTMyMCwicmVxdWVzdC1tZXRob2QiOiJQT1NUIiwicmVxdWVzdC1ob3N0IjoiYXBpdGVzdC5jeWJlcnNvdXJjZS5jb20iLCJyZXF1ZXN0LXJlc291cmNlLXBhdGgiOiIvcHRzL3YyL3BheW1lbnRzIiwiaXNzIjoiZmRuX3Rlc3QiLCJqdGkiOiIwZjhmYWQ1Yi1kOWNiLTQ2OWYtYTE2NS03MDg2NzcyODk1MGUiLCJ2LWMtand0LXZlcnNpb24iOiIyIiwidi1jLW1lcmNoYW50LWlkIjoiZmRuX3Rlc3QifQ"
+            . "._n28YqDS6J4OmRc5ehHUUf0ctFHNMaf50eyIo_qIyr8"], $post);
+        $reclamos = self::reclamos($post["Authorization"]);
+        self::assertSame(base64_encode(hash("sha256", '{"a":1}', true)), $reclamos["digest"]);
+        self::assertSame(120, $reclamos["exp"] - $reclamos["iat"]);
+
+        $get = ClienteCybersource::firmar($comercio, "apitest.cybersource.com", "GET", "/tss/v2/transactions/7001", 1790791200, $jti, null);
+        self::assertSame(["Authorization" => "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImxsYXZlLTEifQ"
+            . ".eyJpYXQiOjE3OTA3OTEyMDAsImV4cCI6MTc5MDc5MTMyMCwicmVxdWVzdC1tZXRob2QiOiJHRVQiLCJyZXF1ZXN0LWhvc3QiOiJhcGl0ZXN0LmN5YmVyc291cmNlLmNvbSIsInJlcXVlc3QtcmVzb3VyY2UtcGF0aCI6Ii90c3MvdjIvdHJhbnNhY3Rpb25zLzcwMDEiLCJpc3MiOiJmZG5fdGVzdCIsImp0aSI6IjBmOGZhZDViLWQ5Y2ItNDY5Zi1hMTY1LTcwODY3NzI4OTUwZSIsInYtYy1qd3QtdmVyc2lvbiI6IjIiLCJ2LWMtbWVyY2hhbnQtaWQiOiJmZG5fdGVzdCJ9"
+            . ".9tCQxsQMKgOdF8izbK-nYrZlDCEVK3HcBlxS_48i77Y"], $get);
+        self::assertArrayNotHasKey("digest", self::reclamos($get["Authorization"]), "Un GET va sin digest.");
     }
 
     public function testImporteEnDecimales(): void
@@ -118,7 +118,7 @@ final class CybersourceTest extends TestCase
         self::assertSame("GT", $pago["orderInformation"]["billTo"]["country"]);
         self::assertSame("1920", $pago["deviceInformation"]["httpBrowserScreenWidth"]);
         self::assertSame("es-GT", $pago["deviceInformation"]["httpBrowserLanguage"]);
-        self::assertSame(["fdn_test"], $this->peticiones[1]["encabezados"]["v-c-merchant-id"]);
+        self::assertSame("fdn_test", self::reclamos($this->peticiones[1]["encabezados"]["authorization"][0])["v-c-merchant-id"]);
     }
 
     public function testDesafioYValidacion(): void
@@ -228,6 +228,12 @@ final class CybersourceTest extends TestCase
 
         $this->expectException(VentaRechazada::class);
         DireccionFacturacion::desdeArray(["pais" => "US", "region" => "California", "ciudad" => "LA", "direccion" => "1 Main St", "codigoPostal" => "90001"]);
+    }
+
+    /** @return array<string, mixed> reclamos del JWT de `Authorization: Bearer …` */
+    private static function reclamos(string $autorizacion): array
+    {
+        return (array) json_decode(base64_decode(strtr(explode(".", $autorizacion)[1], "-_", "+/")), true);
     }
 
     /**
