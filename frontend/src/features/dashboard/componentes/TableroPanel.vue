@@ -1,6 +1,6 @@
-<!-- Tarjeta de una sección del tablero: título, qué responde y cómo se calcula (ayuda), acciones y contenido. -->
+<!-- Tarjeta de una sección del tablero: título, qué responde y cómo se calcula (ayuda), acciones y contenido. `sinBorde`: sin tarjeta, para ir dentro de un contenedor que ya la tiene. -->
 <template>
-  <section class="tablero-panel" :aria-label="titulo">
+  <section class="tablero-panel" :class="{ 'sin-borde': sinBorde }" :aria-label="titulo">
     <header class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <h2 class="flex items-center gap-1.5 text-sm font-semibold text-color">
@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ titulo: string; subtitulo?: string; ayuda?: string; icono?: string }>();
+defineProps<{ titulo: string; subtitulo?: string; ayuda?: string; icono?: string; sinBorde?: boolean }>();
 </script>
 
 <style scoped>
@@ -37,6 +37,12 @@ defineProps<{ titulo: string; subtitulo?: string; ayuda?: string; icono?: string
      El alto estimado solo vale hasta el primer render (luego recuerda el real). */
   content-visibility: auto;
   contain-intrinsic-size: auto 20rem;
+}
+.tablero-panel.sin-borde {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 .ayuda {
   display: inline-flex;

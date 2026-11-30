@@ -1,22 +1,15 @@
 <!--
   Tablero de gestión (portada): primero, cómo se reparte lo vendido (con su
-  propio día o rango, `DistribucionVentas`); luego, de dos en dos, el mapa de
-  demanda y el rendimiento por ruta, la operación de hoy y la cobertura de
-  agencias. Datos de `GET /api/tablero` (permiso `reporte.ventas`; un usuario con
+  propio día o rango, `DistribucionVentas`); debajo, en un mismo marco, el
+  periodo, la empresa y actualizar, que mandan sobre los paneles de abajo (sin
+  borde propio): de dos en dos, el mapa de demanda y el rendimiento por ruta,
+  la operación de hoy y la cobertura de agencias. Datos de `GET /api/tablero` (permiso `reporte.ventas`; un usuario con
   empresa solo ve la suya). Se actualiza solo cada 5 minutos mientras la
   pestaña está visible. Sin el permiso, muestra accesos directos. Arriba, los
   videos sobre el nuevo sistema para todos menos los administradores del sistema.
 -->
 <template>
   <div class="tablero @container flex flex-col gap-4">
-    <header v-if="!sinPermiso" class="flex flex-wrap items-center justify-end gap-2">
-      <Select v-if="datos && !datos.alcance.fija && datos.empresas.length > 1" v-model="empresa" :options="datos.empresas" option-label="nombre" option-value="id" show-clear placeholder="Todas las empresas" size="small" class="w-full @md:w-52" aria-label="Empresa" />
-      <SelectButton v-model="dias" :options="PERIODOS" option-label="etiqueta" option-value="dias" :allow-empty="false" size="small" aria-label="Periodo" />
-      <Button severity="secondary" text size="small" :loading="cargando" aria-label="Actualizar" v-tooltip.left="'Actualizar'" @click="cargar()">
-        <template #icon><icon name="refresh" /></template>
-      </Button>
-    </header>
-
     <VideosTutoriales v-if="!acceso.sistema" />
 
     <div v-if="sinPermiso" class="flex flex-col gap-3">
@@ -30,31 +23,40 @@
 
     <template v-else>
       <DistribucionVentas />
-      <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-      <template v-if="!datos && cargando">
-        <div class="fila-1-1"><Skeleton height="18rem" /><Skeleton height="18rem" /></div>
-        <div class="fila-1-1"><Skeleton height="18rem" /><Skeleton height="18rem" /></div>
-      </template>
+      <div class="zona flex flex-col gap-4">
+        <header class="flex flex-wrap items-center gap-2">
+          <Select v-if="datos && !datos.alcance.fija && datos.empresas.length > 1" v-model="empresa" :options="datos.empresas" option-label="nombre" option-value="id" show-clear placeholder="Todas las empresas" size="small" class="w-full @md:w-52" aria-label="Empresa" />
+          <SelectButton v-model="dias" :options="PERIODOS" option-label="etiqueta" option-value="dias" :allow-empty="false" size="small" aria-label="Periodo" />
+          <Button severity="secondary" text size="small" :loading="cargando" aria-label="Actualizar" v-tooltip.left="'Actualizar'" @click="cargar()">
+            <template #icon><icon name="refresh" /></template>
+          </Button>
+        </header>
+        <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
+        <template v-if="!datos && cargando">
+          <div class="fila-1-1"><Skeleton height="18rem" /><Skeleton height="18rem" /></div>
+          <div class="fila-1-1"><Skeleton height="18rem" /><Skeleton height="18rem" /></div>
+        </template>
 
-      <template v-if="datos">
-        <div class="fila-1-1">
-          <TableroPanel titulo="Demanda por día y hora" icono="grid-on-outline" subtitulo="Ocupación media según la hora de salida" ayuda="Mira al menos las últimas 4 semanas. Mover salidas de las franjas claras a las oscuras sube la ocupación sin sumar buses.">
-            <MapaDemanda :demanda="datos.demanda" />
-          </TableroPanel>
-          <TableroPanel titulo="Rendimiento por ruta" icono="route-outline" subtitulo="Salidas que ya salieron en el periodo" :ayuda="`Saturada: ocupación de ${porciento(OCUPACION_SATURADA)} o más (sumar frecuencia o un bus más grande). Baja: menos de ${porciento(OCUPACION_BAJA)} (sobran salidas o hay que promoverla). Se juzga con 3 salidas o más.`">
-            <RendimientoRutas :rutas="datos.rutas" />
-          </TableroPanel>
-        </div>
+        <template v-if="datos">
+          <div class="fila-1-1">
+            <TableroPanel sin-borde titulo="Demanda por día y hora" icono="grid-on-outline" subtitulo="Ocupación media según la hora de salida" ayuda="Mira al menos las últimas 4 semanas. Mover salidas de las franjas claras a las oscuras sube la ocupación sin sumar buses.">
+              <MapaDemanda :demanda="datos.demanda" />
+            </TableroPanel>
+            <TableroPanel sin-borde titulo="Rendimiento por ruta" icono="route-outline" subtitulo="Salidas que ya salieron en el periodo" :ayuda="`Saturada: ocupación de ${porciento(OCUPACION_SATURADA)} o más (sumar frecuencia o un bus más grande). Baja: menos de ${porciento(OCUPACION_BAJA)} (sobran salidas o hay que promoverla). Se juzga con 3 salidas o más.`">
+              <RendimientoRutas :rutas="datos.rutas" />
+            </TableroPanel>
+          </div>
 
-        <div class="fila-1-1">
-          <TableroPanel titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
-            <OperacionHoy :operacion="datos.operacionHoy" />
-          </TableroPanel>
-          <TableroPanel titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
-            <CoberturaAgencias :agencias="datos.agencias" />
-          </TableroPanel>
-        </div>
-      </template>
+          <div class="fila-1-1">
+            <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
+              <OperacionHoy :operacion="datos.operacionHoy" />
+            </TableroPanel>
+            <TableroPanel sin-borde titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
+              <CoberturaAgencias :agencias="datos.agencias" />
+            </TableroPanel>
+          </div>
+        </template>
+      </div>
     </template>
   </div>
 </template>
@@ -194,6 +196,14 @@ onBeforeUnmount(() => {
   --cat-5-tinta: #0b0b0b;
   --cat-6-tinta: #ffffff;
   --dona-otros: var(--p-surface-300);
+}
+/* El mismo marco que `TableroPanel` (`.tablero-panel`): el filtro y los paneles `sin-borde` van dentro. */
+.zona {
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius, 0.75rem);
+  padding: 1rem;
+  min-width: 0;
 }
 .fila-1-1 {
   display: grid;
