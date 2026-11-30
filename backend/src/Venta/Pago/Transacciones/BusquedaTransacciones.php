@@ -9,13 +9,14 @@ use App\Http\Parametros;
 
 /**
  * Qué buscar en la pasarela (ADR-075): el comercio de una empresa, un rango
- * de días (uno por defecto; siete como máximo, lo que recomienda
- * Cybersource) y, si vienen, la referencia o el id de la transacción, los
- * últimos 4 dígitos y el monto.
+ * de días (uno por defecto; 180 como máximo, como el Business Center) y, si
+ * vienen, la referencia o el id de la transacción, el correo del cliente,
+ * los últimos 4 dígitos y el monto.
  */
 final readonly class BusquedaTransacciones
 {
-    public const MAXIMO_DIAS = 7;
+    /** Lo que deja el Business Center. Cybersource tarda unos 10 s por página en 180 días. */
+    public const MAXIMO_DIAS = 180;
     public const POR_PAGINA = 25;
 
     public function __construct(
@@ -29,11 +30,13 @@ final readonly class BusquedaTransacciones
         public ?string $ultimos4 = null,
         public ?int $centavos = null,
         public int $pagina = 1,
+        /** Correo del cliente (el de facturación), en minúsculas: Cybersource lo busca exacto, sin comodines. */
+        public ?string $correo = null,
     ) {}
 
     /**
-     * `?empresa=&desde=&hasta=&referencia=&tarjeta=&monto=&pagina=`; sin
-     * fechas, hoy.
+     * `?empresa=&desde=&hasta=&referencia=&correo=&tarjeta=&monto=&pagina=`;
+     * sin fechas, hoy.
      *
      * @param array<string, mixed> $q
      *
@@ -49,7 +52,11 @@ final readonly class BusquedaTransacciones
             throw new ParametroInvalido("La fecha final es anterior a la inicial.", "fecha_invalida");
         }
         if ((int) $desde->diff($hasta)->days >= self::MAXIMO_DIAS) {
-            throw new ParametroInvalido(sprintf("Busque en %d días o menos: Cybersource no recomienda rangos más largos.", self::MAXIMO_DIAS), "rango_largo");
+            throw new ParametroInvalido(sprintf("Busque en %d días o menos.", self::MAXIMO_DIAS), "rango_largo");
+        }
+        $correo = Parametros::texto($q["correo"] ?? null);
+        if ($correo !== null && (mb_strlen($correo) > 254 || preg_match('/["\\\\\s]/', $correo) || filter_var($correo, FILTER_VALIDATE_EMAIL) === false)) {
+            throw new ParametroInvalido("El correo no es válido.");
         }
 
         $referencia = Parametros::texto($q["referencia"] ?? null);
@@ -73,6 +80,7 @@ final readonly class BusquedaTransacciones
             $ultimos4,
             $monto !== null ? (int) round((float) $monto * 100) : null,
             max(1, (int) Parametros::entero($q["pagina"] ?? null, "la página")),
+            $correo !== null ? mb_strtolower($correo) : null,
         );
     }
 

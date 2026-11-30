@@ -1,8 +1,8 @@
 <!--
   Transacciones con tarjeta (ADR-075), ruta `/pagos/transacciones`
   (`pago.ver`): búsqueda en la pasarela con el comercio de una empresa, un
-  rango de hasta 7 días y, si se quiere, la referencia o el id, los últimos
-  4 dígitos y el monto. Cada fila dice si es de una compra del sistema; el
+  rango de hasta 180 días y, si se quiere, la referencia o el id, el correo
+  del cliente, los últimos 4 dígitos y el monto. Cada fila dice si es de una compra del sistema; el
   detalle (y la devolución, con `pago.reembolsar`) se abre en un diálogo.
   No se guarda copia: cada búsqueda va a la pasarela.
 -->
@@ -19,7 +19,7 @@
     <template v-else>
       <Message v-if="simulada" severity="secondary" size="small" :closable="false">Pasarela simulada: se muestran los cobros del sistema, no los de Cybersource.</Message>
 
-      <form class="grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-[minmax(10rem,1fr)_9rem_9rem_minmax(12rem,1.4fr)_6rem_8rem_auto]" @submit.prevent="buscar(1)">
+      <form class="grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-[minmax(10rem,1.2fr)_9rem_9rem_minmax(12rem,1.4fr)]" @submit.prevent="buscar(1)">
         <label class="flex flex-col gap-1">
           <span class="text-xs font-medium">Empresa</span>
           <Select v-model="filtro.empresa" :options="empresas" option-label="nombre" option-value="id" fluid />
@@ -37,6 +37,10 @@
           <InputText v-model="filtro.referencia" placeholder="Token de la compra o id de la transacción" fluid />
         </label>
         <label class="flex flex-col gap-1">
+          <span class="text-xs font-medium">Correo del cliente</span>
+          <InputText v-model="filtro.correo" type="email" inputmode="email" autocomplete="off" placeholder="Completo, como lo escribió al pagar" fluid />
+        </label>
+        <label class="flex flex-col gap-1">
           <span class="text-xs font-medium">Tarjeta</span>
           <InputText v-model="filtro.tarjeta" maxlength="4" inputmode="numeric" placeholder="1111" fluid />
         </label>
@@ -51,6 +55,7 @@
         </div>
       </form>
       <p v-if="problema" class="m-0 text-xs text-muted-color">{{ problema }}</p>
+      <p v-else-if="rangoLargo" class="m-0 text-xs text-muted-color">En un rango largo la pasarela tarda más: unos 10 segundos por página en 180 días.</p>
 
       <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
       <DataTable
@@ -112,7 +117,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { HttpError } from '@/core/http'
 import { buscarTransacciones, fetchEmpresasPagos } from '@/core/pago/api'
-import { aQuery, dia, etiquetaEstado, filtroInicial, problemaDelFiltro } from '@/core/pago/transacciones'
+import { aQuery, dia, diasDelRango, etiquetaEstado, filtroInicial, problemaDelFiltro } from '@/core/pago/transacciones'
 import type { EmpresaPagos, PaginaTransacciones, TransaccionListada } from '@/core/pago/types'
 import TransaccionDialog from '@/shared/pago/TransaccionDialog.vue'
 
@@ -143,6 +148,7 @@ const comoFecha = (clave: 'desde' | 'hasta') =>
 const desde = comoFecha('desde')
 const hasta = comoFecha('hasta')
 const problema = computed(() => problemaDelFiltro(filtro.value))
+const rangoLargo = computed(() => diasDelRango(filtro.value.desde, filtro.value.hasta) > 31)
 
 async function buscar(numero: number, silencio = false) {
   if (problema.value) return

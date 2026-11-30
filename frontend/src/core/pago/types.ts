@@ -115,6 +115,8 @@ export interface FiltroTransacciones {
   desde: string
   hasta: string
   referencia: string
+  /** Correo del cliente: exacto, sin comodines. */
+  correo: string
   tarjeta: string
   monto: number | null
   pagina: number

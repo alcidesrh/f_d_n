@@ -52,6 +52,9 @@ final class TransaccionesSimuladas implements Transacciones
                 ? $qb->andWhere("p.token = :token")->setParameter("token", Uuid::fromString($busqueda->referencia), "uuid")
                 : $qb->andWhere("p.referenciaPasarela = :ref")->setParameter("ref", $busqueda->referencia);
         }
+        if ($busqueda->correo !== null) {
+            $qb->andWhere("p.correo = :correo")->setParameter("correo", $busqueda->correo);
+        }
         if ($busqueda->ultimos4 !== null) {
             $qb->andWhere("p.ultimos4 = :ultimos4")->setParameter("ultimos4", $busqueda->ultimos4);
         }

@@ -45,14 +45,16 @@ final class TransaccionesCybersourceTest extends TestCase
         self::assertSame(1, $b->pagina);
     }
 
-    public function testBusquedaAceptaSieteDiasYNoMas(): void
+    public function testBusquedaAcepta180DiasYNoMas(): void
     {
-        $b = BusquedaTransacciones::desdeQuery(["empresa" => "1", "desde" => "2026-11-23", "hasta" => self::HOY, "monto" => "125.5", "tarjeta" => "1111"], new \DateTimeImmutable(self::HOY));
+        // Del 3 de junio al 29 de noviembre son 180 días, contando los dos.
+        $b = BusquedaTransacciones::desdeQuery(["empresa" => "1", "desde" => "2026-06-03", "hasta" => self::HOY, "monto" => "125.5", "tarjeta" => "1111", "correo" => " Ana.Perez@Ejemplo.com "], new \DateTimeImmutable(self::HOY));
         self::assertSame(12550, $b->centavos);
         self::assertSame("1111", $b->ultimos4);
+        self::assertSame("ana.perez@ejemplo.com", $b->correo, "Cybersource lo busca exacto: se manda en minúsculas.");
 
         $this->expectException(ParametroInvalido::class);
-        BusquedaTransacciones::desdeQuery(["empresa" => "1", "desde" => "2026-11-22", "hasta" => self::HOY], new \DateTimeImmutable(self::HOY));
+        BusquedaTransacciones::desdeQuery(["empresa" => "1", "desde" => "2026-06-02", "hasta" => self::HOY], new \DateTimeImmutable(self::HOY));
     }
 
     /** @return iterable<string, array{array<string, string>}> */
@@ -64,6 +66,9 @@ final class TransaccionesCybersourceTest extends TestCase
         yield "referencia con comodín" => [["empresa" => "1", "referencia" => "abc*"]];
         yield "tarjeta de 3 dígitos" => [["empresa" => "1", "tarjeta" => "111"]];
         yield "monto con tres decimales" => [["empresa" => "1", "monto" => "1.234"]];
+        yield "correo sin arroba" => [["empresa" => "1", "correo" => "ana.ejemplo.com"]];
+        yield "correo con comillas" => [["empresa" => "1", "correo" => '"a"@ejemplo.com']];
+        yield "correo con comodín" => [["empresa" => "1", "correo" => "ana*"]];
     }
 
     /** @param array<string, string> $q */
@@ -83,6 +88,7 @@ final class TransaccionesCybersourceTest extends TestCase
             "referencia" => "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
             "tarjeta" => "1111",
             "monto" => "250",
+            "correo" => "ana@ejemplo.com",
             "pagina" => "2",
         ], new \DateTimeImmutable(self::HOY));
         $c = TransaccionesCybersource::consulta($b);
@@ -90,7 +96,7 @@ final class TransaccionesCybersourceTest extends TestCase
         // En milisegundos Unix (las fechas ISO no las acepta): medianoche de
         // Guatemala (06:00 UTC) del 28 y del 30, que no se incluye.
         self::assertSame(
-            'submitTimeUtc:[1795845600000 TO 1796018400000} AND clientReferenceInformation.code:"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" AND paymentInformation.card.suffix:1111 AND orderInformation.amountDetails.totalAmount:250.00',
+            'submitTimeUtc:[1795845600000 TO 1796018400000} AND clientReferenceInformation.code:"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" AND orderInformation.billTo.email:"ana@ejemplo.com" AND paymentInformation.card.suffix:1111 AND orderInformation.amountDetails.totalAmount:250.00',
             $c["query"],
         );
         self::assertSame(25, $c["offset"]);

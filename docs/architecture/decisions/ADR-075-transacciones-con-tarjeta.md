@@ -23,7 +23,11 @@ La API REST de Cybersource cubre casi todo eso con la misma llave que ya usamos 
 
 - **Búsqueda** (Transaction Search): `POST /tss/v2/searches`, con una consulta por campos (fecha, referencia,
   últimos 4 dígitos, monto, estado).
-  - Por defecto busca en los últimos 7 días, y Cybersource recomienda no buscar en ventanas más largas.
+  - Por defecto busca en los últimos 7 días, y la documentación recomienda no buscar en ventanas más largas. El
+    Business Center deja hasta 180 días, y desde el 2026-11-30 la pantalla también: en el comercio de una empresa,
+    180 días tardaron unos 11 s por página (7 días, menos de 1 s).
+  - El correo del cliente (`orderInformation.billTo.email`) se busca exacto y sin distinguir mayúsculas: Cybersource
+    lo guarda como hash y no admite comodines.
   - Desde el 2026-08-19 los comodines solo valen al final del texto y con al menos 3 caracteres antes.
 - **Detalle** (Transaction Details): `GET /tss/v2/transactions/{id}`.
   - Trae cada aplicación (`ics_auth`, `ics_bill`, `ics_void`, `ics_credit`…) con su resultado, y las transacciones
@@ -312,7 +316,7 @@ Antes de la fase 1 hay que hacer dos cosas:
 - **El SDK oficial de PHP.** Ya trae la firma resuelta, JWT incluido. Pero suma muchas dependencias y su API
   generada no se parece al resto del código, para las pocas rutas que usamos.
 - **Una copia local de las transacciones**, sincronizada por una tarea o por webhooks.
-  - Daría búsquedas rápidas y de más de 7 días.
+  - Daría búsquedas rápidas y de más de 180 días.
   - Pero duplica lo que Cybersource ya guarda, y habría que mantenerla al día.
   - La compra local ya tiene el id para ir directo al detalle. Si un día hace falta la copia, puede salir de la
     conciliación.
@@ -331,7 +335,7 @@ Antes de la fase 1 hay que hacer dos cosas:
 
 - El Business Center queda para pocas personas. Los reclamos del día a día se atienden desde el sistema, con
   alcance por empresa y con bitácora.
-- Las búsquedas dependen de cuánto tarde Cybersource y de su ventana de 7 días. Una transacción de hace unos
+- Las búsquedas dependen de cuánto tarde Cybersource: segundos por página en un rango largo. Una transacción de hace unos
   minutos puede no aparecer todavía.
 - Con la fase 2 el sistema mueve dinero por orden de un usuario:
   - `pago.reembolsar` debe darse a pocas personas;

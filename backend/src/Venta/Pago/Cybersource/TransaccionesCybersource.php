@@ -102,7 +102,8 @@ final class TransaccionesCybersource implements Transacciones
     /**
      * Cuerpo de la búsqueda: el rango desde la medianoche de Guatemala, en
      * milisegundos Unix (Cybersource no acepta fechas ISO en la consulta), y la
-     * referencia (o el id), los últimos 4 y el monto si vienen.
+     * referencia (o el id), el correo (exacto: lo guarda como hash, sin
+     * comodines ni mayúsculas), los últimos 4 y el monto si vienen.
      *
      * @return array<string, mixed>
      */
@@ -111,6 +112,9 @@ final class TransaccionesCybersource implements Transacciones
         $condiciones = [sprintf("submitTimeUtc:[%d TO %d}", $b->desde->getTimestamp() * 1000, $b->fin()->getTimestamp() * 1000)];
         if ($b->referencia !== null) {
             $condiciones[] = $b->esIdTransaccion() ? "id:{$b->referencia}" : sprintf('clientReferenceInformation.code:"%s"', $b->referencia);
+        }
+        if ($b->correo !== null) {
+            $condiciones[] = sprintf('orderInformation.billTo.email:"%s"', $b->correo);
         }
         if ($b->ultimos4 !== null) {
             $condiciones[] = "paymentInformation.card.suffix:{$b->ultimos4}";

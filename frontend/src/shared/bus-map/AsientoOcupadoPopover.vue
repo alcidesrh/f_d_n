@@ -146,11 +146,12 @@
               size="small"
               severity="secondary"
               outlined
+              class="tap-target"
               :aria-label="a.etiqueta"
+              v-tooltip.top="a.etiqueta"
               @click="a.ejecutar()"
             >
-              <icon :name="a.icono" />
-              {{ a.etiqueta }}
+              <template #icon><icon :name="a.icono" /></template>
             </Button>
           </div>
         </article>

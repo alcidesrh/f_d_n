@@ -3,8 +3,11 @@ import type { EstadoReembolso, EstadoTransaccion, FiltroTransacciones, Reembolso
 
 type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast'
 
-/** Lo que Cybersource recomienda: rangos de 7 días o menos. */
-export const MAXIMO_DIAS = 7
+/** Como el Business Center: hasta 180 días (Cybersource tarda unos 10 s por página en el rango completo). */
+export const MAXIMO_DIAS = 180
+
+/** Un correo que la pasarela pueda buscar: exacto, sin espacios, comillas ni comodines. */
+const CORREO = /^[^\s"\\*@]+@[^\s"\\*@]+\.[^\s"\\*@]+$/
 
 export const ESTADOS: Record<EstadoTransaccion, { etiqueta: string; severidad: Severidad }> = {
   cobrada: { etiqueta: 'Cobrada', severidad: 'success' },
@@ -43,7 +46,7 @@ export function dia(d: Date): string {
 
 /** Por defecto: hoy, sin más filtros. */
 export function filtroInicial(empresa: number | null = null, hoy = new Date()): FiltroTransacciones {
-  return { empresa, desde: dia(hoy), hasta: dia(hoy), referencia: '', tarjeta: '', monto: null, pagina: 1 }
+  return { empresa, desde: dia(hoy), hasta: dia(hoy), referencia: '', correo: '', tarjeta: '', monto: null, pagina: 1 }
 }
 
 /** Días del rango, contando los dos extremos. */
@@ -58,7 +61,8 @@ export function problemaDelFiltro(f: FiltroTransacciones): string | null {
   if (f.empresa === null) return 'Elija la empresa.'
   const dias = diasDelRango(f.desde, f.hasta)
   if (dias < 1) return 'La fecha final es anterior a la inicial.'
-  if (dias > MAXIMO_DIAS) return `Busque en ${MAXIMO_DIAS} días o menos: Cybersource no recomienda rangos más largos.`
+  if (dias > MAXIMO_DIAS) return `Busque en ${MAXIMO_DIAS} días o menos.`
+  if (f.correo.trim() && !CORREO.test(f.correo.trim())) return 'Escriba el correo completo (la pasarela no busca por una parte).'
   if (f.tarjeta.trim() && !/^\d{4}$/.test(f.tarjeta.trim())) return 'Indique los últimos 4 dígitos de la tarjeta.'
   if (f.referencia.trim() && !/^[A-Za-z0-9_-]{3,64}$/.test(f.referencia.trim())) return 'La referencia solo puede tener letras, números y guiones.'
   return null
@@ -71,6 +75,7 @@ export function aQuery(f: FiltroTransacciones): string {
   q.set('desde', f.desde)
   q.set('hasta', f.hasta)
   if (f.referencia.trim()) q.set('referencia', f.referencia.trim())
+  if (f.correo.trim()) q.set('correo', f.correo.trim().toLowerCase())
   if (f.tarjeta.trim()) q.set('tarjeta', f.tarjeta.trim())
   if (f.monto !== null && f.monto > 0) q.set('monto', f.monto.toFixed(2))
   if (f.pagina > 1) q.set('pagina', String(f.pagina))

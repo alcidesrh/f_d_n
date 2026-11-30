@@ -10,20 +10,24 @@ describe('transacciones con tarjeta', () => {
   })
 
   it('solo manda lo que tiene valor', () => {
-    const f = { ...filtroInicial(1, new Date(2026, 10, 29)), referencia: ' 0199a1b2-c3d4 ', tarjeta: '1111', monto: 125.5, pagina: 2 }
+    const f = { ...filtroInicial(1, new Date(2026, 10, 29)), referencia: ' 0199a1b2-c3d4 ', correo: ' Ana@Ejemplo.com ', tarjeta: '1111', monto: 125.5, pagina: 2 }
     const q = new URLSearchParams(aQuery(f))
     expect(q.get('referencia')).toBe('0199a1b2-c3d4')
+    expect(q.get('correo')).toBe('ana@ejemplo.com')
     expect(q.get('tarjeta')).toBe('1111')
     expect(q.get('monto')).toBe('125.50')
     expect(q.get('pagina')).toBe('2')
   })
 
-  it('el rango cuenta los dos extremos y no pasa de siete días', () => {
+  it('el rango cuenta los dos extremos y no pasa de 180 días', () => {
     expect(diasDelRango('2026-11-29', '2026-11-29')).toBe(1)
-    expect(diasDelRango('2026-11-23', '2026-11-29')).toBe(7)
+    expect(diasDelRango('2026-06-03', '2026-11-29')).toBe(180)
     const base = filtroInicial(1, new Date(2026, 10, 29))
-    expect(problemaDelFiltro({ ...base, desde: '2026-11-23' })).toBeNull()
-    expect(problemaDelFiltro({ ...base, desde: '2026-11-22' })).toContain('7 días o menos')
+    expect(problemaDelFiltro({ ...base, desde: '2026-06-03' })).toBeNull()
+    expect(problemaDelFiltro({ ...base, desde: '2026-06-02' })).toContain('180 días o menos')
+    expect(problemaDelFiltro({ ...base, correo: 'ana@ejemplo.com' })).toBeNull()
+    expect(problemaDelFiltro({ ...base, correo: 'ana' })).toContain('correo completo')
+    expect(problemaDelFiltro({ ...base, correo: 'ana*@ejemplo.com' })).toContain('correo completo')
     expect(problemaDelFiltro({ ...base, desde: '2026-11-30' })).toContain('anterior')
     expect(problemaDelFiltro({ ...base, empresa: null })).toBe('Elija la empresa.')
     expect(problemaDelFiltro({ ...base, tarjeta: '11' })).toContain('4 dígitos')
