@@ -38,6 +38,11 @@ final class DateTypeConverter implements TypeConverterInterface
             try {
                 $reflection = new \ReflectionProperty($rootResource, $property);
 
+                // También es un DateTime: se mira antes que la regla de abajo.
+                if (self::esHora($reflection)) {
+                    return $this->types->get('Time');
+                }
+
                 $reflectionType = $reflection->getType();
 
                 if ($reflectionType instanceof \ReflectionNamedType && is_a($reflectionType->getName(), \DateTimeInterface::class, true)) {
@@ -98,6 +103,9 @@ final class DateTypeConverter implements TypeConverterInterface
         if ($property !== null) {
 
             $reflection = new \ReflectionProperty($resourceClass, $property);
+            if (self::esHora($reflection)) {
+                return $this->types->get('Time');
+            }
             $attributes = $reflection->getAttributes(\Doctrine\ORM\Mapping\Column::class);
 
             if ($attributes) {
@@ -112,5 +120,14 @@ final class DateTypeConverter implements TypeConverterInterface
             }
         }
         return null;
+    }
+
+    /** Columna `TIME` de Doctrine: va como escalar `Time` (`HH:mm`), no como `Date`. */
+    private static function esHora(\ReflectionProperty $reflection): bool
+    {
+        $attributes = $reflection->getAttributes(Column::class);
+        $tipo = $attributes ? $attributes[0]->newInstance()->type : null;
+
+        return $tipo === Types::TIME_MUTABLE || $tipo === Types::TIME_IMMUTABLE;
     }
 }

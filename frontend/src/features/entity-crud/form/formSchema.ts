@@ -88,6 +88,8 @@ export function inferInputType(entry: FormFieldSource): string {
   if (entry.isRelation) return entry.isList ? 'MultiSelect' : 'Select'
   if (entry.kind === 'ENUM') return 'Select'
   if (entry.namedType === 'Boolean') return 'ToggleSwitch'
+  // Escalar `Time` del backend (columnas TIME): `HH:mm`, no una fecha.
+  if (entry.namedType === 'Time') return 'InputTime'
   if (entry.namedType === 'Date' || entry.namedType === 'DateTime') return 'DatePicker'
   if (entry.namedType === 'Int' || entry.namedType === 'Float') return 'InputNumber'
   if (PASSWORD_RE.test(entry.name)) return 'Password'
@@ -165,10 +167,20 @@ export function serializeSubmitValue(
 
 function serializeFieldValue(field: FormFieldSource, value: unknown): unknown {
   if (field.isRelation) return relationValue(value, field.isList)
+  if (field.namedType === 'Time') return toTimeOnly(value)
   if (!/date/i.test(field.namedType)) return value
   if (value instanceof Date && !Number.isNaN(value.getTime())) return toDateOnly(value)
-  // Un campo vacío (p. ej. una hora opcional) va como null: "" no es una fecha válida para el backend.
+  // Un campo vacío (p. ej. una fecha opcional) va como null: "" no es una fecha válida para el backend.
   if (typeof value === 'string') return value.trim() === '' ? null : value.slice(0, 10)
+  return value
+}
+
+/** `HH:mm` para el escalar `Time`: el `<input type="time">` puede traer segundos y da "" al vaciarlo (→ null). */
+function toTimeOnly(value: unknown): unknown {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`
+  }
+  if (typeof value === 'string') return value.trim() === '' ? null : value.trim().slice(0, 5)
   return value
 }
 

@@ -103,6 +103,11 @@ declare module '@formkit/inputs' {
       showIcon?: boolean
       selectionMode?: 'single' | 'multiple' | 'range'
     }
+    InputTime: {
+      type: 'InputTime'
+      /** `HH:mm`; "" vacía. */
+      value?: string | null
+    }
     TextArea: {
       type: 'TextArea'
       value?: string
@@ -147,6 +152,7 @@ declare module '@formkit/inputs' {
     AutoComplete: FormKitBaseSlots<Props>
     Password: FormKitBaseSlots<Props>
     DatePicker: FormKitBaseSlots<Props>
+    InputTime: FormKitBaseSlots<Props>
     TextArea: FormKitBaseSlots<Props>
     TreeSelect: FormKitBaseSlots<Props>
     ToggleSwitch: FormKitBaseSlots<Props>
