@@ -294,3 +294,21 @@ export function nitValido(nit: unknown): boolean {
 export function regionParaBanco(pais: unknown, region: { codigo: string | null; nombre: string }): string {
   return exigeCodigoPostal(pais) && region.codigo ? region.codigo : region.nombre
 }
+
+/**
+ * Monto que escribe quien paga un enlace de cobro (ADR-077), en centavos:
+ * `125.50`, `1,250.50`, `125,50` o `1.250,50`; null si no se entiende.
+ */
+export function centavosDeMonto(texto: unknown): number | null {
+  const t = String(texto ?? '').replace(/[\sQ]/g, '')
+  let normal: string | null = null
+  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t)) normal = t.replace(/,/g, '')
+  else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) normal = t.replace(/\./g, '').replace(',', '.')
+  else if (/^\d+([.,]\d{1,2})?$/.test(t)) normal = t.replace(',', '.')
+  if (normal === null) return null
+  const [enteros = '0', decimales = ''] = normal.split('.')
+  return Number(enteros) * 100 + Number(decimales.padEnd(2, '0'))
+}
+
+/** Centavos como los lee el backend: `125.50`. */
+export const montoParaApi = (centavos: number) => `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`

@@ -18,7 +18,8 @@ use Money\Money;
  * devolver de cada compra.
  *
  * Se escribe `enviado` antes de llamar a la pasarela y se cierra con su
- * respuesta. Sin GraphQL.
+ * respuesta. Si la pasarela no respondió (`incierto`), se resuelve después
+ * (`DevolucionIncierta`). Sin GraphQL.
  */
 #[ORM\Entity]
 #[ORM\Index(columns: ["transaccion"], name: "idx_reembolso_pago_transaccion")]
@@ -74,6 +75,19 @@ class ReembolsoPago
     #[ORM\JoinColumn(onDelete: "SET NULL")]
     private ?Usuario $usuario;
 
+    /** Cuándo se resolvió una devolución sin respuesta. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $resuelto = null;
+
+    /** Quién la marcó como «no salió»; null si la confirmó la pasarela. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: "SET NULL")]
+    private ?Usuario $resueltoPor = null;
+
+    /** El motivo de quien la marcó como «no salió», o lo que mostró la pasarela. */
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $resolucion = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $creado;
 
@@ -104,11 +118,32 @@ class ReembolsoPago
     /** La respuesta de la pasarela (o su falta). */
     public function cerrar(EstadoReembolso $estado, TipoDevolucion $tipo, ?string $referencia = null, ?string $mensaje = null): void
     {
+        if ($this->estado !== EstadoReembolso::ENVIADO) {
+            throw new \LogicException(sprintf("La devolución %s ya tiene respuesta (%s).", $this->id ?? "nueva", $this->estado->value));
+        }
         $this->estado = $estado;
         $this->tipo = $tipo;
         $this->referencia = $referencia !== null ? mb_substr($referencia, 0, 100) : null;
         $this->mensaje = $mensaje !== null ? mb_substr($mensaje, 0, 500) : null;
         $this->actualizado = new \DateTimeImmutable();
+    }
+
+    /**
+     * Resuelve una devolución sin respuesta: aprobada, con el tipo y el id de
+     * la relacionada que la muestra, o rechazada («no salió», por `$por`). El
+     * mensaje de por qué quedó incierta se conserva.
+     */
+    public function resolver(EstadoReembolso $estado, string $resolucion, ?Usuario $por = null, ?TipoDevolucion $tipo = null, ?string $referencia = null): void
+    {
+        if ($this->estado !== EstadoReembolso::INCIERTO || !in_array($estado, [EstadoReembolso::APROBADO, EstadoReembolso::RECHAZADO], true)) {
+            throw new \LogicException(sprintf("La devolución %s está %s: no se resuelve como %s.", $this->id ?? "nueva", $this->estado->value, $estado->value));
+        }
+        $this->estado = $estado;
+        $this->tipo = $tipo ?? $this->tipo;
+        $this->referencia = $referencia !== null ? mb_substr($referencia, 0, 100) : $this->referencia;
+        $this->resolucion = mb_substr($resolucion, 0, 500);
+        $this->resueltoPor = $por;
+        $this->resuelto = $this->actualizado = new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -169,6 +204,21 @@ class ReembolsoPago
     public function getUsuario(): ?Usuario
     {
         return $this->usuario;
+    }
+
+    public function getResuelto(): ?\DateTimeImmutable
+    {
+        return $this->resuelto;
+    }
+
+    public function getResueltoPor(): ?Usuario
+    {
+        return $this->resueltoPor;
+    }
+
+    public function getResolucion(): ?string
+    {
+        return $this->resolucion;
     }
 
     public function getCreado(): \DateTimeImmutable

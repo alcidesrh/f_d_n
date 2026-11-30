@@ -15,15 +15,25 @@ use App\Venta\Pago\Devolucion;
 use App\Venta\Pago\PasarelaSimulada;
 use Doctrine\ORM\EntityManagerInterface;
 use Money\Money;
+use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\Uid\Uuid;
 
 /**
  * Transacciones de la pasarela simulada (desarrollo, sin red): los cobros
  * son los `PagoWeb` con referencia (la búsqueda) y las `ModificacionCompra`
  * (solo en el detalle); sus devoluciones, los `ReembolsoPago` aprobados.
+ *
+ * Montos de prueba al devolver, como las tarjetas de `PasarelaSimulada`:
+ *
+ * - Q 0.98 → no responde, pero la devolución sale: aparece entre las
+ *   relacionadas del cobro (`SIM-SALIO-<fila>`);
+ * - Q 0.99 → no responde y no sale.
  */
 final class TransaccionesSimuladas implements Transacciones
 {
+    public const SIN_RESPUESTA_SALE = 98;
+    public const SIN_RESPUESTA_NO_SALE = 99;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
     ) {}
@@ -77,6 +87,10 @@ final class TransaccionesSimuladas implements Transacciones
 
     public function devolver(int $empresaId, string $id, Money $monto, bool $anularPrimero): Devolucion
     {
+        if (in_array((int) $monto->getAmount(), [self::SIN_RESPUESTA_SALE, self::SIN_RESPUESTA_NO_SALE], true)) {
+            throw new TransportException("Pasarela simulada: sin respuesta.");
+        }
+
         return new Devolucion($anularPrimero ? TipoDevolucion::ANULACION : TipoDevolucion::REEMBOLSO, true, PasarelaSimulada::referencia());
     }
 
@@ -109,10 +123,17 @@ final class TransaccionesSimuladas implements Transacciones
     private function devoluciones(PagoWeb|ModificacionCompra $c): array
     {
         $filas = $this->em->getRepository(ReembolsoPago::class)->findBy(
-            ["transaccion" => $c->getReferenciaPasarela(), "estado" => EstadoReembolso::APROBADO],
+            ["transaccion" => $c->getReferenciaPasarela(), "estado" => [EstadoReembolso::APROBADO, EstadoReembolso::INCIERTO]],
             ["creado" => "ASC"],
         );
-        $devoluciones = array_map(self::devolucion(...), $filas);
+        $devoluciones = [];
+        foreach ($filas as $r) {
+            if ($r->getEstado() === EstadoReembolso::APROBADO) {
+                $devoluciones[] = self::devolucion($r);
+            } elseif ((int) $r->getMonto()->getAmount() === self::SIN_RESPUESTA_SALE) {
+                $devoluciones[] = self::devolucion($r, "SIM-SALIO-" . $r->getId());
+            }
+        }
         if ($devoluciones === [] && $c->getEstado() === EstadoPagoWeb::REEMBOLSADO) {
             // Devuelto solo antes de que existieran las filas: la anulación del sistema.
             $devoluciones[] = new TransaccionPasarela("SIM-ANULADA", $c instanceof PagoWeb ? $c->getActualizado() : $c->getActualizada(), $c->getReferenciaPasarela(), $c->getMonto(), EstadoTransaccion::ANULACION, [self::aplicacion("ics_void", "Anulación", true)]);
@@ -121,14 +142,17 @@ final class TransaccionesSimuladas implements Transacciones
         return $devoluciones;
     }
 
-    private static function devolucion(ReembolsoPago $r): TransaccionPasarela
+    /** `$salio`: el id de la devolución que la pasarela hizo sin responder (la fila sigue incierta). */
+    private static function devolucion(ReembolsoPago $r, ?string $salio = null): TransaccionPasarela
     {
         $anulacion = $r->getTipo() === TipoDevolucion::ANULACION;
-        $aplicacion = self::aplicacion($anulacion ? "ics_void" : "ics_credit", $anulacion ? "Anulación" : "Reembolso", $r->getEstado() === EstadoReembolso::APROBADO, $r->getMensaje());
+        $aplicacion = $salio !== null
+            ? self::aplicacion($anulacion ? "ics_void" : "ics_credit", $anulacion ? "Anulación" : "Reembolso", true)
+            : self::aplicacion($anulacion ? "ics_void" : "ics_credit", $anulacion ? "Anulación" : "Reembolso", $r->getEstado() === EstadoReembolso::APROBADO, $r->getMensaje());
 
         return new TransaccionPasarela(
-            id: (string) $r->getReferencia(),
-            fecha: $r->getCreado(),
+            id: $salio ?? (string) $r->getReferencia(),
+            fecha: $salio !== null ? $r->getCreado()->modify("+2 seconds") : $r->getCreado(),
             referencia: $r->getTransaccion(),
             monto: $r->getMonto(),
             estado: EstadoTransaccion::de([$aplicacion]),

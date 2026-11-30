@@ -2,8 +2,9 @@
   Detalle de una transacción con tarjeta (ADR-075): lo que dice la pasarela
   (pasos, 3-D Secure, riesgo, relacionadas), la compra del sistema que la
   hizo, sus devoluciones y, con `pago.reembolsar`, el formulario para
-  devolver hasta el tope que calcula el backend. Una relacionada se abre en
-  el mismo lugar (`abrir`).
+  devolver hasta el tope que calcula el backend y la marca «no salió» de una
+  devolución sin respuesta. Una relacionada se abre en el mismo lugar
+  (`abrir`).
 -->
 <template>
   <div class="flex flex-col gap-4 text-sm">
@@ -90,8 +91,29 @@
               <span class="text-xs text-muted-color">{{ fechaHora(r.creado) }} · {{ r.usuario?.nombre ?? 'Sistema' }}</span>
             </div>
             <div class="mt-1 text-xs">{{ r.motivo }}</div>
-            <div v-if="r.mensaje" class="mt-0.5 text-xs text-muted-color">{{ r.mensaje }}</div>
+            <div v-if="r.resuelto" class="mt-0.5 text-xs">{{ resolucion(r) }} <span class="text-muted-color">· {{ fechaHora(r.resuelto.fecha) }}</span></div>
+            <div v-else-if="r.mensaje" class="mt-0.5 text-xs text-muted-color">{{ r.mensaje }}</div>
             <div v-if="r.referencia" class="mt-0.5 font-mono text-xs text-muted-color">{{ r.referencia }}</div>
+            <div v-if="r.estado === 'incierto'" class="incierta mt-2 flex flex-col gap-2 rounded-md p-2 text-xs">
+              <p class="m-0">No se sabe si el dinero salió; mientras tanto el monto sigue apartado. Si la anulación o el reembolso aparece entre las relacionadas, queda aprobada sola al abrir este detalle.</p>
+              <div v-if="marcando === r.id" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <label class="flex flex-1 flex-col gap-1">
+                  <span class="font-medium">Por qué no salió</span>
+                  <InputText v-model="motivoNoSalio" maxlength="300" placeholder="P. ej. no aparece en el Business Center" size="small" :disabled="enviando" fluid />
+                </label>
+                <div class="flex justify-end gap-2">
+                  <Button label="Cancelar" severity="secondary" text size="small" :disabled="enviando" @click="marcando = null" />
+                  <Button label="Marcar como no salió" severity="warn" size="small" :loading="enviando" :disabled="motivoNoSalio.trim().length < 5" @click="confirmarNoSalio(r)" />
+                </div>
+              </div>
+              <div v-else class="flex flex-wrap items-center gap-2">
+                <Button label="Volver a consultar" size="small" text :loading="cargando" @click="cargar" />
+                <template v-if="detalle.tope">
+                  <Button v-if="marcableNoSalio(r, ahora)" label="No salió" severity="warn" outlined size="small" @click="abrirNoSalio(r)" />
+                  <span v-else-if="r.noSalioDesde" class="text-muted-color">Si no aparece, desde las {{ hora(r.noSalioDesde) }} podrá marcarla como «no salió».</span>
+                </template>
+              </div>
+            </div>
           </li>
         </ul>
       </section>
@@ -126,13 +148,22 @@
 
 <script setup lang="ts">
 import { useConfirm } from 'primevue/useconfirm'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { HttpError } from '@/core/http'
 import { notify } from '@/core/notify'
 import { etiquetaEstado as etiquetaPago } from '@/core/pagina-web/filtro'
-import { fetchTransaccion, reembolsarTransaccion } from '@/core/pago/api'
-import { AUTENTICACION, ESTADOS_REEMBOLSO, etiquetaEstado, problemaDelMonto, quetzales } from '@/core/pago/transacciones'
-import type { DetalleTransaccion, EstadoTransaccion } from '@/core/pago/types'
+import { fetchTransaccion, marcarNoSalio, reembolsarTransaccion } from '@/core/pago/api'
+import {
+  AUTENTICACION,
+  ESTADOS_REEMBOLSO,
+  comoQuedo,
+  etiquetaEstado,
+  marcableNoSalio,
+  problemaDelMonto,
+  quetzales,
+  resolucion,
+} from '@/core/pago/transacciones'
+import type { DetalleTransaccion, EstadoTransaccion, Reembolso } from '@/core/pago/types'
 
 const props = defineProps<{ empresa: number; id: string }>()
 const emit = defineEmits<{
@@ -149,6 +180,12 @@ const error = ref<string | null>(null)
 const monto = ref<number | null>(null)
 const motivo = ref('')
 const enviando = ref(false)
+/** La devolución sin respuesta que se está marcando como «no salió». */
+const marcando = ref<number | null>(null)
+const motivoNoSalio = ref('')
+const ahora = ref(Date.now())
+const reloj = setInterval(() => (ahora.value = Date.now()), 30_000)
+onBeforeUnmount(() => clearInterval(reloj))
 
 const t = computed(() => detalle.value?.transaccion ?? null)
 const DEVOLUCIONES: EstadoTransaccion[] = ['anulacion', 'reembolso', 'reverso']
@@ -190,10 +227,11 @@ async function devolver() {
   enviando.value = true
   try {
     const r = await reembolsarTransaccion(props.empresa, props.id, quetzales(Math.round(monto.value * 100)), motivo.value.trim())
-    const tipo = r.reembolso.tipo === 'anulacion' ? 'Anulación' : 'Reembolso'
-    if (r.reembolso.estado === 'aprobado') notify.success(`${tipo} de ${r.reembolso.monto.texto} aprobado.`)
-    else if (r.reembolso.estado === 'incierto') notify.warning(r.reembolso.mensaje ?? 'La pasarela no respondió.')
-    else notify.error(`La pasarela no aceptó la devolución${r.reembolso.mensaje ? `: ${r.reembolso.mensaje}` : '.'}`)
+    const quedo = comoQuedo(r.reembolso, r.detalle.reembolsos)
+    const tipo = quedo.tipo === 'anulacion' ? 'Anulación' : 'Reembolso'
+    if (quedo.estado === 'aprobado') notify.success(`${tipo} de ${quedo.monto.texto} aprobado.`)
+    else if (quedo.estado === 'incierto') notify.warning(quedo.mensaje ?? 'La pasarela no respondió.')
+    else notify.error(`La pasarela no aceptó la devolución${quedo.mensaje ? `: ${quedo.mensaje}` : '.'}`)
     motivo.value = ''
     mostrar(r.detalle)
     emit('devuelto')
@@ -205,8 +243,43 @@ async function devolver() {
   }
 }
 
+function abrirNoSalio(r: Reembolso) {
+  marcando.value = r.id
+  motivoNoSalio.value = ''
+}
+
+function confirmarNoSalio(r: Reembolso) {
+  if (motivoNoSalio.value.trim().length < 5) return
+  confirm.require({
+    header: 'Marcar como «no salió»',
+    message: `La devolución de ${r.monto.texto} quedará rechazada y ese monto se podrá volver a devolver. Antes se consulta la pasarela: si la muestra, queda aprobada.`,
+    acceptProps: { label: 'Marcar como no salió', severity: 'warn' },
+    rejectProps: { label: 'Cancelar', severity: 'secondary' },
+    accept: () => void noSalio(r),
+  })
+}
+
+async function noSalio(r: Reembolso) {
+  enviando.value = true
+  try {
+    const res = await marcarNoSalio(props.empresa, props.id, r.id, motivoNoSalio.value.trim())
+    if (res.reembolso.estado === 'aprobado') notify.success('La pasarela sí muestra la devolución: quedó aprobada.')
+    else notify.success(`Marcada como «no salió»: ${res.reembolso.monto.texto} se puede volver a devolver.`)
+    marcando.value = null
+    mostrar(res.detalle)
+    emit('devuelto')
+  } catch (e) {
+    notify.error(e instanceof HttpError ? e.message : 'No se pudo marcar la devolución.')
+    void cargar()
+  } finally {
+    enviando.value = false
+  }
+}
+
 const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat('es-GT', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+
+const hora = (iso: string) => new Intl.DateTimeFormat('es-GT', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 
 watch(() => [props.empresa, props.id], () => void cargar(), { immediate: true })
 </script>
@@ -227,6 +300,9 @@ watch(() => [props.empresa, props.id], () => void cargar(), { immediate: true })
 }
 .relacionada:hover {
   background: var(--p-content-hover-background);
+}
+.incierta {
+  background: color-mix(in srgb, var(--p-amber-500) 12%, transparent);
 }
 .enlace {
   border: 0;

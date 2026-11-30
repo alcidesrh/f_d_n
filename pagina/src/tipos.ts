@@ -288,3 +288,37 @@ export interface CobroModificacion {
   navegador: DatosNavegador
   continuar?: Record<string, string>
 }
+
+/** Enlace de cobro (ADR-077): un pago suelto con tarjeta a una empresa, sin boletos. */
+export interface EnlaceCobro {
+  empresa: string
+  estado: 'vigente' | 'pagado' | 'vencido' | 'anulado'
+  expira: string
+  /** A nombre de quién sale la factura; null = sin factura. */
+  factura: { nit: string; nombre: string } | null
+  /** Lo más que se puede pagar (con factura a CF, menos de Q 2,500.00). */
+  maximo: Importe
+  pago: PagoEnlace | null
+}
+
+export interface PagoEnlace {
+  monto: Importe
+  concepto: string
+  autorizacion: string | null
+  tarjeta: string
+  fecha: string
+  factura: { serie: string | null; numero: string | null; pdf: string | null } | null
+  facturaPendiente: boolean
+}
+
+export interface SolicitudCobroEnlace {
+  cobro: { monto: string; concepto: string; nombre: string; apellido?: string; correo: string; telefono?: string }
+  tarjeta: DatosTarjeta
+  facturacion: DatosFacturacion
+  navegador: DatosNavegador
+  continuar?: Record<string, string>
+}
+
+export type ResultadoCobroEnlace =
+  | { estado: 'completado'; pago: PagoEnlace }
+  | Exclude<ResultadoPago, { estado: 'completado' }>

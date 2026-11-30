@@ -1,7 +1,7 @@
 # ADR-075: Transacciones con tarjeta desde el sistema
 
 **Estado:** Aceptada: fases 0, 1 y 2 hechas el 2026-11-29. La 0 (JWT) falta probarla con el comercio de pruebas.
-La 3 (conciliación) sigue pendiente.
+La salida para las devoluciones sin respuesta se hizo el 2026-11-30. La 3 (conciliación) sigue pendiente.
 
 ## Contexto
 
@@ -169,14 +169,76 @@ Fuentes:
   Su estado es `enviado`, `aprobado`, `rechazado` o `incierto`:
   - La fila se escribe como `enviado` antes de llamar a Cybersource, con la compra bloqueada (`FOR UPDATE`). Así
     dos personas no reembolsan lo mismo.
-  - Si Cybersource no responde, la fila queda `incierto`. La pantalla pide revisar el detalle antes de
-    reintentar: las transacciones relacionadas muestran si el reembolso salió.
+  - Si Cybersource no responde, la fila queda `incierto` y su monto sigue contando en el tope. Cómo se resuelve
+    está abajo, en «Devoluciones sin respuesta».
   - Los reembolsos automáticos de `CompraWeb` y `ModificacionCompras` también escriben su fila, sin usuario,
     para que cuenten en el tope.
   - La bitácora diaria (ADR-051) registra cada fila campo a campo, sin código adicional.
 - Un pago `reembolso_pendiente` que se reembolsa desde aquí pasa a `reembolsado`.
 - **`POST /api/pagos/transacciones/{empresa}/{id}/reembolso`**, con `{monto, motivo}`. En el detalle, el botón
   «Reembolsar» muestra el tope y de dónde sale.
+
+### Devoluciones sin respuesta (2026-11-30)
+
+Una fila `incierto` cuenta en el tope para no devolver dos veces lo mismo. Hasta ahora no había forma de cerrarla
+desde el sistema: si el dinero no había salido, ese monto ya no se podía devolver. Ahora se resuelve de dos maneras,
+las dos en `DevolucionIncierta` (puro) y guardadas por `Reembolsos` con la compra bloqueada, como el reembolso:
+
+- **El cruce, al abrir el detalle del cobro** (`ConsultaTransacciones::detalle`). Si la pasarela muestra el cobro y
+  este tiene filas inciertas, se cruzan con sus relacionadas. Una incierta queda `aprobado`, con el tipo y el id de
+  la relacionada (`referencia`), si hay una relacionada que cumple todo esto:
+  - es una anulación o un reembolso aprobado;
+  - es por el mismo monto y la misma moneda. Una anulación sin monto cuenta como el total del cobro, porque una
+    anulación siempre lo devuelve entero;
+  - es posterior a `creado` de la fila, con un minuto de margen por los relojes;
+  - no es la `referencia` de otra fila.
+
+  El tipo lo dice la relacionada. Si se pidió anular y el lote ya había cerrado, sale como reembolso. Si dos
+  inciertas del mismo monto pueden ser la misma relacionada, se la queda la que se pidió más cerca de ella.
+
+  El cruce corre lo abra quien lo abra, también con solo `pago.ver`, porque no decide nada: anota lo que la pasarela
+  ya muestra. Sin inciertas no escribe ni bloquea. Solo se cruza desde el detalle del cobro, no desde el de la
+  relacionada.
+- **«No salió», a mano.** Si pasados 30 minutos (`DevolucionIncierta::ESPERA_MINUTOS`) la relacionada no aparece,
+  quien tenga `pago.reembolsar` en esa empresa puede marcar la fila como «no salió», con un motivo obligatorio. La
+  fila queda `rechazado`, deja de contar en el tope y ese monto se puede volver a devolver.
+  - `POST /api/pagos/transacciones/{empresa}/{id}/reembolso/{fila}/no-salio`, con `{motivo}`. Responde
+    `{reembolso, detalle}`, como el reembolso.
+  - Antes de marcar, el backend vuelve a pedir el detalle a la pasarela y hace el cruce. Si la pasarela muestra la
+    devolución, la fila queda `aprobado` y no `rechazado`.
+  - Se niega en estos casos:
+    - si la pasarela todavía no muestra el cobro (`transaccion_no_disponible`);
+    - si no respondió (503, como en el detalle);
+    - antes de la espera (`devolucion_reciente`);
+    - sin motivo (`motivo_requerido`);
+    - si la fila ya no está incierta (`devolucion_resuelta`);
+    - si la fila no es de ese cobro y esa empresa (`devolucion_no_encontrada`).
+  - La espera es una estimación. Cybersource solo dice que el detalle tarda «unos minutos». Hay que medirla con
+    el comercio de pruebas y acortarla si sobra.
+- **Queda registrado en la fila.** `ReembolsoPago` gana tres columnas: `resuelto` (cuándo), `resueltoPor` (quién la
+  marcó; null si la confirmó la pasarela) y `resolucion` (el motivo, o qué relacionada la mostró). El `mensaje` de
+  por qué quedó incierta se conserva. La bitácora (ADR-051) anota el cambio campo a campo y el log, una línea
+  `notice`.
+- `cerrar` solo vale para una fila `enviado`, y `resolver` solo para una `incierto`. Así una respuesta tardía no
+  pisa una resolución, ni al revés.
+- Un pago `reembolso_pendiente` pasa a `reembolsado` cuando su tope llega a cero y ninguna fila de su cobro sigue
+  `enviado` o `incierto`. Vale igual para una devolución que confirma el cruce.
+- En el detalle, cada devolución sin respuesta lo explica y tiene «Volver a consultar» (repite el cruce). Con
+  `pago.reembolsar` muestra desde qué hora se puede marcar, y después, el botón «No salió». Una resuelta muestra
+  cómo se resolvió.
+- **Pasarela simulada:** al devolver Q 0.98 no responde, pero la devolución sale (aparece como relacionada
+  `SIM-SALIO-<fila>`). Al devolver Q 0.99 no responde y no sale. Así se prueban los dos caminos sin el sandbox.
+
+Fuera, por ahora:
+
+- Una fila que queda `enviado` porque el proceso se cortó a media llamada. Pasa raras veces y tiene la misma duda,
+  pero no tiene salida desde la pantalla. Si aparece, se resuelve igual que una incierta.
+- Pasar a `aprobado` una fila marcada como «no salió» si la devolución aparece después. Sería corregir sin aviso
+  una decisión de una persona. Ese caso (una devolución que el sistema no reconoce) lo encuentra la conciliación
+  (ADR-076).
+- Usar las relacionadas rechazadas como prueba de que no salió. Si la anulación falla porque el lote ya cerró, se
+  intenta el reembolso en la misma llamada. Si esa respuesta se pierde, la anulación rechazada aparece antes que el
+  reembolso, que tal vez salió, y la conclusión sería falsa.
 
 ### Conciliación (fase 3)
 
@@ -232,6 +294,12 @@ reembolso parcial con el tope, el total de un cobro sin venta y los rechazos.
   - el endpoint y el botón;
   - las filas de los reembolsos automáticos.
 - **Fase 3, conciliación:** su propio ADR y la tarea del programador.
+- **Devoluciones sin respuesta**, hecho el 2026-11-30: el cruce, «No salió», las tres columnas de `ReembolsoPago` y
+  los montos de prueba de la pasarela simulada. Con ella se probaron los dos caminos y que el tope se libera. Con
+  el comercio de pruebas falta comprobar:
+  - si `relatedTransactions` trae la anulación o el reembolso, con qué `submitTimeUtc` y en cuánto tiempo, para
+    ajustar la espera de 30 minutos;
+  - si el detalle de una anulación trae `orderInformation.amountDetails.totalAmount`.
 
 Antes de la fase 1 hay que hacer dos cosas:
 
@@ -253,6 +321,11 @@ Antes de la fase 1 hay que hacer dos cosas:
   anular. Por eso el reembolso se ofrece después, con su propia capacidad.
 - **Webhooks desde el principio.** Piden que soporte los active y exigen MLE. La conciliación diaria cubre lo
   mismo con un día de retraso.
+- **Pasar las inciertas a rechazadas solas después de un tiempo.** Si la devolución salió y Cybersource tarda más
+  en mostrarla, el sistema dejaría devolver otra vez lo mismo. Por eso decide una persona, con su motivo, y el
+  backend vuelve a consultar antes.
+- **Que el administrador las corrija en la base.** Así era hasta ahora: no queda quién ni por qué, y quien atiende
+  el reclamo no puede cerrarlo.
 
 ## Consecuencias
 
@@ -264,6 +337,9 @@ Antes de la fase 1 hay que hacer dos cosas:
   - `pago.reembolsar` debe darse a pocas personas;
   - el tope se valida en el backend, no en la pantalla.
 - Los pagos en `reembolso_pendiente` dejan de necesitar el Business Center.
+- Una devolución sin respuesta deja de apartar su monto para siempre. Si salió, el detalle la confirma. Si no
+  salió, «No salió» lo libera a los 30 minutos, con quién y por qué.
+- Abrir el detalle de un cobro puede escribir: confirma las devoluciones inciertas que ya se ven.
 - **Sin probar contra Cybersource.** Los campos de la consulta (`submitTimeUtc`,
   `clientReferenceInformation.code`, `paymentInformation.card.suffix`, `orderInformation.amountDetails.totalAmount`,
   `id`) y la forma de las respuestas siguen la documentación. Antes de usarlo en producción hay que probarlo con

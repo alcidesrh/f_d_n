@@ -1,5 +1,5 @@
-/** Reglas puras de «Transacciones con tarjeta» (ADR-075): etiquetas, filtro y monto a devolver. */
-import type { EstadoReembolso, EstadoTransaccion, FiltroTransacciones, Transaccion } from './types'
+/** Reglas puras de «Transacciones con tarjeta» (ADR-075): etiquetas, filtro, monto a devolver y devoluciones sin respuesta. */
+import type { EstadoReembolso, EstadoTransaccion, FiltroTransacciones, Reembolso, Transaccion } from './types'
 
 type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast'
 
@@ -88,3 +88,18 @@ export function problemaDelMonto(monto: number | null, topeCentavos: number): st
   if (centavos > topeCentavos) return `Puede devolver hasta Q ${quetzales(topeCentavos)}.`
   return null
 }
+
+/** Si ya se puede marcar como «no salió» (el backend lo vuelve a comprobar). */
+export const marcableNoSalio = (r: Reembolso, ahora: number) =>
+  r.estado === 'incierto' && r.noSalioDesde !== null && ahora >= Date.parse(r.noSalioDesde)
+
+/** Cómo se resolvió una devolución que quedó sin respuesta, o null. */
+export function resolucion(r: Reembolso): string | null {
+  if (!r.resuelto) return null
+  return r.resuelto.usuario
+    ? `Marcada como «no salió» por ${r.resuelto.usuario.nombre}${r.resuelto.nota ? `: ${r.resuelto.nota}` : '.'}`
+    : 'La pasarela no respondió, pero la muestra entre las relacionadas: salió.'
+}
+
+/** La devolución como quedó en `detalle` (el cruce pudo resolverla en la misma respuesta). */
+export const comoQuedo = (r: Reembolso, reembolsos: Reembolso[]) => reembolsos.find((x) => x.id === r.id) ?? r

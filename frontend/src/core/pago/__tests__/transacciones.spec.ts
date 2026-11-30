@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aQuery, diasDelRango, filtroInicial, problemaDelFiltro, problemaDelMonto, quetzales } from '../transacciones'
+import { aQuery, comoQuedo, diasDelRango, filtroInicial, marcableNoSalio, problemaDelFiltro, problemaDelMonto, quetzales, resolucion } from '../transacciones'
+import type { Reembolso } from '../types'
 
 describe('transacciones con tarjeta', () => {
   it('por defecto busca hoy en la empresa elegida', () => {
@@ -36,5 +37,34 @@ describe('transacciones con tarjeta', () => {
     expect(problemaDelMonto(0, 12550)).toBe('Indique cuánto devolver.')
     expect(problemaDelMonto(null, 12550)).toBe('Indique cuánto devolver.')
     expect(problemaDelMonto(1.005, 12550)).toBe('Use como mucho dos decimales.')
+  })
+
+  it('una devolución sin respuesta se marca como «no salió» pasada la espera', () => {
+    const incierta: Reembolso = {
+      id: 7,
+      tipo: 'reembolso',
+      estado: 'incierto',
+      monto: { centavos: 5000, moneda: 'GTQ', texto: 'Q 50.00' },
+      motivo: 'Boletos anulados',
+      referencia: null,
+      mensaje: 'La pasarela no respondió.',
+      usuario: { id: 1, nombre: 'Ana' },
+      creado: '2026-11-29T10:00:00-06:00',
+      resuelto: null,
+      noSalioDesde: '2026-11-29T10:30:00-06:00',
+    }
+    expect(marcableNoSalio(incierta, Date.parse('2026-11-29T10:29:00-06:00'))).toBe(false)
+    expect(marcableNoSalio(incierta, Date.parse('2026-11-29T10:30:00-06:00'))).toBe(true)
+    expect(marcableNoSalio({ ...incierta, estado: 'aprobado', noSalioDesde: null }, Date.parse('2026-11-29T11:00:00-06:00'))).toBe(false)
+
+    expect(resolucion(incierta)).toBeNull()
+    const marcada = { ...incierta, estado: 'rechazado' as const, resuelto: { fecha: '2026-11-29T10:40:00-06:00', usuario: { id: 2, nombre: 'Luis' }, nota: 'No aparece' } }
+    expect(resolucion(marcada)).toBe('Marcada como «no salió» por Luis: No aparece')
+    const confirmada = { ...incierta, estado: 'aprobado' as const, resuelto: { fecha: '2026-11-29T10:05:00-06:00', usuario: null, nota: null } }
+    expect(resolucion(confirmada)).toContain('salió')
+
+    // Si la misma respuesta ya la confirmó, manda el detalle.
+    expect(comoQuedo(incierta, [confirmada]).estado).toBe('aprobado')
+    expect(comoQuedo(incierta, []).estado).toBe('incierto')
   })
 })

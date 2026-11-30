@@ -673,6 +673,18 @@ export const router = createRouter({
       },
     },
     {
+      // Enlaces de un solo pago con tarjeta a una empresa, con o sin factura (ADR-077).
+      path: "/pagos/enlaces",
+      name: "cobros-por-enlace",
+      component: () => import("@/features/pago/EnlacesCobroPage.vue"),
+      meta: {
+        capacidad: "pago.enlace",
+        title: "Cobros por enlace",
+        label: "Cobros por enlace",
+        icon: "add-link",
+      },
+    },
+    {
       path: "/chat/:canal(\\d+)?",
       name: "chat",
       component: () => import("@/features/chat/ChatPage.vue"),

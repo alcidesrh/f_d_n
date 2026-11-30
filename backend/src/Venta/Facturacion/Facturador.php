@@ -6,6 +6,7 @@ namespace App\Venta\Facturacion;
 
 use App\Entity\BoletoVenta;
 use App\Entity\Empresa;
+use App\Entity\EnlaceCobro;
 use App\Entity\Encomienda;
 use App\Entity\Enum\CanalVenta;
 use App\Entity\Enum\EstadoEncomienda;
@@ -57,6 +58,20 @@ final class Facturador
         $solicitud = $this->solicitudEncomienda($encomienda);
         $factura = $this->factura($solicitud, $this->certificador->certificar($solicitud));
         $encomienda->certificar($factura);
+
+        return $factura;
+    }
+
+    /**
+     * Factura de un enlace de cobro pagado (ADR-077), a su titular. Sin flush.
+     *
+     * @throws CertificacionFallida
+     */
+    public function certificarEnlace(EnlaceCobro $enlace): Factura
+    {
+        $solicitud = $this->solicitudEnlace($enlace);
+        $factura = $this->factura($solicitud, $this->certificador->certificar($solicitud));
+        $enlace->certificar($factura);
 
         return $factura;
     }
@@ -295,6 +310,42 @@ final class Facturador
             frases: $empresa->frases(),
             numeroAcceso: $encomienda->getNumeroAcceso(),
             ruta: sprintf("%s - %s", $encomienda->getOrigen()?->getNombre(), $encomienda->getDestino()?->getNombre()),
+        );
+    }
+
+    /**
+     * Un solo renglón con el concepto que escribió quien pagó, por lo que
+     * pagó. Factura quien factura las ventas en línea de la empresa: es un
+     * cobro en línea con su comercio.
+     */
+    public function solicitudEnlace(EnlaceCobro $enlace): SolicitudDte
+    {
+        $pago = $enlace->getPago() ?? throw new \LogicException("Un enlace sin pagar no se factura.");
+        if (!$enlace->isFacturar()) {
+            throw new \LogicException("Este enlace no lleva factura.");
+        }
+        $empresa = $enlace->getEmpresa();
+        if (!$empresa->getNit()) {
+            throw new CertificacionFallida("La empresa del enlace no tiene NIT configurado: no se puede facturar.", false, "emisor_sin_nit");
+        }
+        $empresa = $this->emisorEnLinea($empresa);
+        $nit = self::normalizarNit($enlace->getReceptorNit());
+
+        return new SolicitudDte(
+            referenciaInterna: sprintf("FDN-ENLACE-%d", $enlace->getId()),
+            fechaEmision: $this->reloj->now(),
+            emisorNit: $empresa->getNit(),
+            emisorNombre: $empresa->getNombre(),
+            emisorDireccion: $empresa->getDireccion(),
+            establecimiento: "Cobro por enlace",
+            receptorNit: $nit,
+            receptorNombre: $enlace->getReceptorNombre() ?: ($nit === "CF" ? "Consumidor final" : "Sin nombre"),
+            receptorCorreo: $enlace->getReceptorCorreo(),
+            items: [new ItemDte($pago->getConcepto(), 1, $pago->getMonto(), $pago->getMonto())],
+            total: $pago->getMonto(),
+            establecimientoCodigo: $this->establecimiento($empresa, null)->getCodigo(),
+            afiliacionIva: $empresa->getAfiliacionIva(),
+            frases: $empresa->frases(),
         );
     }
 

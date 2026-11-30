@@ -328,6 +328,10 @@ Modelo: nuevo
 **Recargo web** (`ConfiguracionPagina.recargoPorciento`):
 Porciento que la página web suma a la tarifa (el `compra_porciento` del legado). Se configura en el dashboard; un pago en curso conserva el que tenía (`PagoWeb.recargoPorciento`).
 Modelo: nuevo
+**Enlace de cobro** (`EnlaceCobro`):
+Enlace público que genera alguien con `pago.enlace` para que quien lo abra pague una vez, con tarjeta, a la empresa elegida lo que escriba (monto y concepto), sin boletos ni cliente. Vale el margen elegido (minutos a 12 meses); se anula mientras no se pague. Con «Crear factura» lleva el titular (CF por defecto) y la factura se certifica al pagar. Cada intento es un `PagoEnlace` (ADR-077).
+_Avoid_: link de pago, transacción genérica
+Modelo: nuevo
 **Depósito de agencia** (`AgenciaDeposito`):
 Boleta de depósito bancario de una agencia: se registra sin tocar el saldo y un supervisor la acredita (saldo + bonificación por `SaldoAgencia`) o la rechaza con motivo. Una boleta no se repite en la agencia salvo rechazada (ADR-034).
 _Avoid_: depósito, recarga

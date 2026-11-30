@@ -107,4 +107,20 @@ final class PagosController extends AbstractController
             "detalle" => $this->consulta->detalle($empresa, $id, true),
         ]);
     }
+
+    /**
+     * `{ motivo }` → `{ reembolso, detalle }`: la devolución sin respuesta
+     * `fila` queda rechazada («no salió») o, si la pasarela la muestra, aprobada.
+     */
+    #[Route("/transacciones/{empresa<\d+>}/{id<[A-Za-z0-9-]{1,64}>}/reembolso/{fila<\d+>}/no-salio", name: "reembolso_no_salio", methods: ["POST"])]
+    public function noSalio(int $empresa, string $id, int $fila, Request $request, Reembolsos $reembolsos, #[CurrentUser] Usuario $usuario): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(self::REEMBOLSAR, Ubicacion::empresa($empresa));
+        $resuelta = $reembolsos->noSalio($usuario, $empresa, $id, $fila, (string) ($request->toArray()["motivo"] ?? ""));
+
+        return $this->json([
+            "reembolso" => ConsultaTransacciones::fila($resuelta),
+            "detalle" => $this->consulta->detalle($empresa, $id, true),
+        ]);
+    }
 }

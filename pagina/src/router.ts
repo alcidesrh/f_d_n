@@ -57,6 +57,14 @@ const hijas: RouteRecordRaw[] = [
     props: (r) => ({ token: String(r.params.token), error: r.query.error ? String(r.query.error) : null }),
     meta: { seo: 'compra', indexable: false },
   },
+  // Enlace de cobro (ADR-077): un pago suelto con tarjeta a una empresa, sin boletos.
+  {
+    path: 'cobro/:token',
+    name: 'cobro',
+    component: () => import('./paginas/CobroPagina.vue'),
+    props: (r) => ({ token: String(r.params.token) }),
+    meta: { seo: 'cobro', indexable: false },
+  },
 ]
 
 export function crearRouter(historia: RouterHistory) {
@@ -73,6 +81,7 @@ export function crearRouter(historia: RouterHistory) {
       { path: '/:idioma(es|en|fr|de|it)', children: hijas },
       // Rutas de la versión anterior de esta página.
       { path: '/compra/:token', redirect: (to) => ({ name: 'compra', params: { idioma: idiomaInicial(), token: to.params.token } }) },
+      { path: '/cobro/:token', redirect: (to) => ({ name: 'cobro', params: { idioma: idiomaInicial(), token: to.params.token } }) },
       { path: '/pago', redirect: () => ({ name: 'pago', params: { idioma: idiomaInicial() } }) },
       { path: '/:resto(.*)*', redirect: (to) => {
         const primero = String(to.params.resto?.[0] ?? '')

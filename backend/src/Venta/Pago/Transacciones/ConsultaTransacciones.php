@@ -8,9 +8,11 @@ use App\Entity\BoletoAsiento;
 use App\Entity\BoletoVenta;
 use App\Entity\Base\PersonaBase;
 use App\Entity\Enum\EstadoBoletoAsiento;
+use App\Entity\Enum\EstadoReembolso;
 use App\Entity\ModificacionCompra;
 use App\Entity\PagoWeb;
 use App\Entity\ReembolsoPago;
+use App\Entity\Usuario;
 use App\Venta\Boleto\DatosBoleto;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -57,6 +59,10 @@ final class ConsultaTransacciones
         if ($cobro !== null && $this->reembolsos->empresaDe($cobro) !== $empresaId) {
             $cobro = null;
         }
+        // Lo que la pasarela ya muestra deja de estar sin respuesta, lo abra quien lo abra.
+        if ($cobro !== null && $transaccion !== null) {
+            $this->reembolsos->confirmarInciertas($cobro, $transaccion);
+        }
         $tope = $cobro !== null && $puedeReembolsar ? $this->reembolsos->tope($cobro) : null;
         // Si no es un cobro, puede ser una devolución que se pidió desde aquí.
         $devolucion = $cobro === null ? $this->em->getRepository(ReembolsoPago::class)->findOneBy(["referencia" => $id]) : null;
@@ -77,11 +83,15 @@ final class ConsultaTransacciones
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * `resuelto`: cómo se resolvió si quedó sin respuesta (`usuario` null: la
+     * pasarela la mostró). `noSalioDesde`: si sigue sin respuesta, desde
+     * cuándo se puede marcar como «no salió».
+     *
+     * @return array<string, mixed>
+     */
     public static function fila(ReembolsoPago $r): array
     {
-        $u = $r->getUsuario();
-
         return [
             "id" => $r->getId(),
             "tipo" => $r->getTipo()->value,
@@ -90,9 +100,19 @@ final class ConsultaTransacciones
             "motivo" => $r->getMotivo(),
             "referencia" => $r->getReferencia(),
             "mensaje" => $r->getMensaje(),
-            "usuario" => $u !== null ? ["id" => $u->getId(), "nombre" => PersonaBase::nombreCompletoDe($u->getNombre(), $u->getApellido()) ?: $u->getUsername()] : null,
+            "usuario" => self::usuario($r->getUsuario()),
             "creado" => $r->getCreado()->format(\DATE_ATOM),
+            "resuelto" => $r->getResuelto() !== null
+                ? ["fecha" => $r->getResuelto()->format(\DATE_ATOM), "usuario" => self::usuario($r->getResueltoPor()), "nota" => $r->getResolucion()]
+                : null,
+            "noSalioDesde" => $r->getEstado() === EstadoReembolso::INCIERTO ? DevolucionIncierta::marcableDesde($r)->format(\DATE_ATOM) : null,
         ];
+    }
+
+    /** @return array{id: ?int, nombre: string}|null */
+    private static function usuario(?Usuario $u): ?array
+    {
+        return $u !== null ? ["id" => $u->getId(), "nombre" => PersonaBase::nombreCompletoDe($u->getNombre(), $u->getApellido()) ?: $u->getUsername()] : null;
     }
 
     /**

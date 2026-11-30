@@ -57,6 +57,7 @@ enum Capacidad: string
 
     case PAGO_VER = 'pago.ver';
     case PAGO_REEMBOLSAR = 'pago.reembolsar';
+    case PAGO_ENLACE = 'pago.enlace';
 
     case CONFIG_EDITAR = 'config.editar';
     case CONFIG_PROVEEDORES = 'config.proveedores';
@@ -126,6 +127,7 @@ enum Capacidad: string
             self::PAGINA_ADMINISTRAR => 'Compras en línea y configuración de la página web',
             self::PAGO_VER => 'Buscar y ver las transacciones con tarjeta en la pasarela (Cybersource)',
             self::PAGO_REEMBOLSAR => 'Devolver cobros con tarjeta de las compras en línea (anulación o reembolso)',
+            self::PAGO_ENLACE => 'Generar enlaces de cobro con tarjeta (pagos sueltos a una empresa, con o sin factura)',
             self::CONFIG_EDITAR => 'Configurar la aplicación (entidades, menús, administración, publicación)',
             self::CONFIG_PROVEEDORES => 'Configurar el certificador FEL (Forcon) y la pasarela de pago (Cybersource)',
             self::IAM_VER => 'Ver usuarios, roles y asignaciones',
@@ -197,7 +199,7 @@ enum Capacidad: string
             self::INVENTARIO_VER, self::INVENTARIO_MOVER, self::INVENTARIO_AJUSTAR => [Dimension::EMPRESA, Dimension::ESTACION],
             self::SALIDA_VER, self::SALIDA_CREAR, self::SALIDA_EDITAR, self::SALIDA_CANCELAR, self::SALIDA_ELIMINAR,
             self::BITACORA_VER,
-            self::PAGO_VER, self::PAGO_REEMBOLSAR,
+            self::PAGO_VER, self::PAGO_REEMBOLSAR, self::PAGO_ENLACE,
             self::AFECTACION_REPORTAR_FLOTA, self::AFECTACION_FLOTA, self::AFECTACION_SUPERVISAR => [Dimension::EMPRESA],
             self::INVENTARIO_ARTICULOS => [Dimension::EMPRESA],
             default => [],

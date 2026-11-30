@@ -33,7 +33,9 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  *
  * El reembolso se reserva primero (`ReembolsoPago` enviado, con la compra
  * bloqueada, para que dos personas no devuelvan lo mismo) y se llama a la
- * pasarela fuera de la transacción.
+ * pasarela fuera de la transacción. Si no respondió, la fila queda incierta
+ * hasta que el detalle del cobro la muestre o alguien la marque como «no
+ * salió» (`DevolucionIncierta`), también con la compra bloqueada.
  */
 final class Reembolsos
 {
@@ -194,8 +196,8 @@ final class Reembolsos
         $fila = $this->em->find(ReembolsoPago::class, $filaId);
         $fila->cerrar($estado, $devolucion?->tipo ?? $fila->getTipo(), $devolucion?->referencia, $mensaje);
         $cobro = $this->cobro($transaccion);
-        if ($estado === EstadoReembolso::APROBADO && $cobro instanceof PagoWeb && $cobro->getEstado() === EstadoPagoWeb::REEMBOLSO_PENDIENTE && $this->tope($cobro)["monto"]->isZero()) {
-            $cobro->registrar(EstadoPagoWeb::REEMBOLSADO, mensaje: sprintf("Devuelto por %s: %s", $usuario->getUsername(), $motivo));
+        if ($estado === EstadoReembolso::APROBADO && $cobro !== null) {
+            $this->siQuedoDevuelto($cobro, $fila);
         }
         $this->em->flush();
         $this->logger->notice("Reembolso {fila} de {transaccion} ({monto}) por {usuario}: {estado}.", [
@@ -205,6 +207,45 @@ final class Reembolsos
             "usuario" => $usuario->getUsername(),
             "estado" => $estado->value,
         ]);
+
+        return $fila;
+    }
+
+    /**
+     * Las devoluciones sin respuesta del cobro que la pasarela ya muestra
+     * entre sus relacionadas quedan aprobadas (`DevolucionIncierta`). Se
+     * llama al abrir el detalle del cobro; sin inciertas, no escribe nada.
+     */
+    public function confirmarInciertas(PagoWeb|ModificacionCompra $cobro, TransaccionPasarela $transaccion): void
+    {
+        $inciertas = array_filter($this->de((string) $cobro->getReferenciaPasarela()), static fn(ReembolsoPago $f) => $f->getEstado() === EstadoReembolso::INCIERTO);
+        if ($inciertas !== []) {
+            $this->resolverInciertas($cobro, static fn(array $filas) => DevolucionIncierta::confirmar($filas, $transaccion));
+        }
+    }
+
+    /**
+     * Marca como «no salió» la devolución sin respuesta `$filaId` del cobro
+     * `$transaccion`: queda rechazada y su monto se puede volver a devolver.
+     * Antes se consulta la pasarela; si la muestra, queda aprobada.
+     *
+     * @throws VentaRechazada si no es una incierta de ese cobro, falta el motivo, es reciente o la pasarela no muestra el cobro
+     */
+    public function noSalio(Usuario $usuario, int $empresaId, string $transaccion, int $filaId, string $motivo): ReembolsoPago
+    {
+        $fila = $this->em->find(ReembolsoPago::class, $filaId);
+        $cobro = $this->cobro($transaccion);
+        if ($fila === null || $cobro === null || $fila->getTransaccion() !== $transaccion || $fila->getEmpresa()?->getId() !== $empresaId) {
+            throw new VentaRechazada("Esa devolución no es de este cobro.", "devolucion_no_encontrada", 404);
+        }
+        $impedimento = DevolucionIncierta::impedimento($fila, $motivo, new \DateTimeImmutable());
+        if ($impedimento !== null) {
+            throw $impedimento;
+        }
+        $detalle = $this->transacciones->detalle($empresaId, $transaccion)
+            ?? throw new VentaRechazada("Cybersource todavía no muestra el cobro: no se puede comprobar si la devolución salió. Intente en unos minutos.", "transaccion_no_disponible", 409);
+
+        $this->resolverInciertas($cobro, static fn(array $filas) => DevolucionIncierta::marcarNoSalio($filas, $fila, $detalle, $usuario, $motivo, new \DateTimeImmutable()));
 
         return $fila;
     }
@@ -243,6 +284,59 @@ final class Reembolsos
     public function de(string $transaccion): array
     {
         return $this->em->getRepository(ReembolsoPago::class)->findBy(["transaccion" => $transaccion], ["creado" => "DESC", "id" => "DESC"]);
+    }
+
+    /**
+     * Aplica `$resolver` a las filas del cobro con la compra bloqueada, como
+     * el reembolso, y deja anotado cómo quedó cada incierta que resolvió.
+     *
+     * @param callable(list<ReembolsoPago>): mixed $resolver
+     */
+    private function resolverInciertas(PagoWeb|ModificacionCompra $cobro, callable $resolver): void
+    {
+        $transaccion = (string) $cobro->getReferenciaPasarela();
+        $resueltas = $this->transaccion->ejecutar(function () use ($cobro, $transaccion, $resolver): array {
+            $this->em->lock($this->compraDe($cobro) ?? $cobro, LockMode::PESSIMISTIC_WRITE);
+            $filas = $this->de($transaccion);
+            foreach ($filas as $f) {
+                $this->em->refresh($f);
+            }
+            $inciertas = array_filter($filas, static fn(ReembolsoPago $f) => $f->getEstado() === EstadoReembolso::INCIERTO);
+            $resolver($filas);
+            $resueltas = array_values(array_filter($inciertas, static fn(ReembolsoPago $f) => $f->getEstado() !== EstadoReembolso::INCIERTO));
+            foreach ($resueltas as $f) {
+                if ($f->getEstado() === EstadoReembolso::APROBADO) {
+                    $this->siQuedoDevuelto($cobro, $f);
+                }
+            }
+
+            return $resueltas;
+        });
+        foreach ($resueltas as $f) {
+            $this->logger->notice("Reembolso {fila} de {transaccion}, sin respuesta: {estado} ({por}).", [
+                "fila" => $f->getId(),
+                "transaccion" => $transaccion,
+                "estado" => $f->getEstado()->value,
+                "por" => $f->getResueltoPor()?->getUsername() ?? "la pasarela lo muestra",
+            ]);
+        }
+    }
+
+    /**
+     * Un cobro sin venta queda reembolsado cuando no queda nada por devolver
+     * y ninguna devolución espera respuesta o confirmación.
+     */
+    private function siQuedoDevuelto(PagoWeb|ModificacionCompra $cobro, ReembolsoPago $fila): void
+    {
+        if (!$cobro instanceof PagoWeb || $cobro->getEstado() !== EstadoPagoWeb::REEMBOLSO_PENDIENTE || !$this->tope($cobro)["monto"]->isZero()) {
+            return;
+        }
+        foreach ($this->de((string) $cobro->getReferenciaPasarela()) as $f) {
+            if (in_array($f->getEstado(), [EstadoReembolso::ENVIADO, EstadoReembolso::INCIERTO], true)) {
+                return;
+            }
+        }
+        $cobro->registrar(EstadoPagoWeb::REEMBOLSADO, mensaje: sprintf("Devuelto por %s: %s", $fila->getUsuario()?->getUsername() ?? "el sistema", $fila->getMotivo()));
     }
 
     /** @param list<string> $transacciones */

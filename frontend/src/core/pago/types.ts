@@ -74,6 +74,10 @@ export interface Reembolso {
   /** null: lo hizo el sistema (cobro sin venta). */
   usuario: { id: number; nombre: string } | null
   creado: string
+  /** Si quedó sin respuesta y ya se resolvió: `usuario` null si la pasarela la mostró; si no, quien la marcó como «no salió». */
+  resuelto: { fecha: string; usuario: { id: number; nombre: string } | null; nota: string | null } | null
+  /** Solo si sigue sin respuesta: desde cuándo se puede marcar como «no salió». */
+  noSalioDesde: string | null
 }
 
 export interface VentaDeTransaccion {
@@ -114,4 +118,69 @@ export interface FiltroTransacciones {
   tarjeta: string
   monto: number | null
   pagina: number
+}
+
+// Cobros por enlace (`/api/pagos/enlaces/*`, `pago.enlace`, ADR-077).
+
+export type UnidadVigencia = 'minutos' | 'horas' | 'dias' | 'meses'
+
+export interface OpcionesEnlaces {
+  empresas: Array<{ id: number; nombre: string }>
+  /** Rosita, si está en el alcance; si no, la primera. */
+  predeterminada: number | null
+  unidades: Array<{ value: UnidadVigencia; label: string }>
+}
+
+export type EstadoEnlace = 'vigente' | 'pagado' | 'vencido' | 'anulado'
+
+export type EstadoIntento = 'autenticacion' | 'aprobado' | 'rechazado' | 'reembolsado' | 'reembolso_pendiente'
+
+export interface TitularFactura {
+  nit: string
+  nombre: string
+  correo: string | null
+}
+
+export interface EnlaceCobro {
+  id: number
+  url: string
+  estado: EstadoEnlace
+  /** El margen tal como se eligió («2 horas»). */
+  vigencia: string
+  creado: string
+  expira: string
+  creadoPor: string | null
+  anulado: string | null
+  anuladoPor: string | null
+  factura:
+    | (TitularFactura & {
+        estado: 'no_aplica' | 'pendiente' | 'certificada'
+        error: string | null
+        serie: string | null
+        numero: string | null
+        pdf: string | null
+      })
+    | null
+  /** El pago aprobado o, sin pagar, el último intento. */
+  pago: {
+    estado: EstadoIntento
+    monto: Importe
+    concepto: string
+    pagador: string
+    correo: string
+    telefono: string | null
+    tarjeta: string
+    autorizacion: string | null
+    transaccion: string | null
+    mensaje: string | null
+    fecha: string
+  } | null
+}
+
+export interface SolicitudEnlace {
+  empresa: number
+  cantidad: number
+  unidad: UnidadVigencia
+  /** null = sin factura. */
+  factura: TitularFactura | null
 }

@@ -431,7 +431,7 @@ final class PublicoController extends AbstractController
      *
      * @return array<string, string>
      */
-    private static function camposNavegador(array $datos): array
+    public static function camposNavegador(array $datos): array
     {
         $limpios = [];
         foreach (array_slice($datos, 0, 20, true) as $k => $v) {

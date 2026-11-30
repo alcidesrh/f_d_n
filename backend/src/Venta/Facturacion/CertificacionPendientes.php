@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Venta\Facturacion;
 
 use App\Entity\BoletoVenta;
+use App\Entity\EnlaceCobro;
 use App\Entity\Encomienda;
 use App\Entity\Enum\CanalVenta;
 use App\Entity\Enum\EstadoBoletoVenta;
@@ -16,11 +17,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * Certifica las facturas que quedaron pendientes: ventas de taquilla en
  * contingencia ("continuar sin factura electrónica"), ventas web cuyo
- * certificador falló después del cobro y encomiendas cobradas en
- * contingencia (al recibirlas o al entregarlas, ADR-035). La corre el
- * programador cada 10 minutos (`Tarea::CERTIFICAR_PENDIENTES`, ADR-044) y,
- * a mano, `app:venta:certificar-pendientes`. Una venta web certificada
- * aquí recibe su boleto por correo.
+ * certificador falló después del cobro, encomiendas cobradas en
+ * contingencia (al recibirlas o al entregarlas, ADR-035) y enlaces de cobro
+ * pagados cuya factura falló (ADR-077). La corre el programador cada 10
+ * minutos (`Tarea::CERTIFICAR_PENDIENTES`, ADR-044) y, a mano,
+ * `app:venta:certificar-pendientes`. Una venta web certificada aquí recibe
+ * su boleto por correo.
  */
 final class CertificacionPendientes
 {
@@ -82,6 +84,28 @@ final class CertificacionPendientes
                 $encomienda->setErrorFacturacion($e->getMessage());
                 $this->em->flush();
                 $errores[] = sprintf("Encomienda %s: %s", $encomienda->getCodigo(), $e->getMessage());
+            }
+        }
+
+        // Enlaces de cobro pagados (ADR-077). Los de hace menos de 2 minutos aún los está certificando su pago.
+        /** @var list<EnlaceCobro> $enlaces */
+        $enlaces = $this->em->createQuery(
+            "SELECT e FROM App\\Entity\\EnlaceCobro e JOIN e.pago p WHERE e.estadoFacturacion = :pendiente AND p.actualizado < :antes ORDER BY e.id ASC",
+        )
+            ->setParameter("pendiente", EstadoFacturacion::PENDIENTE)
+            ->setParameter("antes", new \DateTimeImmutable("-2 minutes"))
+            ->setMaxResults($limite)
+            ->getResult();
+        foreach ($enlaces as $enlace) {
+            $intentos++;
+            try {
+                $this->facturador->certificarEnlace($enlace);
+                $this->em->flush();
+                $ok++;
+            } catch (CertificacionFallida $e) {
+                $enlace->setErrorFacturacion($e->getMessage());
+                $this->em->flush();
+                $errores[] = sprintf("Enlace de cobro %d: %s", $enlace->getId(), $e->getMessage());
             }
         }
 

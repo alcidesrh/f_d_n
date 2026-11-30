@@ -29,7 +29,7 @@ Reutiliza del frontend por alias (ver `vite.config.ts` y `tsconfig.app.json`): `
 | `src/carrito.ts` | Store del carrito del backend (token en `sessionStorage`: sobrevive a la vuelta del banco) |
 | `src/modelo.ts` | Reglas puras (tarjeta, estado del mapa, elección, departamentos, fechas, importes) — con tests |
 | `src/errores.ts` | Código del backend → mensaje traducido (+ motivo del banco) |
-| `src/paginas/` | `InicioPagina` (toda la compra), `PagoPagina`, `CompraPagina`; informativas: `Servicios`, `Estaciones`, `Nosotros`, `Politicas`, `Contacto` |
+| `src/paginas/` | `InicioPagina` (toda la compra), `PagoPagina`, `CompraPagina`; `CobroPagina` (enlace de cobro, ADR-077: pago suelto con tarjeta a una empresa, `/:idioma/cobro/:token`); informativas: `Servicios`, `Estaciones`, `Nosotros`, `Politicas`, `Contacto` |
 | `src/componentes/compra/` | `BuscadorViaje`, `ListaSalidas` (acordeón), `TarjetaSalida` (horas del viaje del cliente: "aprox." fuera del origen del bus, "+1 día", la ruta del bus aparte; ADR-030), `CroquisSalida` (mapa en vivo), `BarraCompra` (total + "Pagar asientos") |
 | `src/componentes/` | Encabezado (menú en cajón en móvil), pie, selector de idioma, resumen del carrito, desafío del banco, íconos |
 | `src/llave.ts`, `src/modificacion.ts` | «Mis compras» (ADR-059): la llave del cliente en `localStorage` y las reglas puras del pedido de modificación (con tests) |

@@ -9,14 +9,17 @@ import type {
   CobroModificacion,
   Compra,
   CotizacionModificacion,
+  EnlaceCobro,
   Estacion,
   MisCompras,
   PedidoModificacion,
   Region,
+  ResultadoCobroEnlace,
   ResultadoModificacion,
   ResultadoPago,
   Salida,
   SalidaPublico,
+  SolicitudCobroEnlace,
   SolicitudPago,
   ViajePedido,
 } from './tipos'
@@ -118,6 +121,14 @@ export const pagar = (token: string, solicitud: SolicitudPago) =>
 
 /** Script de huella del dispositivo que pide el antifraude del banco. */
 export const huella = (token: string) => pedir<{ script: string | null }>(`/carritos/${token}/huella`)
+
+/** Enlace de cobro (ADR-077): lo que muestra el formulario y, pagado, el comprobante. */
+export const enlaceCobro = (token: string) => pedir<EnlaceCobro>(`/cobros/${encodeURIComponent(token)}`)
+
+export const pagarEnlace = (token: string, solicitud: SolicitudCobroEnlace) =>
+  pedir<ResultadoCobroEnlace>(`/cobros/${encodeURIComponent(token)}/pago`, { method: 'POST', body: solicitud })
+
+export const huellaEnlace = (token: string) => pedir<{ script: string | null }>(`/cobros/${encodeURIComponent(token)}/huella`)
 
 export const compra = (token: string) =>
   pedir<{ estado: string; compras?: Compra[]; mensaje?: string | null; llave?: string | null }>(`/compras/${token}`)
