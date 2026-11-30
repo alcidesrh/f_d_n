@@ -479,3 +479,27 @@ describe('serializeSubmitValue', () => {
     expect(out).toEqual({ total: 3 })
   })
 })
+
+describe('horas (escalar Time, regresión: BoletoTarifa)', () => {
+  const horaDesde = field({ name: 'horaDesde', namedType: 'Time' })
+
+  it('pinta un input de hora, no un DatePicker', () => {
+    expect(inferInputType(horaDesde)).toBe('InputTime')
+    const schema = serializeEntityForm('BoletoTarifa', [horaDesde], { values: { horaDesde: '22:15' } })
+    expect(findField(schema, 'horaDesde')).toMatchObject({ $formkit: 'InputTime', value: '22:15' })
+    expect(findField(schema, 'horaDesde')).not.toHaveProperty('dateFormat')
+  })
+
+  it('hidrata la hora tal cual llega (HH:mm), sin volverla un Date', () => {
+    const values = hydrateInitialValues([horaDesde], { horaDesde: '14:00' }, 'update')
+    expect(values.horaDesde).toBe('14:00')
+  })
+
+  it('manda HH:mm: sin segundos, sin recortarla como fecha y null si está vacía', () => {
+    expect(serializeSubmitValue([horaDesde], { horaDesde: '14:00' })).toEqual({ horaDesde: '14:00' })
+    expect(serializeSubmitValue([horaDesde], { horaDesde: '14:00:30' })).toEqual({ horaDesde: '14:00' })
+    expect(serializeSubmitValue([horaDesde], { horaDesde: '' })).toEqual({ horaDesde: null })
+    expect(serializeSubmitValue([horaDesde], { horaDesde: null })).toEqual({ horaDesde: null })
+    expect(serializeSubmitValue([horaDesde], { horaDesde: new Date(2026, 10, 29, 7, 5) })).toEqual({ horaDesde: '07:05' })
+  })
+})

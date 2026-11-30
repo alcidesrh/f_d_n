@@ -93,6 +93,10 @@ services:
         tags:
             - { name: api_platform.graphql.type }
 
+    App\GraphQL\Type\Definition\TimeType:
+        tags:
+            - { name: api_platform.graphql.type }
+
     # Venta de asientos (ADR-021): adaptadores activos de los puertos externos.
     # Certificador FEL: FelActivo elige Forcon o el simulado según ConfiguracionForcon.
     App\Venta\Facturacion\CertificadorFel: '@App\Venta\Facturacion\FelActivo'
