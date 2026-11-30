@@ -340,10 +340,15 @@ Antes de la fase 1 hay que hacer dos cosas:
 - Una devolución sin respuesta deja de apartar su monto para siempre. Si salió, el detalle la confirma. Si no
   salió, «No salió» lo libera a los 30 minutos, con quién y por qué.
 - Abrir el detalle de un cobro puede escribir: confirma las devoluciones inciertas que ya se ven.
-- **Sin probar contra Cybersource.** Los campos de la consulta (`submitTimeUtc`,
-  `clientReferenceInformation.code`, `paymentInformation.card.suffix`, `orderInformation.amountDetails.totalAmount`,
-  `id`) y la forma de las respuestas siguen la documentación. Antes de usarlo en producción hay que probarlo con
-  el comercio de pruebas y corregir lo que no coincida (`TransaccionesCybersource`).
+- **Probado contra el comercio de producción de una empresa el 2026-11-30** (búsqueda y detalle; las devoluciones
+  no). Tres cosas que la documentación no dice:
+  - la búsqueda solo acepta `Accept: application/json` y el detalle solo `application/hal+json` (el otro da 406);
+  - en la consulta, `submitTimeUtc` acepta fechas relativas (`NOW/DAY`) o milisegundos Unix, no fechas ISO
+    («Date parsing failed»);
+  - el detalle trae la fecha en `submitTimeUTC` y la búsqueda en `submitTimeUtc`.
+
+  Los filtros por `clientReferenceInformation.code`, `paymentInformation.card.suffix`,
+  `orderInformation.amountDetails.totalAmount` e `id` funcionan como se escribieron.
 - La firma ya es JWT (fase 0). Según Cybersource, después de marzo de 2027 HTTP Signature deja de servir,
   también para cobrar. Hasta probarla con el comercio de pruebas, la fase 0 tampoco está probada contra
   Cybersource.

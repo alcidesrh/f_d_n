@@ -16,6 +16,11 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class ClienteCybersource
 {
+    /** Lo que aceptan los cobros, el detalle de una transacción y las devoluciones. */
+    public const HAL = "application/hal+json;charset=utf-8";
+    /** Lo que acepta la búsqueda de transacciones: con `hal+json` responde 406. */
+    public const JSON = "application/json;charset=utf-8";
+
     public function __construct(
         private readonly HttpClientInterface $http,
         private readonly ClockInterface $reloj,
@@ -25,14 +30,15 @@ final class ClienteCybersource
     /**
      * @param array<string, mixed> $cuerpo
      * @param int                  $maximo segundos que puede tardar la respuesta completa
+     * @param string               $acepta `Accept`: cada ruta acepta solo uno (`HAL` o `JSON`)
      *
      * @return array{0: int, 1: array<string, mixed>} código HTTP y respuesta
      *
      * @throws \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface sin respuesta
      */
-    public function post(Comercio $comercio, string $ruta, array $cuerpo, int $maximo = 45): array
+    public function post(Comercio $comercio, string $ruta, array $cuerpo, int $maximo = 45, string $acepta = self::HAL): array
     {
-        return $this->enviar($comercio, "POST", $ruta, json_encode($cuerpo, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $maximo);
+        return $this->enviar($comercio, "POST", $ruta, json_encode($cuerpo, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $maximo, $acepta);
     }
 
     /**
@@ -42,18 +48,18 @@ final class ClienteCybersource
      */
     public function get(Comercio $comercio, string $ruta, int $maximo = 45): array
     {
-        return $this->enviar($comercio, "GET", $ruta, null, $maximo);
+        return $this->enviar($comercio, "GET", $ruta, null, $maximo, self::HAL);
     }
 
     /** @return array{0: int, 1: array<string, mixed>} */
-    private function enviar(Comercio $comercio, string $metodo, string $ruta, ?string $json, int $maximo): array
+    private function enviar(Comercio $comercio, string $metodo, string $ruta, ?string $json, int $maximo, string $acepta): array
     {
         $url = $this->ajustes->actual()->getUrl();
         $host = (string) parse_url($url, PHP_URL_HOST);
 
         $respuesta = $this->http->request($metodo, rtrim($url, "/") . $ruta, [
             "headers" => [
-                "Accept" => "application/hal+json;charset=utf-8",
+                "Accept" => $acepta,
                 ...($json !== null ? ["Content-Type" => "application/json;charset=utf-8"] : []),
                 ...self::firmar($comercio, $host, $metodo, $ruta, $this->reloj->now()->getTimestamp(), self::uuid(), $json),
             ],

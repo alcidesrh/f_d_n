@@ -87,9 +87,10 @@ final class TransaccionesCybersourceTest extends TestCase
         ], new \DateTimeImmutable(self::HOY));
         $c = TransaccionesCybersource::consulta($b);
 
-        // Medianoche de Guatemala es las 06:00 UTC; el fin no se incluye.
+        // En milisegundos Unix (las fechas ISO no las acepta): medianoche de
+        // Guatemala (06:00 UTC) del 28 y del 30, que no se incluye.
         self::assertSame(
-            'submitTimeUtc:[2026-11-28T06:00:00Z TO 2026-11-30T06:00:00Z} AND clientReferenceInformation.code:"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" AND paymentInformation.card.suffix:1111 AND orderInformation.amountDetails.totalAmount:250.00',
+            'submitTimeUtc:[1795845600000 TO 1796018400000} AND clientReferenceInformation.code:"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" AND paymentInformation.card.suffix:1111 AND orderInformation.amountDetails.totalAmount:250.00',
             $c["query"],
         );
         self::assertSame(25, $c["offset"]);
@@ -156,6 +157,7 @@ final class TransaccionesCybersourceTest extends TestCase
         self::assertSame(EstadoTransaccion::REEMBOLSO, $t->relacionadas[0]->estado);
         self::assertSame("GET", $this->peticiones[0]["metodo"]);
         self::assertStringEndsWith("/tss/v2/transactions/7001", $this->peticiones[0]["url"]);
+        self::assertSame([ClienteCybersource::HAL], $this->peticiones[0]["encabezados"]["accept"], "El detalle con application/json da 406.");
         $reclamos = (array) json_decode(base64_decode(strtr(explode(".", $this->peticiones[0]["encabezados"]["authorization"][0])[1], "-_", "+/")), true);
         self::assertSame("GET", $reclamos["request-method"]);
         self::assertArrayNotHasKey("digest", $reclamos, "Un GET va sin digest.");
@@ -187,6 +189,20 @@ final class TransaccionesCybersourceTest extends TestCase
         self::assertSame(["7001", "7006"], array_map(static fn($t) => $t->id, $r["items"]));
         self::assertStringEndsWith("/tss/v2/searches", $this->peticiones[0]["url"]);
         self::assertSame("America/Guatemala", $this->peticiones[0]["cuerpo"]["timezone"]);
+        self::assertSame([ClienteCybersource::JSON], $this->peticiones[0]["encabezados"]["accept"], "La búsqueda con hal+json da 406.");
+    }
+
+    public function testFechaDelDetalleEnSubmitTimeUTC(): void
+    {
+        $t = TransaccionesCybersource::transaccion(["id" => "7001", "submitTimeUTC" => "2026-11-29T18:00:00Z"]);
+
+        self::assertSame("2026-11-29 12:00", $t->fecha?->format("Y-m-d H:i"));
+    }
+
+    public function testRechazoSinCuerpoJsonDiceElCodigo(): void
+    {
+        $this->expectExceptionMessage("Cybersource no aceptó la consulta (HTTP 406).");
+        $this->transacciones([[406, []]])->buscar(BusquedaTransacciones::desdeQuery(["empresa" => "1"], new \DateTimeImmutable(self::HOY)));
     }
 
     public function testBusquedaSinPermisoDeLaLlave(): void

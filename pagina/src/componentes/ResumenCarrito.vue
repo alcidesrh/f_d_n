@@ -74,11 +74,11 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCarrito } from "@/carrito";
-import { REGION, type Idioma } from "@/i18n";
+import HoraSubida from "@/componentes/HoraSubida.vue";
 import { restante } from "@/modelo";
 
 const emit = defineEmits<{ vencio: [] }>();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const carrito = useCarrito();
 const ahora = ref(Date.now());
 const reloj = setInterval(() => {

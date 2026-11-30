@@ -21,9 +21,12 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  *
  * - Búsqueda: `POST /tss/v2/searches` con una consulta por campos; los
  *   comodines solo valen al final, así que se busca por valores exactos.
- * - Detalle: `GET /tss/v2/transactions/{id}` y, de sus relacionadas
- *   (anulación, reembolsos), el detalle de cada una. No es en tiempo real:
- *   una transacción de hace minutos puede dar 404.
+ *   Pide `Accept: application/json` (con `hal+json` da 406) y las fechas en
+ *   milisegundos Unix (las ISO dan «Date parsing failed»).
+ * - Detalle: `GET /tss/v2/transactions/{id}` (solo con `hal+json`) y, de sus
+ *   relacionadas (anulación, reembolsos), el detalle de cada una. No es en
+ *   tiempo real: una transacción de hace minutos puede dar 404. Trae la fecha
+ *   en `submitTimeUTC`; la búsqueda, en `submitTimeUtc`.
  */
 final class TransaccionesCybersource implements Transacciones
 {
@@ -58,7 +61,7 @@ final class TransaccionesCybersource implements Transacciones
     {
         $comercio = $this->comercio($busqueda->empresa);
         try {
-            [$codigo, $r] = $this->cliente->post($comercio, self::RUTA_BUSQUEDA, self::consulta($busqueda), self::ESPERA_BUSQUEDA);
+            [$codigo, $r] = $this->cliente->post($comercio, self::RUTA_BUSQUEDA, self::consulta($busqueda), self::ESPERA_BUSQUEDA, ClienteCybersource::JSON);
         } catch (TransportExceptionInterface $e) {
             $this->logger->warning("Cybersource: sin respuesta a la búsqueda de transacciones: {error}", ["error" => $e->getMessage()]);
 
@@ -97,19 +100,15 @@ final class TransaccionesCybersource implements Transacciones
     }
 
     /**
-     * Cuerpo de la búsqueda: el rango en UTC (medianoche de Guatemala), y la
+     * Cuerpo de la búsqueda: el rango desde la medianoche de Guatemala, en
+     * milisegundos Unix (Cybersource no acepta fechas ISO en la consulta), y la
      * referencia (o el id), los últimos 4 y el monto si vienen.
      *
      * @return array<string, mixed>
      */
     public static function consulta(BusquedaTransacciones $b): array
     {
-        $utc = new \DateTimeZone("UTC");
-        $condiciones = [sprintf(
-            "submitTimeUtc:[%s TO %s}",
-            $b->desde->setTimezone($utc)->format("Y-m-d\\TH:i:s\\Z"),
-            $b->fin()->setTimezone($utc)->format("Y-m-d\\TH:i:s\\Z"),
-        )];
+        $condiciones = [sprintf("submitTimeUtc:[%d TO %d}", $b->desde->getTimestamp() * 1000, $b->fin()->getTimestamp() * 1000)];
         if ($b->referencia !== null) {
             $condiciones[] = $b->esIdTransaccion() ? "id:{$b->referencia}" : sprintf('clientReferenceInformation.code:"%s"', $b->referencia);
         }
@@ -156,7 +155,7 @@ final class TransaccionesCybersource implements Transacciones
 
         return new TransaccionPasarela(
             id: (string) self::texto($r["id"] ?? null),
-            fecha: self::fecha($r["submitTimeUtc"] ?? null),
+            fecha: self::fecha($r["submitTimeUtc"] ?? $r["submitTimeUTC"] ?? null),
             referencia: self::texto($r["clientReferenceInformation"]["code"] ?? null),
             monto: self::monto((array) ($r["orderInformation"]["amountDetails"] ?? [])),
             estado: EstadoTransaccion::de($aplicaciones),
@@ -240,7 +239,7 @@ final class TransaccionesCybersource implements Transacciones
         }
         $motivo = self::texto($r["errorInformation"]["message"] ?? $r["message"] ?? $r["reason"] ?? null, 200);
         if ($codigo < 500) {
-            throw new VentaRechazada("Cybersource no aceptó la consulta" . ($motivo !== null ? ": {$motivo}" : "."), "pasarela_rechazo", 422);
+            throw new VentaRechazada("Cybersource no aceptó la consulta" . ($motivo !== null ? ": {$motivo}" : " (HTTP {$codigo})."), "pasarela_rechazo", 422);
         }
 
         throw new VentaRechazada("Cybersource tuvo un error (HTTP {$codigo}). Intente de nuevo en un momento.", "pasarela_error", 503);
