@@ -441,6 +441,31 @@ describe('useSchemaStore', () => {
     )
   })
 
+  it('desempata el orden por id en la misma dirección, sin repetirlo si ya viene', async () => {
+    const orderable = {
+      ...boletoSchema,
+      orderInput: 'BoletoFilter_order',
+      orderFields: ['id', 'numero'],
+    }
+    apolloMock.introspect.mockResolvedValue({ Boleto: orderable })
+    const store = useSchemaStore()
+    await store.init()
+    const entityStore = makeStore()
+    entityStore.order = [{ numero: 'DESC' }]
+    await repository.collection(entityStore)
+    expect(apolloMock.collection).toHaveBeenLastCalledWith(
+      orderable,
+      expect.objectContaining({ order: [{ numero: 'DESC' }, { id: 'DESC' }] }),
+    )
+
+    entityStore.order = [{ id: 'ASC' }]
+    await repository.collection(entityStore)
+    expect(apolloMock.collection).toHaveBeenLastCalledWith(
+      orderable,
+      expect.objectContaining({ order: [{ id: 'ASC' }] }),
+    )
+  })
+
   it('find acepta nombre o slug y require lanza si no existe', async () => {
     const store = useSchemaStore()
     await store.init()

@@ -3,8 +3,6 @@
 namespace App\Entity;
 
 use App\Acceso\Recurso;
-use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
-use ApiPlatform\Metadata\ApiFilter;
 use App\Attribute\ApiResourcePaginationPage;
 use App\Entity\Base\Base;
 use App\Entity\Base\Traits\LegacyTrait;
@@ -12,7 +10,6 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ApiResourcePaginationPage]
-#[ApiFilter(OrderFilter::class, alias: 'order.filter', properties: ['id'], arguments: ['orderParameterName' => 'order'])]
 #[Recurso(nombre: "Localidades", area: "Geografía", lecturaLibre: true)]
 class Localidad extends Base {
 

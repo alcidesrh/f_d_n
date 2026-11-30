@@ -10,12 +10,24 @@ import type {
   CollectionResult,
   EntitySchema,
   MutationSchema,
+  OrderCondition,
 } from '@/core/graphql/types'
 import { selectionsFor } from './columnPresenters'
 import { useSchemaStore } from './schema'
 import type { EntityStore } from './types'
 
 const idOf = (item: unknown) => (item as { id?: unknown } | null)?.id
+
+/**
+ * Un orden sobre un campo que se repite (una fecha: muchas salidas por día) no
+ * fija el orden entre iguales, y cada página puede salir distinta. Se desempata
+ * por `id` en la misma dirección.
+ */
+function conDesempate(order: OrderCondition[], entity: EntitySchema): OrderCondition[] {
+  const dir = order[0] ? Object.values(order[0])[0] : undefined
+  if (!dir || !entity.orderFields.includes('id') || order.some((cond) => 'id' in cond)) return order
+  return [...order, { id: dir }]
+}
 
 function mutationOf(entity: EntitySchema, kind: 'create' | 'update' | 'delete'): MutationSchema {
   const mutation = entity[kind]
@@ -43,8 +55,11 @@ export const repository = {
     const visible = store.columns.filter((col) => col.visible !== false).map((col) => col.field)
     const fields = visible.length > 0 ? [...new Set(['id', ...visible])] : undefined
     const order = entity.orderInput
-      ? store.order.filter((cond) =>
-          Object.keys(cond).every((field) => entity.orderFields.includes(field)),
+      ? conDesempate(
+          store.order.filter((cond) =>
+            Object.keys(cond).every((field) => entity.orderFields.includes(field)),
+          ),
+          entity,
         )
       : []
     const page = store.pagination
