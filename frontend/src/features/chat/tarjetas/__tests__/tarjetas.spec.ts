@@ -174,7 +174,7 @@ describe('tarjetas de un mensaje', () => {
   const afectacion = (id: number) => ({ tipo: 'Afectacion', id, estado: 'ok' as const, datos: { titulo: `Afectación ${id}` } })
 
   it('un registro solo va sin acordeón, con el sello de su recurso', () => {
-    const w = mount(TarjetasMensaje, { props: { adjuntos: [afectacion(1), { tipo: 'Salida', id: 2, estado: 'sin_acceso' as const }] }, global })
+    const w = mount(TarjetasMensaje, { props: { adjuntos: [afectacion(1), { tipo: 'Salida', id: 2, estado: 'sin_acceso' as const, datos: null }] }, global })
     expect(w.find('.grupo').exists()).toBe(false)
     expect(w.findAll('.tarjeta')).toHaveLength(2)
     expect(w.findAll('.sello').map((s) => s.text())).toEqual(['Afectaciones', 'Salida'])
