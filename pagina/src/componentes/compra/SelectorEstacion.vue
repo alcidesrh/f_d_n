@@ -29,6 +29,8 @@
     :pt="ptSelect"
     @update:model-value="emit('update:modelValue', $event ?? null)"
     @filter="filtro = $event.value ?? ''"
+    @before-show="emit('abrir')"
+    @show="select?.alignOverlay()"
     @hide="reiniciarFiltro"
   >
     <template #value="{ value, placeholder: ph }">
@@ -125,13 +127,21 @@ const props = defineProps<{
   cargando?: boolean;
   vacio?: string;
 }>();
-const emit = defineEmits<{ "update:modelValue": [id: number | null] }>();
+const emit = defineEmits<{
+  "update:modelValue": [id: number | null];
+  /** Antes de desplegar la lista. */
+  abrir: [];
+}>();
 const { t } = useI18n();
 
-// Instancia de PrimeVue Select: se limpia su buscador interno (`filterValue`).
-const select = ref<{ filterValue: string | null; $el: HTMLElement } | null>(
-  null,
-);
+// Instancia de PrimeVue Select: se limpia su buscador interno (`filterValue`) y, ya abierta,
+// se vuelve a alinear la lista: al empezar la compra en móvil el campo cambia de lugar
+// mientras se abre (con «reducir movimiento», los estilos tardan un fotograma).
+const select = ref<{
+  filterValue: string | null;
+  $el: HTMLElement;
+  alignOverlay: () => void;
+} | null>(null);
 const filtro = ref("");
 const abiertos = ref(new Set<string>());
 

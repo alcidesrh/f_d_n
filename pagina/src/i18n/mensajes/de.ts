@@ -189,7 +189,6 @@ const de: typeof es = {
     tiempoTitulo: 'Zeit zum Bezahlen',
     tiempoAyuda: 'Ihre Sitze sind reserviert, solange die Zeit läuft.',
     tiempoAria: 'Noch {tiempo} Minuten zum Bezahlen',
-    asientos: '{n} Sitz | {n} Sitz | {n} Sitze',
     moneda: 'Bezahlen in',
     quetzales: 'Quetzales',
     dolares: 'US-Dollar',

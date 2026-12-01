@@ -202,6 +202,7 @@
                 fluid
                 autocomplete="cc-exp"
                 inputmode="numeric"
+                outer-class="col-span-2 sm:col-span-1"
               />
               <FormKit
                 type="InputText"
@@ -214,6 +215,7 @@
                 autocomplete="cc-csc"
                 inputmode="numeric"
                 maxlength="4"
+                outer-class="col-span-2 sm:col-span-1"
               />
             </div>
           </section>

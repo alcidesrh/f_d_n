@@ -5,16 +5,16 @@
       class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2"
       >{{ t("nav.comprar") }}</a
     >
-    <Encabezado />
+    <Encabezado :class="{ 'max-md:hidden': compraEnPantalla }" />
     <main id="principal " class="flex-1 bg-slate-100">
       <RouterView />
     </main>
-    <PiePagina />
+    <PiePagina :class="{ 'max-md:hidden': compraEnPantalla }" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useCarrito } from "./carrito";
@@ -28,6 +28,13 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const carrito = useCarrito();
 const viaje = useViaje();
+
+/** En móvil, la compra en curso ocupa toda la pantalla (sin encabezado ni pie) hasta pagar o cancelarla. */
+const compraEnPantalla = computed(
+  () =>
+    (route.name === "inicio" && viaje.enCompra) ||
+    (route.name === "pago" && !carrito.vacio),
+);
 
 onMounted(() => {
   void carrito.refrescar();

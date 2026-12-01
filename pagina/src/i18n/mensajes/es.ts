@@ -188,7 +188,6 @@ export default {
     tiempoTitulo: 'Tiempo para pagar',
     tiempoAyuda: 'Sus asientos están apartados mientras corre el tiempo.',
     tiempoAria: 'Quedan {tiempo} minutos para pagar',
-    asientos: '{n} asiento | {n} asiento | {n} asientos',
     moneda: 'Pagar en',
     quetzales: 'Quetzales',
     dolares: 'Dólares',

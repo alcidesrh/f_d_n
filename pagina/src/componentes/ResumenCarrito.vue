@@ -48,12 +48,17 @@
       </header>
 
       <div class="flex flex-col gap-3 px-3 py-3">
-        <!-- Ruta: de dónde sale y a dónde llega, como una línea con dos paradas. -->
+        <!--
+          Ruta como una carretera que sale del origen y llega al destino sin tocarlos: el bus
+          sale del origen (hacia la izquierda), baja por la carretera y entra al destino.
+        -->
         <ol class="m-0 flex list-none flex-col p-0">
-          <li class="relative flex gap-3 pb-3">
-            <span class="relative flex w-3 shrink-0 justify-center pt-1.5" aria-hidden="true">
-              <span class="z-[1] size-3 rounded-full border-2 border-marca-700 bg-white" />
-              <span class="absolute bottom-[-0.375rem] top-4 w-0.5 bg-marca-100" />
+          <li class="relative flex gap-3 pb-12">
+            <span class="flex w-5 shrink-0 justify-center" aria-hidden="true">
+              <icon name="bus-lado" class="-scale-x-100 text-marca-700" />
+            </span>
+            <span class="carretera" aria-hidden="true">
+              <icon name="bus-lado" class="carretera__bus rotate-90 text-marca-700" />
             </span>
             <div class="min-w-0">
               <div class="font-semibold leading-snug">{{ v.trayecto.origen }}</div>
@@ -61,8 +66,8 @@
             </div>
           </li>
           <li class="flex gap-3">
-            <span class="flex w-3 shrink-0 justify-center pt-1.5" aria-hidden="true">
-              <span class="size-3 rounded-full bg-marca-700" />
+            <span class="flex w-5 shrink-0 justify-center" aria-hidden="true">
+              <icon name="bus-lado" class="text-marca-700" />
             </span>
             <div class="min-w-0">
               <div class="font-semibold leading-snug">{{ v.trayecto.destino }}</div>
@@ -75,9 +80,6 @@
 
         <!-- Asientos -->
         <div>
-          <p class="m-0 mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-color">
-            {{ t("pago.asientos", v.asientos.length) }}
-          </p>
           <table class="w-full border-collapse text-sm">
             <thead>
               <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted-color">
@@ -184,6 +186,24 @@ const totalCobro = computed(() => (enDolares.value ? dolares.value : carrito.car
 </script>
 
 <style scoped>
+/* Carretera del origen al destino: dos orillas y la línea del centro punteada, con un bus en medio. */
+.carretera {
+  position: absolute;
+  top: 1.625rem;
+  bottom: 0.375rem;
+  left: 0.25rem;
+  width: 0.75rem;
+  border-inline: 2px solid var(--p-surface-300);
+  background: linear-gradient(var(--p-surface-300) 50%, transparent 0) center top / 2px 0.5rem repeat-y;
+}
+.carretera__bus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  /* Tapa las líneas de la carretera: no se ven a través de las ventanas. */
+  background: var(--p-content-background);
+}
 .moneda {
   display: flex;
   align-items: center;

@@ -189,7 +189,6 @@ const en: typeof es = {
     tiempoTitulo: 'Time left to pay',
     tiempoAyuda: 'Your seats are held while the timer runs.',
     tiempoAria: '{tiempo} minutes left to pay',
-    asientos: '{n} seat | {n} seat | {n} seats',
     moneda: 'Pay in',
     quetzales: 'Quetzales',
     dolares: 'US dollars',

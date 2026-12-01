@@ -16,8 +16,10 @@
       />
     </Transition>
 
+    <!-- En móvil, con la compra en curso, la compra ocupa toda la pantalla: sin portada ni contenido informativo. -->
     <section
       class="bg-gradient-to-br from-marca-950 via-marca-900 to-marca-800 text-white"
+      :class="{ 'max-md:hidden': viaje.enCompra }"
     >
       <div class="contenedor pb-20 pt-6 md:pb-28 md:pt-12">
         <h1
@@ -33,9 +35,27 @@
 
     <section
       class="contenedor relative -mt-16 max-md:px-0 md:-mt-20"
-      :class="{ 'z-[30]': viaje.completa }"
+      :class="{ 'z-[30]': viaje.completa, 'max-md:mt-0': viaje.enCompra }"
     >
       <div class="panel shadow-lg max-md:rounded-none max-md:border-x-0">
+        <div
+          v-if="viaje.enCompra"
+          class="-mt-1 mb-3 flex items-center justify-between gap-2 border-b border-surface-200 pb-2 md:hidden"
+        >
+          <h2 class="m-0 flex items-center gap-2 text-base font-bold text-marca-900">
+            <icon name="bus" size="1.25rem" />{{ t("nav.comprar") }}
+          </h2>
+          <Button
+            type="button"
+            severity="secondary"
+            text
+            size="small"
+            :disabled="carrito.ocupado"
+            @click="cancelar"
+          >
+            <icon name="x" size="1rem" /><span>{{ t("barra.cancelar") }}</span>
+          </Button>
+        </div>
         <BuscadorViaje />
       </div>
       <Message
@@ -48,7 +68,11 @@
       </Message>
     </section>
 
-    <ProximosViajes v-if="!viaje.completa" class="relative" />
+    <ProximosViajes
+      v-if="!viaje.completa"
+      class="relative"
+      :class="{ 'max-md:hidden': viaje.enCompra }"
+    />
 
     <section
       v-if="viaje.completa"
@@ -83,6 +107,7 @@
     <section
       v-if="!viaje.completa"
       class="contenedor mt-12 grid gap-3 md:grid-cols-3 md:gap-4"
+      :class="{ 'max-md:hidden': viaje.enCompra }"
     >
       <div v-for="b in beneficios" :key="b.titulo" class="panel flex gap-3">
         <span
@@ -96,7 +121,11 @@
       </div>
     </section>
 
-    <section v-if="!viaje.completa" class="contenedor mt-12">
+    <section
+      v-if="!viaje.completa"
+      class="contenedor mt-12"
+      :class="{ 'max-md:hidden': viaje.enCompra }"
+    >
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 class="m-0 text-xl font-bold md:text-2xl">

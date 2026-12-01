@@ -14,6 +14,7 @@
           :cargando="cargandoOrigenes"
           :input-id="`${id}-origen`"
           @update:model-value="cambioOrigen"
+          @abrir="empezar"
         />
       </label>
 
@@ -159,6 +160,16 @@ watch(
     if (!o) destinos.value = []
   },
 )
+
+/**
+ * Desplegar el origen empieza la compra: en móvil pasa a ocupar toda la pantalla (sin
+ * encabezado ni portada). Se sube al principio antes de que se dibuje la lista, así queda
+ * bajo el campo ya en su nuevo lugar.
+ */
+function empezar() {
+  if (!viaje.enCompra && window.matchMedia('(max-width: 767.98px)').matches) window.scrollTo({ top: 0 })
+  viaje.empezar()
+}
 
 async function cambioOrigen(origen: number | null) {
   await cargarDestinos(origen)

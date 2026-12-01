@@ -331,7 +331,7 @@
                   :invalid="!!tarjeta.numero && !numeroValido"
                   fluid
               /></label>
-              <label class="flex flex-col gap-1.5"
+              <label class="col-span-2 flex flex-col gap-1.5 sm:col-span-1"
                 ><span class="text-sm font-medium">{{ t("pago.vence") }}</span
                 ><InputMask
                   v-model="tarjeta.expira"
@@ -343,7 +343,7 @@
                   :invalid="!!tarjeta.expira && !expiraOk"
                   fluid
               /></label>
-              <label class="flex flex-col gap-1.5"
+              <label class="col-span-2 flex flex-col gap-1.5 sm:col-span-1"
                 ><span class="text-sm font-medium">{{ t("pago.cvv") }}</span
                 ><InputText
                   v-model="tarjeta.cvv"

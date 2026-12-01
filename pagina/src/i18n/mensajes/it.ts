@@ -189,7 +189,6 @@ const it: typeof es = {
     tiempoTitulo: 'Tempo per pagare',
     tiempoAyuda: 'I suoi posti sono riservati finché scorre il tempo.',
     tiempoAria: 'Restano {tiempo} minuti per pagare',
-    asientos: '{n} posto | {n} posto | {n} posti',
     moneda: 'Paga in',
     quetzales: 'Quetzal',
     dolares: 'Dollari USA',

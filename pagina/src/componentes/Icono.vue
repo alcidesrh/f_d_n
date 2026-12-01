@@ -18,6 +18,7 @@ import SwapHoriz from '~icons/material-symbols/swap-horiz'
 import ThumbUpOutline from '~icons/material-symbols/thumb-up-outline'
 import ChatOutline from '~icons/material-symbols/chat-outline'
 import DirectionsBusOutline from '~icons/material-symbols/directions-bus-outline'
+import AirportShuttle from '~icons/material-symbols/airport-shuttle'
 import CalendarMonthOutline from '~icons/material-symbols/calendar-month-outline'
 import EventRepeatOutline from '~icons/material-symbols/event-repeat-outline'
 import EventBusyOutline from '~icons/material-symbols/event-busy-outline'
@@ -71,6 +72,8 @@ const ICONOS = {
   'brand-facebook': ThumbUpOutline,
   'brand-whatsapp': ChatOutline,
   bus: DirectionsBusOutline,
+  /** De lado, con el frente a la derecha (se voltea o se gira para que apunte a otro lado). */
+  'bus-lado': AirportShuttle,
   calendar: CalendarMonthOutline,
   'calendar-off': EventBusyOutline,
   'calendar-repeat': EventRepeatOutline,

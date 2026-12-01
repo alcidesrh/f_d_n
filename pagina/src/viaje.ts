@@ -76,6 +76,10 @@ export const useViaje = defineStore('viaje', () => {
   const maxAsientos = computed(() => catalogos.value?.maxAsientos ?? MAX_ASIENTOS_DEFECTO)
   const sentidos = computed<Sentido[]>(() => (busqueda.idaVuelta ? ['ida', 'regreso'] : ['ida']))
   const completa = computed(() => !!(busqueda.origen && busqueda.destino && busqueda.fecha))
+  /** Se desplegó el origen: la compra empezó aunque falte elegir (en móvil ya ocupa toda la pantalla). */
+  const empezada = ref(false)
+  /** Compra en curso en el inicio: desde que se despliega el origen o con la búsqueda completa. */
+  const enCompra = computed(() => empezada.value || completa.value)
 
   const totalCentavos = computed(() => sentidos.value.reduce((t, s) => t + sumaCentavos(elegida[s]?.asientos ?? []), 0))
   const cantidad = computed(() => sentidos.value.reduce((n, s) => n + (elegida[s]?.asientos.length ?? 0), 0))
@@ -190,7 +194,12 @@ export const useViaje = defineStore('viaje', () => {
     for (const e of estaciones) nombres[e.id] = e.nombre
   }
 
+  function empezar() {
+    empezada.value = true
+  }
+
   function limpiar() {
+    empezada.value = false
     elegida.ida = null
     elegida.regreso = null
     abierta.ida = null
@@ -230,6 +239,7 @@ export const useViaje = defineStore('viaje', () => {
     maxAsientos,
     sentidos,
     completa,
+    enCompra,
     totalCentavos,
     cantidad,
     falta,
@@ -240,6 +250,7 @@ export const useViaje = defineStore('viaje', () => {
     depurar,
     quitarConflictos,
     pedido,
+    empezar,
     limpiar,
     cancelar,
     recordarNombres,
