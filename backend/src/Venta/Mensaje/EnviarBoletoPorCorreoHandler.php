@@ -9,6 +9,7 @@ use App\Entity\BoletoVenta;
 use App\Entity\Enum\CanalVenta;
 use App\Entity\PagoWeb;
 use App\Venta\EnLinea\Modificacion\LlaveCliente;
+use App\Venta\EnLinea\UrlPagina;
 use App\Venta\Boleto\BoletoPdf;
 use App\Venta\Boleto\Comprobantes;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,7 +18,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[AsMessageHandler]
 final class EnviarBoletoPorCorreoHandler
@@ -31,7 +31,7 @@ final class EnviarBoletoPorCorreoHandler
         private readonly ClockInterface $reloj,
         private readonly AjustesCorreo $ajustesCorreo,
         private readonly LlaveCliente $llaves,
-        private readonly UrlGeneratorInterface $urls,
+        private readonly UrlPagina $paginas,
     ) {}
 
     public function __invoke(EnviarBoletoPorCorreo $mensaje): void
@@ -96,6 +96,6 @@ final class EnviarBoletoPorCorreoHandler
             return null;
         }
 
-        return $this->urls->generate("pagina", ["ruta" => "es/mis-compras", "llave" => $this->llaves->emitir($correo)], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->paginas->absoluta("es/mis-compras", ["llave" => $this->llaves->emitir($correo)]);
     }
 }

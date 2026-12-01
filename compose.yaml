@@ -16,7 +16,12 @@ services:
       MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
       MERCURE_SUBSCRIBER_JWT_ALG: HS256
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
-      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-^${SERVER_NAME:-example\.com|localhost}|backend$$}
+      # Web pública (plan de migración, fase 1). `nueva.` es el ensayo (fase 1.2): quitarlo al cortar.
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-^${SERVER_NAME:-example\.com|localhost}|^(transportesfuentedelnorte\.com|www\.transportesfuentedelnorte\.com|nueva\.transportesfuentedelnorte\.com)$$|backend$$}
+      # Dominios de la página pública (bloque de la web pública en backend/frankenphp/Caddyfile). Compose
+      # siempre le pasa un valor: el de abajo es inerte (un nombre que nadie usa, sin HTTPS, así que no pide
+      # certificado). Con la variable vacía, Caddy no arranca; por eso va el `:-` aquí.
+      PAGINA_PUBLICA_HOSTS: ${PAGINA_PUBLICA_HOSTS:-http://pagina-publica.invalid}
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
       MERCURE_URL: ${CADDY_MERCURE_URL:-http://backend/.well-known/mercure}
       MERCURE_PUBLIC_URL: ${CADDY_MERCURE_PUBLIC_URL:-https://${SERVER_NAME:-localhost}:${HTTPS_PORT:-443}/.well-known/mercure}

@@ -14,6 +14,7 @@ use App\Venta\EnLinea\Modificacion\LlaveCliente;
 use App\Venta\EnLinea\Modificacion\MisCompras;
 use App\Venta\EnLinea\Modificacion\ModificacionCompras;
 use App\Venta\EnLinea\Modificacion\SolicitudModificacion;
+use App\Venta\EnLinea\UrlPagina;
 use App\Venta\Excepcion\VentaRechazada;
 use App\Venta\Facturacion\Facturador;
 use App\Venta\Pago\DireccionFacturacion;
@@ -58,6 +59,7 @@ final class MisComprasController extends AbstractController
         private readonly RateLimiterFactoryInterface $publicoLimiter,
         private readonly RateLimiterFactoryInterface $publicoPagoLimiter,
         private readonly RateLimiterFactoryInterface $publicoContactoLimiter,
+        private readonly UrlPagina $paginas,
     ) {}
 
     /**
@@ -231,7 +233,7 @@ final class MisComprasController extends AbstractController
     /** Enlace a «Mis compras» de la página con la llave del correo. */
     private function enlace(string $idioma, string $correo): string
     {
-        return $this->generateUrl("pagina", ["ruta" => "{$idioma}/mis-compras", "llave" => $this->llaves->emitir($correo)], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->paginas->absoluta("{$idioma}/mis-compras", ["llave" => $this->llaves->emitir($correo)]);
     }
 
     private function correo(Request $request): string
