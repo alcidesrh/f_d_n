@@ -24,7 +24,7 @@
     <template v-else>
       <DistribucionVentas />
       <div class="zona flex flex-col gap-4">
-        <header class="flex flex-wrap items-center gap-2">
+        <header class="flex flex-wrap items-center justify-end gap-2">
           <Select v-if="datos && !datos.alcance.fija && datos.empresas.length > 1" v-model="empresa" :options="datos.empresas" option-label="nombre" option-value="id" show-clear placeholder="Todas las empresas" size="small" class="w-full @md:w-52" aria-label="Empresa" />
           <SelectButton v-model="dias" :options="PERIODOS" option-label="etiqueta" option-value="dias" :allow-empty="false" size="small" aria-label="Periodo" />
           <Button severity="secondary" text size="small" :loading="cargando" aria-label="Actualizar" v-tooltip.left="'Actualizar'" @click="cargar()">
@@ -39,21 +39,29 @@
 
         <template v-if="datos">
           <div class="fila-1-1">
-            <TableroPanel sin-borde titulo="Demanda por día y hora" icono="grid-on-outline" subtitulo="Ocupación media según la hora de salida" ayuda="Mira al menos las últimas 4 semanas. Mover salidas de las franjas claras a las oscuras sube la ocupación sin sumar buses.">
-              <MapaDemanda :demanda="datos.demanda" />
-            </TableroPanel>
-            <TableroPanel sin-borde titulo="Rendimiento por ruta" icono="route-outline" subtitulo="Salidas que ya salieron en el periodo" :ayuda="`Saturada: ocupación de ${porciento(OCUPACION_SATURADA)} o más (sumar frecuencia o un bus más grande). Baja: menos de ${porciento(OCUPACION_BAJA)} (sobran salidas o hay que promoverla). Se juzga con 3 salidas o más.`">
-              <RendimientoRutas :rutas="datos.rutas" />
-            </TableroPanel>
+            <div class="relleno">
+              <TableroPanel sin-borde titulo="Demanda por día y hora" icono="grid-on-outline" subtitulo="Ocupación media según la hora de salida" ayuda="Mira al menos las últimas 4 semanas. Mover salidas de las franjas claras a las oscuras sube la ocupación sin sumar buses.">
+                <MapaDemanda :demanda="datos.demanda" />
+              </TableroPanel>
+            </div>
+            <div class="relleno">
+              <TableroPanel sin-borde titulo="Rendimiento por ruta" icono="route-outline" subtitulo="Salidas que ya salieron en el periodo" :ayuda="`Saturada: ocupación de ${porciento(OCUPACION_SATURADA)} o más (sumar frecuencia o un bus más grande). Baja: menos de ${porciento(OCUPACION_BAJA)} (sobran salidas o hay que promoverla). Se juzga con 3 salidas o más.`">
+                <RendimientoRutas :rutas="datos.rutas" />
+              </TableroPanel>
+            </div>
           </div>
 
           <div class="fila-1-1">
-            <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
-              <OperacionHoy :operacion="datos.operacionHoy" />
-            </TableroPanel>
-            <TableroPanel sin-borde titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
-              <CoberturaAgencias :agencias="datos.agencias" />
-            </TableroPanel>
+            <div class="relleno">
+              <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
+                <OperacionHoy :operacion="datos.operacionHoy" />
+              </TableroPanel>
+            </div>
+            <div class="relleno">
+              <TableroPanel sin-borde titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
+                <CoberturaAgencias :agencias="datos.agencias" />
+              </TableroPanel>
+            </div>
           </div>
         </template>
       </div>
@@ -209,6 +217,11 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+/* Aire de cada panel `sinBorde`: sin él, su contenido queda pegado al marco y a los vecinos. */
+.relleno {
+  padding: 1.25rem;
+  min-width: 0;
 }
 
 .accesos {
