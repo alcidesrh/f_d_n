@@ -11,12 +11,20 @@
     <div
       v-if="!carrito.vacio"
       class="rounded-xl border px-3 py-2.5"
-      :class="poco ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-marca-100 bg-marca-50 text-marca-900'"
+      :class="
+        poco
+          ? 'border-amber-300 bg-amber-50 text-amber-900'
+          : 'border-marca-100 bg-marca-50 text-marca-900'
+      "
       role="timer"
       :aria-label="t('pago.tiempoAria', { tiempo: tiempo.texto })"
     >
       <div class="flex items-center justify-between gap-2 text-sm">
-        <span class="flex items-center gap-1.5 font-medium"><icon name="timer" size="1.05rem" />{{ t("pago.tiempoTitulo") }}</span>
+        <span class="flex items-center gap-1.5 font-medium"
+          ><icon name="timer" size="1.05rem" />{{
+            t("pago.tiempoTitulo")
+          }}</span
+        >
         <span class="text-base font-bold tabular-nums">{{ tiempo.texto }}</span>
       </div>
       <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/80">
@@ -37,14 +45,25 @@
     >
       <header
         class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wide"
-        :class="i === 0 ? 'bg-marca-50 text-marca-700' : 'bg-acento-50 text-acento-700'"
+        :class="
+          i === 0
+            ? 'bg-marca-50 text-marca-700'
+            : 'bg-acento-50 text-acento-700'
+        "
       >
-        <span class="flex items-center gap-1.5"
-          ><icon :name="i === 0 ? 'arrow-right' : 'arrow-back-up'" size="0.95rem" />{{
-            t(i === 0 ? "salidas.ida" : "salidas.regreso")
-          }}</span
+        <span
+          v-if="carrito.viajes.length === 2"
+          class="flex items-center gap-1.5"
+          ><icon
+            :name="i === 0 ? 'arrow-right' : 'arrow-back-up'"
+            size="0.95rem"
+          />{{ t(i === 0 ? "salidas.ida" : "salidas.regreso") }}</span
         >
-        <span v-if="v.salida.empresa" class="font-semibold normal-case tracking-normal opacity-80">{{ v.salida.empresa }}</span>
+        <span
+          v-if="v.salida.empresa"
+          class="font-semibold normal-case tracking-normal opacity-80"
+          >{{ v.salida.empresa }}</span
+        >
       </header>
 
       <div class="flex flex-col gap-3 px-3 py-3">
@@ -56,18 +75,33 @@
         <ol class="m-0 flex list-none flex-col p-0">
           <li class="relative pb-12 pl-16">
             <span class="carretera text-marca-700" aria-hidden="true">
-              <icon name="bus-lado" class="carretera__bus carretera__bus--origen -scale-x-100" />
-              <icon name="bus-lado" class="carretera__bus carretera__bus--medio rotate-90" />
-              <icon name="bus-lado" class="carretera__bus carretera__bus--destino" />
+              <icon
+                name="bus-lado"
+                class="carretera__bus carretera__bus--origen -scale-x-100"
+              />
+              <icon
+                name="bus-lado"
+                class="carretera__bus carretera__bus--medio rotate-90"
+              />
+              <icon
+                name="bus-lado"
+                class="carretera__bus carretera__bus--destino"
+              />
             </span>
             <div class="min-w-0">
-              <div class="font-semibold leading-snug">{{ v.trayecto.origen }}</div>
-              <div class="text-sm text-muted-color"><HoraSubida :s="v.salida" /></div>
+              <div class="font-semibold leading-snug">
+                {{ v.trayecto.origen }}
+              </div>
+              <div class="text-sm text-muted-color">
+                <HoraSubida :s="v.salida" />
+              </div>
             </div>
           </li>
           <li class="pl-16">
             <div class="min-w-0">
-              <div class="font-semibold leading-snug">{{ v.trayecto.destino }}</div>
+              <div class="font-semibold leading-snug">
+                {{ v.trayecto.destino }}
+              </div>
               <div v-if="v.salida.llegada" class="text-sm text-muted-color">
                 {{ t("salidas.llega") }} {{ hora(v.salida.llegada, region) }}
               </div>
@@ -79,15 +113,27 @@
         <div>
           <table class="w-full border-collapse text-sm">
             <thead>
-              <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted-color">
-                <th class="pb-1 pr-3 font-semibold">{{ t("pago.colAsiento") }}</th>
+              <tr
+                class="text-left text-xs font-semibold uppercase tracking-wide text-muted-color"
+              >
+                <th class="pb-1 pr-3 font-semibold">
+                  {{ t("pago.colAsiento") }}
+                </th>
                 <th class="pb-1 font-semibold">{{ t("pago.colClase") }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="a in v.asientos" :key="a.asiento" class="border-t border-surface-200">
-                <td class="py-1.5 pr-3 font-bold tabular-nums">{{ a.numero }}</td>
-                <td class="py-1.5">{{ t(a.clase === "B" ? "salidas.claseB" : "salidas.claseA") }}</td>
+              <tr
+                v-for="a in v.asientos"
+                :key="a.asiento"
+                class="border-t border-surface-200"
+              >
+                <td class="py-1.5 pr-3 font-bold tabular-nums">
+                  {{ a.numero }}
+                </td>
+                <td class="py-1.5">
+                  {{ t(a.clase === "B" ? "salidas.claseB" : "salidas.claseA") }}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -97,16 +143,24 @@
           v-if="carrito.viajes.length > 1"
           class="flex justify-between border-t border-dashed border-surface-200 pt-2 text-sm"
         >
-          <span class="text-muted-color">{{ t("pago.subtotal") }}</span
-          ><span class="font-semibold tabular-nums">{{ v.total.texto }}</span>
+          <span class="text-muted-color">{{ t("pago.subtotal") }}</span><span
+            class="font-semibold tabular-nums"
+            >{{ v.total.texto }}</span
+          >
         </div>
       </div>
     </article>
 
     <!-- Moneda del cobro -->
     <div v-if="dolares" class="flex flex-col gap-1.5">
-      <span id="pago-moneda" class="text-sm font-medium">{{ t("pago.moneda") }}</span>
-      <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-100 p-1" role="radiogroup" aria-labelledby="pago-moneda">
+      <span id="pago-moneda" class="text-sm font-medium">{{
+        t("pago.moneda")
+      }}</span>
+      <div
+        class="grid grid-cols-2 gap-1 rounded-xl bg-surface-100 p-1"
+        role="radiogroup"
+        aria-labelledby="pago-moneda"
+      >
         <button
           v-for="m in monedas"
           :key="m.valor"
@@ -128,13 +182,28 @@
     <div class="rounded-xl bg-marca-900 px-4 py-3 text-white">
       <div class="flex items-baseline justify-between gap-2">
         <span class="font-medium">{{ t("pago.total") }}</span>
-        <span class="text-2xl font-bold tabular-nums">{{ totalCobro?.texto ?? "—" }}</span>
+        <span class="text-2xl font-bold tabular-nums">{{
+          totalCobro?.texto ?? "—"
+        }}</span>
       </div>
       <p class="m-0 mt-0.5 text-right text-xs opacity-80">
-        {{ t("pago.totalDetalle", { asientos: carrito.asientos }, carrito.asientos) }}
+        {{
+          t(
+            "pago.totalDetalle",
+            { asientos: carrito.asientos },
+            carrito.asientos,
+          )
+        }}
       </p>
-      <div v-if="enDolares" class="mt-2 border-t border-white/20 pt-2 text-xs leading-relaxed opacity-90">
-        <p class="m-0 flex items-start gap-1"><icon name="info" size="0.9rem" class="mt-px" />{{ t("pago.facturaQuetzales") }}</p>
+      <div
+        v-if="enDolares"
+        class="mt-2 border-t border-white/20 pt-2 text-xs leading-relaxed opacity-90"
+      >
+        <p class="m-0 flex items-start gap-1">
+          <icon name="info" size="0.9rem" class="mt-px" />{{
+            t("pago.facturaQuetzales")
+          }}
+        </p>
       </div>
     </div>
   </div>
@@ -165,7 +234,9 @@ const reloj = setInterval(() => {
 }, 1000);
 onBeforeUnmount(() => clearInterval(reloj));
 
-const tiempo = computed(() => restante(carrito.carrito?.expira ?? null, ahora.value));
+const tiempo = computed(() =>
+  restante(carrito.carrito?.expira ?? null, ahora.value),
+);
 const poco = computed(() => tiempo.value.segundos < 120);
 /** La barra se vacía en el tiempo de apartado (si se extendió mientras paga, empieza llena). */
 const avance = computed(() => {
@@ -179,7 +250,9 @@ const monedas = [
 ];
 const dolares = computed(() => carrito.carrito?.totalDolares ?? null);
 const enDolares = computed(() => moneda.value === "USD" && !!dolares.value);
-const totalCobro = computed(() => (enDolares.value ? dolares.value : carrito.carrito?.total) ?? null);
+const totalCobro = computed(
+  () => (enDolares.value ? dolares.value : carrito.carrito?.total) ?? null,
+);
 </script>
 
 <style scoped>
@@ -213,13 +286,17 @@ const totalCobro = computed(() => (enDolares.value ? dolares.value : carrito.car
   border-right: 0;
 }
 .carretera::before {
-  inset: calc(var(--ancho) - 4px) 0 calc(var(--ancho) - 4px) calc(var(--ancho) - 4px);
-  border-radius: calc(var(--curva) - var(--ancho) + 2px) 0 0 calc(var(--curva) - var(--ancho) + 2px);
+  inset: calc(var(--ancho) - 4px) 0 calc(var(--ancho) - 4px)
+    calc(var(--ancho) - 4px);
+  border-radius: calc(var(--curva) - var(--ancho) + 2px) 0 0
+    calc(var(--curva) - var(--ancho) + 2px);
 }
 .carretera::after {
-  inset: calc(var(--ancho) / 2 - 3px) 0 calc(var(--ancho) / 2 - 3px) calc(var(--ancho) / 2 - 3px);
+  inset: calc(var(--ancho) / 2 - 3px) 0 calc(var(--ancho) / 2 - 3px)
+    calc(var(--ancho) / 2 - 3px);
   border-style: dashed;
-  border-radius: calc(var(--curva) - var(--ancho) / 2 + 1px) 0 0 calc(var(--curva) - var(--ancho) / 2 + 1px);
+  border-radius: calc(var(--curva) - var(--ancho) / 2 + 1px) 0 0
+    calc(var(--curva) - var(--ancho) / 2 + 1px);
 }
 .carretera__bus {
   position: absolute;
