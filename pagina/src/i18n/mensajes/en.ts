@@ -194,9 +194,6 @@ const en: typeof es = {
     quetzales: 'Quetzales',
     dolares: 'US dollars',
     totalDetalle: '{asientos} seat in total | {asientos} seat in total | {asientos} seats in total',
-    equivale: 'Equivalent to',
-    tasa: 'Exchange rate',
-    tasaValor: 'Q {tasa} per US$ 1',
     facturaQuetzales: 'Your bank charges in dollars; the invoice is issued in quetzales.',
   },
   compra: {
