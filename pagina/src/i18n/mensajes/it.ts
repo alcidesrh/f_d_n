@@ -134,6 +134,8 @@ const it: typeof es = {
     sinCarrito: 'Non hai posti riservati.',
     buscar: 'Cerca una corsa',
     asiento: 'Posto {numero}',
+    colAsiento: 'Posto',
+    colClase: 'Classe',
     clase: 'classe {clase}',
     subtotal: 'Subtotale',
     total: 'Totale da pagare',
