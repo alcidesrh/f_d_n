@@ -134,6 +134,8 @@ const en: typeof es = {
     sinCarrito: 'You have no seats on hold.',
     buscar: 'Find a departure',
     asiento: 'Seat {numero}',
+    colAsiento: 'Seat',
+    colClase: 'Class',
     clase: 'class {clase}',
     subtotal: 'Subtotal',
     total: 'Total to pay',

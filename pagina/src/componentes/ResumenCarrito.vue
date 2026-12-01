@@ -78,24 +78,20 @@
           <p class="m-0 mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-color">
             {{ t("pago.asientos", v.asientos.length) }}
           </p>
-          <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-            <li
-              v-for="a in v.asientos"
-              :key="a.asiento"
-              class="flex items-center justify-between gap-2 rounded-lg bg-surface-50 px-2 py-1 text-sm"
-            >
-              <span class="flex items-center gap-2">
-                <span class="grid h-6 min-w-6 place-items-center rounded-md bg-marca-700 px-1 text-xs font-bold text-white tabular-nums">{{
-                  a.numero
-                }}</span>
-                <span>
-                  {{ t("pago.asiento", { numero: a.numero }) }}
-                  <span class="text-xs text-muted-color">· {{ t(a.clase === "B" ? "salidas.claseB" : "salidas.claseA") }}</span>
-                </span>
-              </span>
-              <span class="font-medium tabular-nums">{{ a.precio.texto }}</span>
-            </li>
-          </ul>
+          <table class="w-full border-collapse text-sm">
+            <thead>
+              <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted-color">
+                <th class="pb-1 pr-3 font-semibold">{{ t("pago.colAsiento") }}</th>
+                <th class="pb-1 font-semibold">{{ t("pago.colClase") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="a in v.asientos" :key="a.asiento" class="border-t border-surface-200">
+                <td class="py-1.5 pr-3 font-bold tabular-nums">{{ a.numero }}</td>
+                <td class="py-1.5">{{ t(a.clase === "B" ? "salidas.claseB" : "salidas.claseA") }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <div

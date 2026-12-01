@@ -134,6 +134,8 @@ const fr: typeof es = {
     sinCarrito: 'Vous n’avez aucun siège réservé.',
     buscar: 'Chercher un départ',
     asiento: 'Siège {numero}',
+    colAsiento: 'Siège',
+    colClase: 'Classe',
     clase: 'classe {clase}',
     subtotal: 'Sous-total',
     total: 'Total à payer',

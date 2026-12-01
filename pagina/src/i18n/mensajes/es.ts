@@ -133,6 +133,8 @@ export default {
     sinCarrito: 'No tiene asientos apartados.',
     buscar: 'Buscar una salida',
     asiento: 'Asiento {numero}',
+    colAsiento: 'Asiento',
+    colClase: 'Clase',
     clase: 'clase {clase}',
     subtotal: 'Subtotal',
     total: 'Total a pagar',

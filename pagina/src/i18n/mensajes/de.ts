@@ -134,6 +134,8 @@ const de: typeof es = {
     sinCarrito: 'Sie haben keine reservierten Sitze.',
     buscar: 'Fahrt suchen',
     asiento: 'Sitz {numero}',
+    colAsiento: 'Sitz',
+    colClase: 'Klasse',
     clase: 'Klasse {clase}',
     subtotal: 'Zwischensumme',
     total: 'Zu zahlen',
