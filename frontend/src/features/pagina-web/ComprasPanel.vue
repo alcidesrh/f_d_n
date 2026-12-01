@@ -14,18 +14,6 @@
   <div class="@container flex flex-col gap-4">
     <!-- Filtros rápidos -->
     <section class="flex flex-col gap-3">
-      <div class="flex flex-wrap gap-1.5">
-        <Button
-          v-for="r in RANGOS"
-          :key="r.valor"
-          :label="r.etiqueta"
-          size="small"
-          :severity="rangoActivo === r.valor ? undefined : 'secondary'"
-          :outlined="rangoActivo !== r.valor"
-          rounded
-          @click="ponerRango(r.valor)"
-        />
-      </div>
       <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto] @3xl:items-end">
         <label class="flex flex-col gap-1">
           <span class="text-xs font-medium text-muted-color">Compradas desde</span>
@@ -47,19 +35,18 @@
           <Badge v-if="activos" :value="activos" class="ml-1.5" />
         </Button>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-medium text-muted-color">Estado:</span>
-        <button
+      <div class="flex flex-wrap items-center gap-1.5">
+        <Button
           v-for="e in ESTADOS"
           :key="e.valor"
-          type="button"
-          class="rounded-full border px-2.5 py-1 text-xs pointer-coarse:py-2 font-medium"
-          :class="filtro.estados.includes(e.valor) ? 'border-primary bg-primary text-primary-contrast' : 'border-surface-300 bg-transparent text-color'"
+          :label="e.etiqueta"
+          size="small"
+          :severity="filtro.estados.includes(e.valor) ? undefined : 'secondary'"
+          :outlined="!filtro.estados.includes(e.valor)"
+          rounded
           :aria-pressed="filtro.estados.includes(e.valor)"
           @click="alternarEstado(e.valor)"
-        >
-          {{ e.etiqueta }}
-        </button>
+        />
         <Button v-if="estaModificado" label="Limpiar filtros" size="small" text @click="limpiar" />
       </div>
     </section>
@@ -269,7 +256,7 @@ import type { MenuItem } from 'primevue/menuitem'
 import { useConfirm } from 'primevue/useconfirm'
 import { boletosParaAnular, disponibilidadCompra, ESTADOS_COMPRA, estadoCompra, viajesReasignables, type AccionCompra } from '@/core/pagina-web/acciones'
 import { fetchCompras, fetchOpciones, reemitirFactura } from '@/core/pagina-web/api'
-import { aQuery, ESTADOS, etiquetaEstado, filtroInicial, filtrosActivos, quetzales, RANGOS, rango, sumaSeleccion, type FiltroCompras, type Rango } from '@/core/pagina-web/filtro'
+import { aQuery, ESTADOS, etiquetaEstado, filtroInicial, filtrosActivos, quetzales, sumaSeleccion, type FiltroCompras } from '@/core/pagina-web/filtro'
 import type { CompraWeb, EstadoPago, Opcion, PaginaCompras } from '@/core/pagina-web/types'
 import { HttpError } from '@/core/http'
 import { notify } from '@/core/notify'
@@ -289,7 +276,6 @@ const error = ref('')
 const masFiltros = ref(false)
 const detalle = ref<CompraWeb | null>(null)
 const seleccion = ref<CompraWeb[]>([])
-const rangoActivo = ref<Rango | null>('todo')
 const texto = ref('')
 const opciones = reactive<{ empresas: Opcion[]; estaciones: Array<Opcion & { departamento: string | null }>; departamento: string | null }>({ empresas: [], estaciones: [], departamento: null })
 
@@ -321,7 +307,6 @@ const comoFecha = (clave: 'creadoDesde' | 'creadoHasta' | 'salidaDesde' | 'salid
     },
     set: (d) => {
       filtro[clave] = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null
-      if (clave.startsWith('creado')) rangoActivo.value = null
     },
   })
 const creadoDesde = comoFecha('creadoDesde')
@@ -332,13 +317,6 @@ const salidaHasta = comoFecha('salidaHasta')
 const fechaCorta = (iso: string) => new Intl.DateTimeFormat('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso))
 const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat('es-GT', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
-
-function ponerRango(r: Rango) {
-  const { desde, hasta } = rango(r)
-  filtro.creadoDesde = desde
-  filtro.creadoHasta = hasta
-  rangoActivo.value = r
-}
 
 function alternarEstado(e: EstadoPago) {
   filtro.estados = filtro.estados.includes(e) ? filtro.estados.filter((x) => x !== e) : [...filtro.estados, e]
@@ -363,7 +341,6 @@ function limpiarAvanzados() {
 function limpiar() {
   Object.assign(filtro, filtroInicial())
   texto.value = ''
-  rangoActivo.value = 'todo'
 }
 
 function alPaginar(e: { page: number; rows: number }) {

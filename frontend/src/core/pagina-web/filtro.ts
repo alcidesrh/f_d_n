@@ -107,42 +107,6 @@ export function filtrosActivos(f: FiltroCompras): number {
   ].filter((v) => v !== null && v !== '').length
 }
 
-const dia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
-export type Rango = 'hoy' | 'ayer' | '7d' | '30d' | 'mes' | 'mesAnterior' | 'todo'
-
-export const RANGOS: Array<{ valor: Rango; etiqueta: string }> = [
-  { valor: 'hoy', etiqueta: 'Hoy' },
-  { valor: 'ayer', etiqueta: 'Ayer' },
-  { valor: '7d', etiqueta: '7 días' },
-  { valor: '30d', etiqueta: '30 días' },
-  { valor: 'mes', etiqueta: 'Este mes' },
-  { valor: 'mesAnterior', etiqueta: 'Mes anterior' },
-  { valor: 'todo', etiqueta: 'Todo' },
-]
-
-/** Fechas de compra (desde, hasta) de un rango rápido, respecto de `hoy`. */
-export function rango(r: Rango, hoy = new Date()): { desde: string | null; hasta: string | null } {
-  const h = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
-  const menos = (n: number) => new Date(h.getFullYear(), h.getMonth(), h.getDate() - n)
-  switch (r) {
-    case 'hoy':
-      return { desde: dia(h), hasta: dia(h) }
-    case 'ayer':
-      return { desde: dia(menos(1)), hasta: dia(menos(1)) }
-    case '7d':
-      return { desde: dia(menos(6)), hasta: dia(h) }
-    case '30d':
-      return { desde: dia(menos(29)), hasta: dia(h) }
-    case 'mes':
-      return { desde: dia(new Date(h.getFullYear(), h.getMonth(), 1)), hasta: dia(h) }
-    case 'mesAnterior':
-      return { desde: dia(new Date(h.getFullYear(), h.getMonth() - 1, 1)), hasta: dia(new Date(h.getFullYear(), h.getMonth(), 0)) }
-    default:
-      return { desde: null, hasta: null }
-  }
-}
-
 /** Calculadora de la selección: cuántas compras, asientos y cuánto suman. */
 export function sumaSeleccion(compras: readonly CompraWeb[]): { compras: number; asientos: number; centavos: number } {
   return compras.reduce(
