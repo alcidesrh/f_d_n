@@ -194,9 +194,6 @@ const it: typeof es = {
     quetzales: 'Quetzal',
     dolares: 'Dollari USA',
     totalDetalle: '{asientos} posto in totale | {asientos} posto in totale | {asientos} posti in totale',
-    equivale: 'Equivale a',
-    tasa: 'Tasso di cambio',
-    tasaValor: 'Q {tasa} per 1 US$',
     facturaQuetzales: 'La sua banca addebita in dollari; la fattura è emessa in quetzal.',
   },
   compra: {

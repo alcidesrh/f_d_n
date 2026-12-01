@@ -78,14 +78,20 @@
 
         <!-- Resumen: arriba en móvil, al lado en escritorio -->
         <aside
-          class="panel relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+          class="panel relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col lg:overflow-hidden"
           :aria-label="t('pago.resumen')"
         >
-          <h2 class="m-0 mb-3 text-base font-semibold">
+          <h2 class="m-0 mb-3 shrink-0 text-base font-semibold">
             {{ t("pago.resumen") }}
           </h2>
-          <ResumenCarrito v-model:moneda="moneda" :bloqueada="pagando" @vencio="vencio" />
-          <div class="mt-4 hidden lg:block">
+          <!-- Lo de arriba del botón es lo que se desplaza; el botón se queda fijo abajo. -->
+          <div class="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+            <ResumenCarrito v-model:moneda="moneda" :bloqueada="pagando" @vencio="vencio" />
+            <p class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color">
+              <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
+            </p>
+          </div>
+          <div class="mt-4 hidden shrink-0 border-t border-surface-200 pt-4 lg:block">
             <Button
               class="boton-compra"
               size="large"
@@ -100,9 +106,6 @@
               }}</span>
             </Button>
           </div>
-          <p class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color">
-            <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
-          </p>
         </aside>
 
         <FormKit

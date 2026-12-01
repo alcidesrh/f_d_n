@@ -135,13 +135,7 @@
         {{ t("pago.totalDetalle", { asientos: carrito.asientos }, carrito.asientos) }}
       </p>
       <div v-if="enDolares" class="mt-2 border-t border-white/20 pt-2 text-xs leading-relaxed opacity-90">
-        <div class="flex justify-between gap-2">
-          <span>{{ t("pago.equivale") }}</span><span class="tabular-nums">{{ carrito.carrito?.total?.texto }}</span>
-        </div>
-        <div class="flex justify-between gap-2">
-          <span>{{ t("pago.tasa") }}</span><span class="tabular-nums">{{ t("pago.tasaValor", { tasa: tasaTexto }) }}</span>
-        </div>
-        <p class="m-0 mt-1 flex items-start gap-1"><icon name="info" size="0.9rem" class="mt-px" />{{ t("pago.facturaQuetzales") }}</p>
+        <p class="m-0 flex items-start gap-1"><icon name="info" size="0.9rem" class="mt-px" />{{ t("pago.facturaQuetzales") }}</p>
       </div>
     </div>
   </div>
@@ -187,10 +181,6 @@ const monedas = [
 const dolares = computed(() => carrito.carrito?.totalDolares ?? null);
 const enDolares = computed(() => moneda.value === "USD" && !!dolares.value);
 const totalCobro = computed(() => (enDolares.value ? dolares.value : carrito.carrito?.total) ?? null);
-const tasaTexto = computed(() => {
-  const tasa = Number(carrito.carrito?.tasaDolar ?? 0);
-  return tasa.toLocaleString(region.value, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-});
 </script>
 
 <style scoped>

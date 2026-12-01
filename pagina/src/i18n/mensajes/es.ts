@@ -193,9 +193,6 @@ export default {
     quetzales: 'Quetzales',
     dolares: 'Dólares',
     totalDetalle: '{asientos} asiento en total | {asientos} asiento en total | {asientos} asientos en total',
-    equivale: 'Equivale a',
-    tasa: 'Tipo de cambio',
-    tasaValor: 'Q {tasa} por US$ 1',
     facturaQuetzales: 'Su banco cobra en dólares; la factura se emite en quetzales.',
   },
   compra: {
