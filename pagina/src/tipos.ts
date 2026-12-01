@@ -87,7 +87,14 @@ export interface Carrito {
   expira: string | null
   viajes: ViajeCarrito[]
   total: Importe | null
+  /** El mismo total en dólares, con la tasa de la configuración (si el cliente paga en dólares). */
+  totalDolares?: Importe | null
+  /** Quetzales por dólar, p. ej. "7.0000". */
+  tasaDolar?: string | null
 }
+
+/** Moneda en que se cobra la tarjeta: la venta y la factura quedan en quetzales. */
+export type MonedaPago = 'GTQ' | 'USD'
 
 /** Lo que se aparta: un viaje por sentido. */
 export interface ViajePedido {
@@ -167,7 +174,7 @@ export interface DatosNavegador {
  * volver a enviar el pago con `continuar`.
  */
 export type ResultadoPago =
-  | { estado: 'completado'; compras: Compra[] }
+  | { estado: 'completado'; compras: Compra[]; cobrado?: (Importe & { tasa: string }) | null }
   /** Recolección de datos del dispositivo: POST oculto; aviso de `origenes`. */
   | { estado: 'dispositivo'; url: string; campos: Record<string, string>; origenes: string[] }
   /** Desafío 3-D Secure: POST en un iframe visible de `ancho`×`alto`. */
@@ -178,6 +185,7 @@ export interface SolicitudPago {
   tarjeta: DatosTarjeta
   facturacion: DatosFacturacion
   navegador: DatosNavegador
+  moneda?: MonedaPago
   continuar?: Record<string, string>
 }
 

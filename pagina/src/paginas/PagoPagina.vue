@@ -78,13 +78,13 @@
 
         <!-- Resumen: arriba en móvil, al lado en escritorio -->
         <aside
-          class="panel relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2"
+          class="panel relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
           :aria-label="t('pago.resumen')"
         >
           <h2 class="m-0 mb-3 text-base font-semibold">
             {{ t("pago.resumen") }}
           </h2>
-          <ResumenCarrito @vencio="vencio" />
+          <ResumenCarrito v-model:moneda="moneda" :bloqueada="pagando" @vencio="vencio" />
           <div class="mt-4 hidden lg:block">
             <Button
               class="boton-compra"
@@ -96,9 +96,7 @@
               <icon name="lock" size="1.1rem" /><span>{{
                 pagando
                   ? t("pago.pagando")
-                  : t("pago.pagar", {
-                      total: carrito.carrito?.total?.texto ?? "",
-                    })
+                  : t("pago.pagar", { total: totalCobro })
               }}</span>
             </Button>
           </div>
@@ -395,9 +393,7 @@
               <icon name="lock" size="1.1rem" /><span>{{
                 pagando
                   ? t("pago.pagando")
-                  : t("pago.pagar", {
-                      total: carrito.carrito?.total?.texto ?? "",
-                    })
+                  : t("pago.pagar", { total: totalCobro })
               }}</span>
             </Button>
           </div>
@@ -461,6 +457,7 @@ import type {
   Comprador,
   DatosFacturacion,
   DatosTarjeta,
+  MonedaPago,
   Region,
   ResultadoPago,
   SolicitudPago,
@@ -472,6 +469,14 @@ const router = useRouter();
 const carrito = useCarrito();
 const viaje = useViaje();
 const datos = ref<Record<string, unknown>>({ nit: "CF", pais: "GT" });
+/** Moneda del cobro: quetzales por defecto; en dólares con la tasa de la configuración. */
+const moneda = ref<MonedaPago>("GTQ");
+const totalCobro = computed(
+  () =>
+    (moneda.value === "USD" ? carrito.carrito?.totalDolares?.texto : null) ??
+    carrito.carrito?.total?.texto ??
+    "",
+);
 const pagando = ref(false);
 const cargando = ref(true);
 const vencido = ref(false);
@@ -681,6 +686,7 @@ async function pagar(v: Record<string, unknown>) {
     tarjeta,
     facturacion,
     navegador: datosNavegador(),
+    moneda: moneda.value === "USD" && carrito.carrito?.totalDolares ? "USD" : "GTQ",
   };
   try {
     let r: ResultadoPago = await api.pagar(token, solicitud);

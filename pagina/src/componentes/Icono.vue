@@ -38,6 +38,8 @@ import Download from '~icons/material-symbols/download'
 import OpenInNew from '~icons/material-symbols/open-in-new'
 import VisibilityOutline from '~icons/material-symbols/visibility-outline'
 import InfoOutline from '~icons/material-symbols/info-outline'
+import CurrencyExchange from '~icons/material-symbols/currency-exchange'
+import TimerOutline from '~icons/material-symbols/timer-outline'
 import LockOutline from '~icons/material-symbols/lock-outline'
 import MailOutline from '~icons/material-symbols/mail-outline'
 import LocationOnOutline from '~icons/material-symbols/location-on-outline'
@@ -83,6 +85,7 @@ const ICONOS = {
   clock: ScheduleOutline,
   crown: WorkspacePremiumOutline,
   'credit-card': CreditCardOutline,
+  'currency-exchange': CurrencyExchange,
   download: Download,
   edit: EditOutline,
   'external-link': OpenInNew,
@@ -105,6 +108,7 @@ const ICONOS = {
   star: StarOutline,
   'steering-wheel': SportsMotorsportsOutline,
   ticket: ConfirmationNumberOutline,
+  timer: TimerOutline,
   trash: DeleteOutline,
   users: GroupOutline,
   world: Language,

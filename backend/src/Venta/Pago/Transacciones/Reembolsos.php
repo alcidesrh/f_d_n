@@ -140,7 +140,7 @@ final class Reembolsos
             throw new VentaRechazada("Indique cuánto devolver.", "monto_invalido");
         }
 
-        [$filaId, $monto, $anularPrimero] = $this->transaccion->ejecutar(function () use ($usuario, $empresaId, $transaccion, $centavos, $motivo): array {
+        [$filaId, $monto, $anularPrimero, $aPasarela] = $this->transaccion->ejecutar(function () use ($usuario, $empresaId, $transaccion, $centavos, $motivo): array {
             $cobro = $this->cobro($transaccion)
                 ?? throw new VentaRechazada("Esta transacción no es de una compra del sistema: devuélvala desde el Business Center.", "sin_compra", 404);
             if ($this->empresaDe($cobro) !== $empresaId) {
@@ -174,11 +174,14 @@ final class Reembolsos
             $this->em->persist($fila);
             $this->em->flush();
 
-            return [(int) $fila->getId(), $monto, $anular];
+            // Una compra pagada en dólares se devuelve en dólares (con la tasa del cobro); la fila queda en quetzales.
+            $aPasarela = $cobro instanceof PagoWeb ? $cobro->enMonedaCobrada($monto) : $monto;
+
+            return [(int) $fila->getId(), $monto, $anular, $aPasarela];
         });
 
         try {
-            $devolucion = $this->transacciones->devolver($empresaId, $transaccion, $monto, $anularPrimero);
+            $devolucion = $this->transacciones->devolver($empresaId, $transaccion, $aPasarela, $anularPrimero);
             $estado = $devolucion->aprobada ? EstadoReembolso::APROBADO : EstadoReembolso::RECHAZADO;
             $mensaje = $devolucion->mensaje;
         } catch (TransportExceptionInterface $e) {

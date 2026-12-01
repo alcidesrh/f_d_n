@@ -11,6 +11,7 @@ import type {
   CotizacionModificacion,
   EnlaceCobro,
   Estacion,
+  Importe,
   MisCompras,
   PedidoModificacion,
   Region,
@@ -131,7 +132,7 @@ export const pagarEnlace = (token: string, solicitud: SolicitudCobroEnlace) =>
 export const huellaEnlace = (token: string) => pedir<{ script: string | null }>(`/cobros/${encodeURIComponent(token)}/huella`)
 
 export const compra = (token: string) =>
-  pedir<{ estado: string; compras?: Compra[]; mensaje?: string | null; llave?: string | null }>(`/compras/${token}`)
+  pedir<{ estado: string; compras?: Compra[]; mensaje?: string | null; llave?: string | null; cobrado?: (Importe & { tasa: string }) | null }>(`/compras/${token}`)
 
 export const urlBoletoPdf = (token: string, ver = false) => `${BASE}/compras/${token}/boleto.pdf${ver ? '?ver=1' : ''}`
 

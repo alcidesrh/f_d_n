@@ -226,7 +226,11 @@ final class DatosBoleto
         return [
             "centavos" => $centavos,
             "moneda" => $moneda,
-            "texto" => sprintf("%s %s", $moneda === "GTQ" ? "Q" : $moneda, number_format($centavos / 100, 2)),
+            "texto" => sprintf("%s %s", match ($moneda) {
+                "GTQ" => "Q",
+                "USD" => "US$",
+                default => $moneda,
+            }, number_format($centavos / 100, 2)),
         ];
     }
 }

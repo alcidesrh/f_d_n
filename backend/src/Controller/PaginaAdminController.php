@@ -16,6 +16,7 @@ use App\Venta\EnLinea\FiltroComprasWeb;
 use App\Venta\EnLinea\GestionCompraWeb;
 use App\Venta\EnLinea\Modificacion\Penalizacion;
 use App\Venta\EnLinea\Recargo;
+use App\Venta\EnLinea\TasaDolar;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -112,7 +113,7 @@ final class PaginaAdminController extends AbstractController
         return $this->json($this->configuracionArray($this->ajustes->actual()));
     }
 
-    /** `{ recargoPorciento, ventaEnLinea, cierreMinutos, modificaciones?: { porAsiento, minutos, penalizacion, penalizacionPorAsiento } }` */
+    /** `{ recargoPorciento, ventaEnLinea, cierreMinutos, tasaDolar?, mantenimiento?, modificaciones?: { porAsiento, minutos, penalizacion, penalizacionPorAsiento } }` */
     #[Route("/configuracion", name: "configuracion_guardar", methods: ["PUT"])]
     public function guardar(Request $request, #[CurrentUser] Usuario $usuario): JsonResponse
     {
@@ -124,6 +125,8 @@ final class PaginaAdminController extends AbstractController
             (int) ($datos["cierreMinutos"] ?? 60),
             $this->em->find(Usuario::class, $usuario->getId()),
             is_array($datos["modificaciones"] ?? null) ? $datos["modificaciones"] : null,
+            isset($datos["tasaDolar"]) && is_scalar($datos["tasaDolar"]) ? (string) $datos["tasaDolar"] : null,
+            array_key_exists("mantenimiento", $datos) ? (bool) $datos["mantenimiento"] : null,
         );
 
         return $this->json($this->configuracionArray($config));
@@ -188,6 +191,9 @@ final class PaginaAdminController extends AbstractController
             "recargoPorciento" => $c->getRecargoPorciento(),
             "ventaEnLinea" => $c->getVentaEnLinea(),
             "cierreMinutos" => $c->getCierreMinutos(),
+            // Quetzales por dólar para el cliente que paga en dólares.
+            "tasaDolar" => $c->getTasaDolar(),
+            "mantenimiento" => $c->isMantenimiento(),
             // Lo que el cliente puede cambiar de su compra desde «Mis compras».
             "modificaciones" => [
                 "porAsiento" => $c->getModificacionesPorAsiento(),
@@ -204,6 +210,8 @@ final class PaginaAdminController extends AbstractController
                 "modificacionesMaximo" => AjustesPagina::MODIFICACIONES_MAXIMO,
                 "modificacionMinutosMaximo" => AjustesPagina::MODIFICACION_MAXIMO_MINUTOS,
                 "penalizacionMaxima" => Penalizacion::MAXIMO_QUETZALES,
+                "tasaDolarMinima" => TasaDolar::MINIMO,
+                "tasaDolarMaxima" => TasaDolar::MAXIMO,
             ],
         ];
     }

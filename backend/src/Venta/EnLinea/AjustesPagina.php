@@ -14,7 +14,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Lee y guarda `ConfiguracionPagina` (ADR-023). Sin fila, valen los
- * valores por defecto (sin recargo, venta activa, cierre a 60 min).
+ * valores por defecto (sin recargo, venta activa, cierre a 60 min, Q 7 por
+ * dólar, sin mantenimiento).
  */
 final class AjustesPagina
 {
@@ -41,6 +42,17 @@ final class AjustesPagina
         return Recargo::de($this->actual()->getRecargoPorciento());
     }
 
+    public function tasaDolar(): TasaDolar
+    {
+        return TasaDolar::de($this->actual()->getTasaDolar());
+    }
+
+    /** El dominio público de la página lleva a la página de mantenimiento. */
+    public function enMantenimiento(): bool
+    {
+        return $this->actual()->isMantenimiento();
+    }
+
     /** Las reglas de las modificaciones del cliente con la configuración actual. */
     public function politicaModificacion(): PoliticaModificacion
     {
@@ -49,13 +61,14 @@ final class AjustesPagina
 
     /**
      * `$modificaciones`: `{ porAsiento, minutos, penalizacion, penalizacionPorAsiento }`
-     * (lo que falte queda como estaba).
+     * (lo que falte queda como estaba). `$tasaDolar` y `$mantenimiento` en null
+     * quedan como estaban.
      *
      * @param array<string, mixed>|null $modificaciones
      *
      * @throws VentaRechazada
      */
-    public function guardar(string|int|float $recargoPorciento, bool $ventaEnLinea, int $cierreMinutos, ?Usuario $por, ?array $modificaciones = null): ConfiguracionPagina
+    public function guardar(string|int|float $recargoPorciento, bool $ventaEnLinea, int $cierreMinutos, ?Usuario $por, ?array $modificaciones = null, string|int|float|null $tasaDolar = null, ?bool $mantenimiento = null): ConfiguracionPagina
     {
         if ($cierreMinutos < self::CIERRE_MINIMO_MINUTOS || $cierreMinutos > self::CIERRE_MAXIMO_MINUTOS) {
             throw new VentaRechazada(sprintf(
@@ -88,6 +101,10 @@ final class AjustesPagina
             );
             $config->actualizarModificaciones($porAsiento, $minutos, $penalizacion->quetzales, $penalizacion->porAsiento);
         }
+        $config->actualizarPagina(
+            $tasaDolar !== null ? TasaDolar::de($tasaDolar)->quetzales : $config->getTasaDolar(),
+            $mantenimiento ?? $config->isMantenimiento(),
+        );
         $config->actualizar(Recargo::de($recargoPorciento)->porciento, $ventaEnLinea, $cierreMinutos, $por, $this->reloj->now());
         $this->em->flush();
 

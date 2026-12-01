@@ -16,6 +16,7 @@ use App\Entity\Salida;
 use App\Entity\ReservaAsiento;
 use App\Venta\EnLinea\AjustesPagina;
 use App\Venta\EnLinea\Recargo;
+use App\Venta\EnLinea\TasaDolar;
 use App\Venta\Excepcion\VentaRechazada;
 use App\Venta\Facturacion\CertificacionFallida;
 use App\Venta\Facturacion\ConsultaContribuyente;
@@ -70,6 +71,10 @@ final class CompraWeb
      * navegador tras un paso de 3-D Secure), sigue el cobro en curso. En cada
      * paso la página vuelve a enviar la tarjeta: nunca se guarda.
      *
+     * `$moneda` (`GTQ` o `USD`): en dólares se cobra el total convertido con
+     * la tasa de la configuración al empezar el pago; la venta y la factura
+     * quedan en quetzales.
+     *
      * @param array<string, string>|null $continuar
      *
      * @return array<string, mixed> `{estado: "completado", venta}` o el paso del navegador (`ResultadoPago::paraNavegador()`)
@@ -84,6 +89,7 @@ final class CompraWeb
         string $urlRetorno,
         Navegador $navegador,
         ?array $continuar = null,
+        string $moneda = "GTQ",
     ): array {
         $previas = $this->ventas($token);
         if ($previas !== []) {
@@ -139,8 +145,22 @@ final class CompraWeb
         }
         $this->reservas->extender($token);
 
+        // En dólares, con la tasa de ahora: la que vale aunque cambie mientras paga.
+        $tasa = TasaDolar::moneda($moneda) === "USD" ? $this->ajustes->tasaDolar() : null;
+
         // Cobra el comercio de la empresa de la ida.
-        $pago = new PagoWeb($token, $total, $comprador->toArray(), $tarjeta->marcaTarjeta(), $tarjeta->ultimos4(), $viajes[0][0]->getSalida()->getEmpresa(), $recargo->porciento, count($viajes));
+        $pago = new PagoWeb(
+            $token,
+            $total,
+            $comprador->toArray(),
+            $tarjeta->marcaTarjeta(),
+            $tarjeta->ultimos4(),
+            $viajes[0][0]->getSalida()->getEmpresa(),
+            $recargo->porciento,
+            count($viajes),
+            $tasa?->aDolares($total),
+            $tasa?->quetzales,
+        );
         $this->em->persist($pago);
         $this->em->flush();
 
@@ -187,7 +207,7 @@ final class CompraWeb
         return new SolicitudPago(
             referencia: $pago->getToken()->toRfc4122(),
             empresaId: (int) $pago->getEmpresa()?->getId(),
-            monto: $pago->getMonto(),
+            monto: $pago->getCobrado(),
             tarjeta: $tarjeta,
             direccion: $direccion,
             nombre: $comprador->nombre,
@@ -288,7 +308,7 @@ final class CompraWeb
             $devolucion = null;
             $fallo = null;
             try {
-                $devolucion = $this->pasarela->reembolsar((string) $pago->getReferenciaPasarela(), $pago->getMonto(), (int) $pago->getEmpresa()?->getId());
+                $devolucion = $this->pasarela->reembolsar((string) $pago->getReferenciaPasarela(), $pago->getCobrado(), (int) $pago->getEmpresa()?->getId());
                 $pago->registrar(EstadoPagoWeb::REEMBOLSADO, mensaje: $motivo);
             } catch (\Throwable $r) {
                 $fallo = $r->getMessage();
