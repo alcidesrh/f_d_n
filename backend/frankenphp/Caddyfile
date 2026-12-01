@@ -16,9 +16,9 @@
 	order php_server before file_server
 }
 
-{$CADDY_EXTRA_CONFIG}
-
-{$SERVER_NAME:localhost} {
+# Lo que comparten el sitio del personal y la web pública: el registro (sin el `authorization` que Mercure
+# pone en la URL de las suscripciones) y el hub Mercure. El mismo `name` hace que los dos usen un solo hub.
+(comun) {
 	log {
 		# Redact the authorization query parameter that can be set by Mercure
 		format filter {
@@ -31,15 +31,12 @@
 		}
 	}
 
-	root * /app/public
-	encode zstd br gzip
-
 	mercure {
 		# Transport to use (default to Bolt)
 		# transport_url {$MERCURE_TRANSPORT_URL:bolt:///data/mercure.db}
 		transport bolt {
-        path /data/mercure.db
-    }
+			path /data/mercure.db
+		}
 
 		# Mercure 1.x: un nombre fijo para que localhost y backend:80 compartan el transporte
 		name fdn
@@ -53,10 +50,19 @@
 		anonymous
 		# Enable the subscription API (double-check that it's what you want)
 		subscriptions
-		cors_origins http://localhost:9000 http://localhost
+		cors_origins http://localhost:9000 http://localhost https://transportesfuentedelnorte.com https://www.transportesfuentedelnorte.com
 		# Extra directives
 		{$MERCURE_EXTRA_DIRECTIVES}
 	}
+}
+
+{$CADDY_EXTRA_CONFIG}
+
+{$SERVER_NAME:localhost} {
+	import comun
+
+	root * /app/public
+	encode zstd br gzip
 
 	vulcain
 
@@ -96,6 +102,44 @@
 
 
 	php_server
+}
+
+# Web pública (plan de migración, fase 1): la página de venta en su dominio propio. Solo sirve /pagina,
+# su API pública y el hub Mercure que usa; lo demás del sistema (GraphQL, la API del personal, el login)
+# responde 404 bajo este dominio. PAGINA_PUBLICA_HOSTS lo pone compose: sin valor, el sitio queda en un
+# nombre que nadie usa y por HTTP (un dominio con HTTPS pide su certificado al arrancar).
+{$PAGINA_PUBLICA_HOSTS:http://pagina-publica.invalid} {
+	import comun
+
+	root * /app/public
+	encode zstd br gzip
+
+	@www host www.transportesfuentedelnorte.com
+	redir @www https://transportesfuentedelnorte.com{uri} 301
+
+	# Rutas de la web vieja (plan, 1.1). Las de la compra van a la página, no se reproducen aquí.
+	redir / /pagina/ 301
+	redir /politica /pagina/es/politicas 301
+	redir /servicio/* /pagina/es/servicios 301
+	redir /estacion /pagina/es/estaciones 301
+	redir /quienes-somos /pagina/es/nosotros 301
+	redir /contacto /pagina/es/contacto 301
+	redir /videos /pagina/es/ 301
+	redir /pdf/* https://antigua.transportesfuentedelnorte.com{uri} 301
+	redir /transfer/* https://antigua.transportesfuentedelnorte.com{uri} 301
+	redir /confirmacion https://antigua.transportesfuentedelnorte.com{uri} 301
+	redir /salida* /pagina/es/ 301
+	redir /asientos* /pagina/es/ 301
+	redir /pagar /pagina/es/ 301
+
+	@publica path /pagina* /api/publico* /.well-known/mercure*
+	handle @publica {
+		vulcain
+		php_server
+	}
+	handle {
+		respond 404
+	}
 }
 
 ganaderia.duckdns.org {

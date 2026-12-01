@@ -11,6 +11,7 @@ use App\Entity\Empresa;
 use App\Entity\Usuario;
 use App\Excepcion\ParametroInvalido;
 use App\Venta\Comprador;
+use App\Venta\EnLinea\UrlPagina;
 use App\Venta\Facturacion\CertificacionFallida;
 use App\Venta\Facturacion\ConsultaContribuyente;
 use App\Venta\Facturacion\Facturador;
@@ -25,7 +26,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
@@ -45,6 +45,7 @@ final class EnlacesCobroController extends AbstractController
     public function __construct(
         private readonly EnlacesCobro $enlaces,
         private readonly EntityManagerInterface $em,
+        private readonly UrlPagina $paginas,
     ) {}
 
     /**
@@ -168,6 +169,6 @@ final class EnlacesCobroController extends AbstractController
     /** Lo que se comparte: abre el formulario en el idioma del navegador de quien lo abre. */
     private function url(EnlaceCobro $enlace): string
     {
-        return $this->generateUrl("pagina", ["ruta" => "cobro/" . $enlace->getToken()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->paginas->absoluta("cobro/" . $enlace->getToken()->toRfc4122());
     }
 }
