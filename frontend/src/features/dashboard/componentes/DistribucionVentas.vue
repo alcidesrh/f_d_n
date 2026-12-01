@@ -8,7 +8,7 @@
 -->
 <template>
   <TableroPanel titulo="Distribución de la venta" icono="donut-large" :subtitulo="subtitulo" :ayuda="AYUDAS[vista]">
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
       <SelectButton v-model="vista" :options="VISTAS" option-label="nombre" option-value="id" :allow-empty="false" size="small" aria-label="Ver la venta por" />
       <DatePicker v-model="rango" selection-mode="range" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full @md:w-56" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy" />
     </div>
@@ -186,6 +186,7 @@ onBeforeUnmount(() => {
 .empresas {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.25rem 1rem;
 }
 .empresa {
