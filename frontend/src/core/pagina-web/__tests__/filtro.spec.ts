@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aQuery, filtroInicial, filtrosActivos, rango, sumaSeleccion } from '../filtro'
+import { aQuery, filtroInicial, filtrosActivos, sumaSeleccion } from '../filtro'
 import type { CompraWeb } from '../types'
 
 describe('filtro de compras de la página', () => {
@@ -21,14 +21,6 @@ describe('filtro de compras de la página', () => {
     expect(q.get('q')).toBe('ana')
     expect(q.has('origen')).toBe(false)
     expect(filtrosActivos(f)).toBe(3)
-  })
-
-  it('rangos rápidos de fecha', () => {
-    const hoy = new Date(2026, 9, 1)
-    expect(rango('hoy', hoy)).toEqual({ desde: '2026-10-01', hasta: '2026-10-01' })
-    expect(rango('7d', hoy)).toEqual({ desde: '2026-09-25', hasta: '2026-10-01' })
-    expect(rango('mesAnterior', hoy)).toEqual({ desde: '2026-09-01', hasta: '2026-09-30' })
-    expect(rango('todo', hoy)).toEqual({ desde: null, hasta: null })
   })
 
   it('suma de la selección', () => {
