@@ -186,7 +186,6 @@ onBeforeUnmount(() => {
 .empresas {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 0.25rem 1rem;
 }
 .empresa {

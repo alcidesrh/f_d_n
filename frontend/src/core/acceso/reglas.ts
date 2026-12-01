@@ -19,7 +19,7 @@ export function tiene(acceso: MiAcceso | null, exige: Exige | undefined): boolea
  * sin empresa (`App\Acceso\Recurso::$empresa`).
  */
 export function enTodasLasEmpresas(acceso: MiAcceso | null, codigo: string): boolean {
-  return acceso?.capacidades[codigo]?.some((a) => a.empresas === null) ?? false
+  return acceso?.capacidades[codigo]?.some((a) => a{.empresas }=== null) ?? false
 }
 
 /** `bus-clase` (parámetro de `/lista/:entity`) → `BusClase` (la entidad). */
