@@ -50,25 +50,22 @@
       <div class="flex flex-col gap-3 px-3 py-3">
         <!--
           Ruta como una carretera que sale del origen y llega al destino sin tocarlos: el bus
-          sale del origen (hacia la izquierda), baja por la carretera y entra al destino.
+          sale del origen (hacia la izquierda), dobla, baja por la carretera y dobla para entrar
+          al destino.
         -->
         <ol class="m-0 flex list-none flex-col p-0">
-          <li class="relative flex gap-3 pb-12">
-            <span class="flex w-5 shrink-0 justify-center" aria-hidden="true">
-              <icon name="bus-lado" class="-scale-x-100 text-marca-700" />
-            </span>
-            <span class="carretera" aria-hidden="true">
-              <icon name="bus-lado" class="carretera__bus rotate-90 text-marca-700" />
+          <li class="relative pb-12 pl-16">
+            <span class="carretera text-marca-700" aria-hidden="true">
+              <icon name="bus-lado" class="carretera__bus carretera__bus--origen -scale-x-100" />
+              <icon name="bus-lado" class="carretera__bus carretera__bus--medio rotate-90" />
+              <icon name="bus-lado" class="carretera__bus carretera__bus--destino" />
             </span>
             <div class="min-w-0">
               <div class="font-semibold leading-snug">{{ v.trayecto.origen }}</div>
               <div class="text-sm text-muted-color"><HoraSubida :s="v.salida" /></div>
             </div>
           </li>
-          <li class="flex gap-3">
-            <span class="flex w-5 shrink-0 justify-center" aria-hidden="true">
-              <icon name="bus-lado" class="text-marca-700" />
-            </span>
+          <li class="pl-16">
             <div class="min-w-0">
               <div class="font-semibold leading-snug">{{ v.trayecto.destino }}</div>
               <div v-if="v.salida.llegada" class="text-sm text-muted-color">
@@ -186,23 +183,65 @@ const totalCobro = computed(() => (enDolares.value ? dolares.value : carrito.car
 </script>
 
 <style scoped>
-/* Carretera del origen al destino: dos orillas y la línea del centro punteada, con un bus en medio. */
+/*
+ * Carretera del origen al destino con forma de «[»: baja por la izquierda y dobla en 90° hacia
+ * cada estación. La orilla de afuera es el borde de la caja, la de adentro ::before y la línea
+ * del centro, punteada, ::after. Cada brazo va a la altura de la primera línea del nombre
+ * (text-base con leading-snug: su centro está a 0.6875rem) y el de abajo cae en el destino, que
+ * empieza donde termina este <li>.
+ */
 .carretera {
+  --ancho: 0.75rem;
+  --curva: 1rem;
   position: absolute;
-  top: 1.625rem;
-  bottom: 0.375rem;
+  top: calc(0.6875rem - var(--ancho) / 2);
+  bottom: calc(-0.6875rem - var(--ancho) / 2);
   left: 0.25rem;
-  width: 0.75rem;
-  border-inline: 2px solid var(--p-surface-300);
-  background: linear-gradient(var(--p-surface-300) 50%, transparent 0) center top / 2px 0.5rem repeat-y;
+  /* Hasta un poco antes del nombre: no toca la estación. */
+  width: 3.375rem;
+  border: 2px solid var(--p-surface-300);
+  border-right: 0;
+  border-radius: var(--curva) 0 0 var(--curva);
+  /* Los buses quedan sobre ::after sin subir sobre el resto de la página. */
+  isolation: isolate;
+}
+.carretera::before,
+.carretera::after {
+  content: "";
+  position: absolute;
+  border: 2px solid var(--p-surface-300);
+  border-right: 0;
+}
+.carretera::before {
+  inset: calc(var(--ancho) - 4px) 0 calc(var(--ancho) - 4px) calc(var(--ancho) - 4px);
+  border-radius: calc(var(--curva) - var(--ancho) + 2px) 0 0 calc(var(--curva) - var(--ancho) + 2px);
+}
+.carretera::after {
+  inset: calc(var(--ancho) / 2 - 3px) 0 calc(var(--ancho) / 2 - 3px) calc(var(--ancho) / 2 - 3px);
+  border-style: dashed;
+  border-radius: calc(var(--curva) - var(--ancho) / 2 + 1px) 0 0 calc(var(--curva) - var(--ancho) / 2 + 1px);
 }
 .carretera__bus {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
+  z-index: 1;
   /* Tapa las líneas de la carretera: no se ven a través de las ventanas. */
   background: var(--p-content-background);
+}
+/* Los de los extremos, al final de cada brazo: entre la curva y el bus queda un tramo de carretera. */
+.carretera__bus--origen {
+  top: calc(var(--ancho) / 2 - 2px);
+  right: 0;
+  translate: 0 -50%;
+}
+.carretera__bus--medio {
+  top: 50%;
+  left: calc(var(--ancho) / 2 - 2px);
+  translate: -50% -50%;
+}
+.carretera__bus--destino {
+  bottom: calc(var(--ancho) / 2 - 2px);
+  right: 0;
+  translate: 0 50%;
 }
 .moneda {
   display: flex;
