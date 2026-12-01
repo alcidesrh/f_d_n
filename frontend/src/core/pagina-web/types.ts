@@ -114,6 +114,10 @@ export interface ConfiguracionPagina {
   recargoPorciento: string
   ventaEnLinea: boolean
   cierreMinutos: number
+  /** Quetzales por dólar para el cliente que paga en dólares (p. ej. "7.0000"). */
+  tasaDolar: string
+  /** Encendido, transportesfuentedelnorte.com lleva a la página de mantenimiento. */
+  mantenimiento: boolean
   /** Lo que el cliente puede cambiar de su compra desde «Mis compras» de la página. */
   modificaciones: ModificacionesPagina
   actualizadaEn: string | null
@@ -125,6 +129,8 @@ export interface ConfiguracionPagina {
     modificacionesMaximo: number
     modificacionMinutosMaximo: number
     penalizacionMaxima: number
+    tasaDolarMinima: number
+    tasaDolarMaxima: number
   }
 }
 

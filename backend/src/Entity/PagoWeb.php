@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Entity\Embeddable\Precio;
 use App\Entity\Enum\EstadoPagoWeb;
 use Doctrine\ORM\Mapping as ORM;
+use Money\Currency;
 use Money\Money;
 use Symfony\Component\Uid\Uuid;
 
@@ -41,8 +42,23 @@ class PagoWeb
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $autorizacion = null;
 
+    /** Total de la compra en quetzales: lo que registran las ventas y sus facturas. */
     #[ORM\Embedded(class: Precio::class)]
     private Precio $monto;
+
+    /**
+     * Lo cobrado a la tarjeta si fue en otra moneda que `monto` (el cliente
+     * pagó en dólares): centavos, moneda y quetzales por unidad al cobrar.
+     * Null = se cobró `monto`.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $cobradoCentavos = null;
+
+    #[ORM\Column(length: 3, nullable: true)]
+    private ?string $cobradoMoneda = null;
+
+    #[ORM\Column(type: "decimal", precision: 10, scale: 4, nullable: true)]
+    private ?string $tasaCambio = null;
 
     /**
      * Datos del comprador para registrar el cliente y facturar.
@@ -109,8 +125,13 @@ class PagoWeb
     /**
      * @param array<string, mixed> $comprador
      */
-    public function __construct(Uuid $token, Money $monto, array $comprador, string $marca, string $ultimos4, ?Empresa $empresa = null, string $recargoPorciento = "0.00", int $viajes = 1)
+    public function __construct(Uuid $token, Money $monto, array $comprador, string $marca, string $ultimos4, ?Empresa $empresa = null, string $recargoPorciento = "0.00", int $viajes = 1, ?Money $cobrado = null, ?string $tasaCambio = null)
     {
+        if ($cobrado !== null && !$cobrado->getCurrency()->equals($monto->getCurrency())) {
+            $this->cobradoCentavos = (int) $cobrado->getAmount();
+            $this->cobradoMoneda = $cobrado->getCurrency()->getCode();
+            $this->tasaCambio = $tasaCambio;
+        }
         $this->recargoPorciento = $recargoPorciento;
         $this->viajes = $viajes;
         $this->token = $token;
@@ -186,6 +207,37 @@ class PagoWeb
     public function getMonto(): Money
     {
         return $this->monto->toMoney();
+    }
+
+    /** Lo que se cobra (o cobró) a la tarjeta: en dólares si el cliente lo eligió; si no, `monto`. */
+    public function getCobrado(): Money
+    {
+        return $this->cobradoCentavos !== null && $this->cobradoMoneda !== null
+            ? new Money($this->cobradoCentavos, new Currency($this->cobradoMoneda))
+            : $this->getMonto();
+    }
+
+    /** Quetzales por unidad de la moneda cobrada, si no se cobró en quetzales. */
+    public function getTasaCambio(): ?string
+    {
+        return $this->cobradoCentavos !== null ? $this->tasaCambio : null;
+    }
+
+    /**
+     * Una parte de `monto` (quetzales) en la moneda del cobro: todo `monto`
+     * es exactamente lo cobrado; una parte se convierte con la tasa del cobro.
+     */
+    public function enMonedaCobrada(Money $quetzales): Money
+    {
+        $cobrado = $this->getCobrado();
+        if ($cobrado->getCurrency()->equals($quetzales->getCurrency())) {
+            return $quetzales;
+        }
+        if ($quetzales->equals($this->getMonto())) {
+            return $cobrado;
+        }
+
+        return new Money($quetzales->divide((string) $this->tasaCambio, Money::ROUND_HALF_UP)->getAmount(), $cobrado->getCurrency());
     }
 
     /** @return array<string, mixed> */

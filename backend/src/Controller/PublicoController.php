@@ -21,6 +21,7 @@ use App\Venta\HorasSalida;
 use App\Venta\EnLinea\AjustesPagina;
 use App\Venta\EnLinea\Modificacion\LlaveCliente;
 use App\Venta\EnLinea\SolicitudCarrito;
+use App\Venta\EnLinea\TasaDolar;
 use App\Venta\Excepcion\VentaRechazada;
 use App\Venta\Facturacion\CertificacionFallida;
 use App\Venta\Facturacion\ConsultaContribuyente;
@@ -246,7 +247,9 @@ final class PublicoController extends AbstractController
      * `{ comprador: {...}, tarjeta: { numero, expira: "MM/AA", cvv, titular },
      * facturacion: { pais, region, ciudad, direccion, codigoPostal },
      * navegador: { anchoPantalla, altoPantalla, profundidadColor, diferenciaHoraria, idioma },
-     * continuar?: {...} }`.
+     * moneda?: "GTQ" | "USD", continuar?: {...} }`. Con `moneda: "USD"` la
+     * tarjeta se cobra en dólares con la tasa de la configuración; la venta y
+     * la factura quedan en quetzales.
      *
      * Responde `{ estado: "completado", compra }` o el paso que debe hacer el
      * navegador (3-D Secure), tras el cual repite la petición con `continuar`
@@ -278,9 +281,11 @@ final class PublicoController extends AbstractController
             $continuar = isset($datos["continuar"]) ? self::camposNavegador((array) $datos["continuar"]) : null;
             $retorno = $this->generateUrl("api_publico_pago_retorno", [], UrlGeneratorInterface::ABSOLUTE_URL);
 
-            $resultado = $this->compras->pagar($uuid, $comprador, $tarjeta, $direccion, $retorno, $navegador, $continuar);
+            $moneda = TasaDolar::moneda($datos["moneda"] ?? null);
+
+            $resultado = $this->compras->pagar($uuid, $comprador, $tarjeta, $direccion, $retorno, $navegador, $continuar, $moneda);
             if ($resultado["estado"] === "completado") {
-                return ["estado" => "completado", "compras" => $this->comprobantes($resultado["ventas"]), "llave" => $this->llave($uuid)];
+                return $this->completada($uuid, $resultado["ventas"]);
             }
 
             return $resultado;
@@ -357,7 +362,7 @@ final class PublicoController extends AbstractController
             $uuid = $this->tokenObligatorio($token);
             $ventas = $this->compras->ventas($uuid);
             if ($ventas !== []) {
-                return ["estado" => "completado", "compras" => $this->comprobantes($ventas), "llave" => $this->llave($uuid)];
+                return $this->completada($uuid, $ventas);
             }
             $pago = $this->compras->ultimoPago($uuid);
 
@@ -454,6 +459,27 @@ final class PublicoController extends AbstractController
     }
 
     /**
+     * Compra pagada: comprobantes, llave de «Mis compras» y, si se cobró en
+     * dólares, lo cobrado a la tarjeta.
+     *
+     * @param list<BoletoVenta> $ventas
+     *
+     * @return array<string, mixed>
+     */
+    private function completada(Uuid $token, array $ventas): array
+    {
+        $pago = $this->compras->ultimoPago($token);
+        $tasa = $pago?->getTasaCambio();
+
+        return [
+            "estado" => "completado",
+            "compras" => $this->comprobantes($ventas),
+            "llave" => $this->llave($token),
+            "cobrado" => $tasa !== null ? [...DatosBoleto::importe($pago->getCobrado()), "tasa" => $tasa] : null,
+        ];
+    }
+
+    /**
      * Llave de «Mis compras» del comprador del carrito pagado: el navegador
      * que compró entra a sus compras sin hacer nada (`LlaveCliente`).
      */
@@ -473,8 +499,9 @@ final class PublicoController extends AbstractController
     {
         $viajes = $this->reservas->viajes($token);
         if ($viajes === []) {
-            return ["token" => $token->toRfc4122(), "viajes" => [], "total" => null, "expira" => null];
+            return ["token" => $token->toRfc4122(), "viajes" => [], "total" => null, "totalDolares" => null, "tasaDolar" => null, "expira" => null];
         }
+        $tasa = $this->ajustes->tasaDolar();
         $total = null;
         $expira = null;
         $lista = [];
@@ -513,6 +540,9 @@ final class PublicoController extends AbstractController
             "expira" => $expira?->format(DATE_ATOM),
             "viajes" => $lista,
             "total" => DatosBoleto::importe($total),
+            // Si el cliente elige pagar en dólares: el mismo total con la tasa de la configuración.
+            "totalDolares" => DatosBoleto::importe($tasa->aDolares($total)),
+            "tasaDolar" => $tasa->quetzales,
         ];
     }
 

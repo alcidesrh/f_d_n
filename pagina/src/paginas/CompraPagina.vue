@@ -54,6 +54,9 @@
           </dl>
         </article>
 
+        <p v-if="cobrado" class="m-0 flex items-start gap-2 rounded-xl bg-marca-50 px-4 py-3 text-sm text-marca-900">
+          <icon name="currency-exchange" size="1.1rem" class="mt-px shrink-0" /><span>{{ t('compra.cobradoDolares', { monto: cobrado.texto, tasa: Number(cobrado.tasa).toFixed(2) }) }}</span>
+        </p>
         <p class="m-0 text-xs text-muted-color">{{ t('compra.sinReembolso') }}</p>
         <div class="flex flex-col gap-1 sm:flex-row">
           <RouterLink :to="{ name: 'misCompras', params: { idioma: locale } }" class="no-underline">
@@ -91,12 +94,14 @@ import { useCarrito } from '@/carrito'
 import { mensajeDeError } from '@/errores'
 import { guardarLlave } from '@/llave'
 
-import type { Compra } from '@/tipos'
+import type { Compra, Importe } from '@/tipos'
 
 const props = defineProps<{ token: string; error: string | null }>()
 const { t, te, locale } = useI18n()
 const carrito = useCarrito()
 const compras = ref<Compra[]>([])
+/** Lo cobrado a la tarjeta si el cliente pagó en dólares. */
+const cobrado = ref<(Importe & { tasa: string }) | null>(null)
 const mensaje = ref(props.error ?? '')
 const cargando = ref(true)
 const descargado = ref(false)
@@ -106,6 +111,7 @@ onMounted(async () => {
     const r = await api.compra(props.token)
     if (r.estado === 'completado' && r.compras?.length) {
       compras.value = r.compras
+      cobrado.value = r.cobrado ?? null
       // Este navegador entra a «Mis compras» sin hacer nada más.
       if (r.llave) guardarLlave(r.llave)
       if (carrito.token === props.token) carrito.olvidar()

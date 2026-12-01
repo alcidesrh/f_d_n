@@ -54,6 +54,21 @@ class ConfiguracionPagina
     #[ORM\Column(options: ["default" => false])]
     private bool $penalizacionPorAsiento = false;
 
+    /**
+     * Quetzales por dólar con los que la página cobra en dólares si el
+     * cliente lo elige al pagar (el `dolar_cambio` del legado).
+     */
+    #[ORM\Column(type: "decimal", precision: 10, scale: 4, options: ["default" => "7.0000"])]
+    private string $tasaDolar = "7.0000";
+
+    /**
+     * Encendido, el dominio público de la página (transportesfuentedelnorte.com)
+     * lleva a la página de mantenimiento (el `desactivar_pagina` del legado).
+     * No afecta al sistema del personal.
+     */
+    #[ORM\Column(options: ["default" => false])]
+    private bool $mantenimiento = false;
+
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $actualizadaEn = null;
 
@@ -109,6 +124,23 @@ class ConfiguracionPagina
     public function isPenalizacionPorAsiento(): bool
     {
         return $this->penalizacionPorAsiento;
+    }
+
+    public function getTasaDolar(): string
+    {
+        return $this->tasaDolar;
+    }
+
+    public function isMantenimiento(): bool
+    {
+        return $this->mantenimiento;
+    }
+
+    /** Tasa del dólar y mantenimiento (sin validar: lo hace `AjustesPagina`). */
+    public function actualizarPagina(string $tasaDolar, bool $mantenimiento): void
+    {
+        $this->tasaDolar = $tasaDolar;
+        $this->mantenimiento = $mantenimiento;
     }
 
     /** Reglas de las modificaciones del cliente (sin validar: lo hace `AjustesPagina`). */

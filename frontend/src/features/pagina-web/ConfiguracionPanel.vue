@@ -4,13 +4,28 @@
   cada salida. Los cambios rigen para los carritos nuevos: un pago ya
   iniciado se cobra con el recargo que tenía. También las reglas con las que
   el cliente modifica su compra desde «Mis compras»: reasignaciones por
-  asiento, tiempo mínimo antes de la salida y penalización.
+  asiento, tiempo mínimo antes de la salida y penalización. La tasa del
+  dólar (el cliente puede pagar en dólares) y el mantenimiento, que lleva
+  todo transportesfuentedelnorte.com a una página de «pronto de vuelta».
 -->
 <template>
   <div class="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
     <section class="flex flex-col gap-5">
       <Skeleton v-if="!config" height="16rem" />
       <template v-else>
+        <div
+          class="flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
+          :class="form.mantenimiento ? 'border-orange-300 bg-orange-50 dark:border-orange-700 dark:bg-orange-950/40' : 'border-surface-200'"
+        >
+          <div>
+            <label for="pw-mantenimiento" class="flex items-center gap-1.5 font-medium"><icon name="build-outline" />Página en mantenimiento</label>
+            <p class="m-0 text-xs text-muted-color">
+              Encendido, toda dirección de <b>transportesfuentedelnorte.com</b> lleva a una página de «¡Pronto de vuelta!» y no se vende en línea. Los pagos que ya están en curso terminan. Aquí, en el sistema, la página se sigue viendo en <a href="/pagina/" target="_blank" rel="noopener">/pagina/</a> para revisarla.
+            </p>
+          </div>
+          <ToggleSwitch v-model="form.mantenimiento" input-id="pw-mantenimiento" />
+        </div>
+
         <div class="flex items-center justify-between gap-3">
           <div>
             <label for="pw-venta" class="font-medium">Venta en línea activa</label>
@@ -23,6 +38,12 @@
           <span class="font-medium">Recargo sobre la tarifa (%)</span>
           <InputNumber v-model="form.recargo" :min="0" :max="config.limites.recargoMaximo" :min-fraction-digits="0" :max-fraction-digits="2" suffix=" %" fluid />
           <span class="text-xs text-muted-color">Se suma al precio de cada asiento vendido en la página (no en taquilla). Ej.: una tarifa de Q 100.00 se vende en <b>{{ ejemplo }}</b>.</span>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-medium">Tipo de cambio del dólar (quetzales por US$ 1)</span>
+          <InputNumber v-model="form.tasaDolar" :min="config.limites.tasaDolarMinima" :max="config.limites.tasaDolarMaxima" :min-fraction-digits="2" :max-fraction-digits="4" prefix="Q " fluid />
+          <span class="text-xs text-muted-color">Al pagar, el cliente elige quetzales (por defecto) o dólares. En dólares se cobra el total convertido con esta tasa; la venta y la factura quedan en quetzales. Ej.: una compra de Q 100.00 se cobra <b>{{ ejemploDolar }}</b>.</span>
         </label>
 
         <label class="flex flex-col gap-1.5">
@@ -73,6 +94,7 @@
       <ul class="m-0 flex flex-col gap-1.5 pl-4">
         <li>El cliente elige asientos; al pulsar «Pagar asientos» se apartan (en taquilla se ven ocupados) por 15 minutos, extensibles mientras paga.</li>
         <li>Si no termina, se liberan solos; <code>app:venta:purgar</code> borra las filas y avisa a los croquis abiertos.</li>
+        <li>Pago en dólares: el cliente lo elige en el último paso. El banco cobra en dólares con la tasa vigente al empezar el pago; si la tasa cambia después, ese pago no cambia.</li>
         <li>Ida y vuelta: un cobro con el comercio de la empresa de la ida y una venta (y factura) por viaje.</li>
         <li>«Mis compras»: el cliente entra sin contraseña (con el navegador donde compró o el enlace del correo del boleto), descarga la factura de sus viajes pasados y modifica los próximos. No puede anular ni cancelar.</li>
         <li>Al modificar, el asiento más caro paga la diferencia y el más barato no se reembolsa. Si cambia lo que lleva la factura, se anula y se emite otra.</li>
@@ -91,6 +113,8 @@ import { notify } from '@/core/notify'
 const config = ref<ConfiguracionPagina | null>(null)
 const form = reactive({
   ventaEnLinea: true,
+  mantenimiento: false,
+  tasaDolar: 7 as number | null,
   recargo: 0 as number | null,
   cierre: 60 as number | null,
   porAsiento: 2 as number | null,
@@ -101,11 +125,14 @@ const form = reactive({
 const guardando = ref(false)
 const error = ref('')
 
+const ejemploDolar = computed(() => (form.tasaDolar ? `US$ ${(Math.round(10000 / form.tasaDolar) / 100).toFixed(2)}` : '—'))
 const ejemplo = computed(() => quetzales(Math.round(10000 * (1 + (form.recargo ?? 0) / 100))))
 const cambio = computed(
   () =>
     !!config.value &&
     (form.ventaEnLinea !== config.value.ventaEnLinea ||
+      form.mantenimiento !== config.value.mantenimiento ||
+      Number(form.tasaDolar ?? 0) !== Number(config.value.tasaDolar) ||
       Number(form.recargo ?? 0) !== Number(config.value.recargoPorciento) ||
       form.cierre !== config.value.cierreMinutos ||
       form.porAsiento !== config.value.modificaciones.porAsiento ||
@@ -125,6 +152,8 @@ const fechaHora = (iso: string) => new Intl.DateTimeFormat('es-GT', { dateStyle:
 function aplicar(c: ConfiguracionPagina) {
   config.value = c
   form.ventaEnLinea = c.ventaEnLinea
+  form.mantenimiento = c.mantenimiento
+  form.tasaDolar = Number(c.tasaDolar)
   form.recargo = Number(c.recargoPorciento)
   form.cierre = c.cierreMinutos
   form.porAsiento = c.modificaciones.porAsiento
@@ -150,6 +179,8 @@ async function guardar() {
         ventaEnLinea: form.ventaEnLinea,
         recargoPorciento: String(form.recargo ?? 0),
         cierreMinutos: form.cierre ?? 60,
+        tasaDolar: String(form.tasaDolar ?? 7),
+        mantenimiento: form.mantenimiento,
         modificaciones: {
           porAsiento: form.porAsiento ?? 0,
           minutos: form.minutos ?? 0,

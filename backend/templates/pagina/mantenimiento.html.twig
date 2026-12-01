@@ -1,0 +1,64 @@
+{# Página de mantenimiento del dominio público (`App\Venta\EnLinea\MantenimientoPagina`). Sin archivos aparte: todo en línea. #}
+{% set es = idioma != 'en' %}
+<!DOCTYPE html>
+<html lang="{{ es ? 'es' : 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ es ? 'En mantenimiento' : 'Under maintenance' }} · Transportes Fuente del Norte</title>
+    <style>
+        :root { color-scheme: light; --marca-900: #0f2f5c; --marca-700: #1d4ed8; --acento: #f97316; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(160deg, var(--marca-900) 0%, #123a73 55%, var(--marca-700) 100%);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            padding: 1.5rem;
+        }
+        main { max-width: 34rem; text-align: center; }
+        .icono {
+            width: 5.5rem; height: 5.5rem; margin: 0 auto 1.5rem;
+            display: grid; place-items: center;
+            border-radius: 9999px; background: rgb(255 255 255 / 0.12);
+            box-shadow: 0 0 0 0.5rem rgb(255 255 255 / 0.06);
+        }
+        .icono svg { width: 2.75rem; height: 2.75rem; color: var(--acento); }
+        .marca { margin: 0 0 0.5rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+        h1 { margin: 0 0 0.75rem; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; }
+        p { margin: 0 0 1rem; font-size: 1.05rem; line-height: 1.55; opacity: 0.9; }
+        .otro { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid rgb(255 255 255 / 0.18); font-size: 0.9rem; opacity: 0.7; }
+        a.boton {
+            display: inline-block; margin-top: 0.5rem; padding: 0.7rem 1.4rem;
+            border-radius: 9999px; background: var(--acento); color: #fff;
+            font-weight: 600; text-decoration: none;
+        }
+        a.boton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    </style>
+</head>
+<body>
+<main>
+    <div class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+    </div>
+    <p class="marca">Transportes Fuente del Norte</p>
+    {% if es %}
+        <h1>¡Pronto de vuelta!</h1>
+        <p>Estamos dando mantenimiento a nuestra página para servirle mejor. En unos momentos podrá volver a comprar sus boletos en línea.</p>
+        <p>Mientras tanto, puede comprar sus boletos en cualquiera de nuestras estaciones.</p>
+        <a class="boton" href="/pagina/mantenimiento">Intentar de nuevo</a>
+        <p class="otro" lang="en">We are performing maintenance on our website. Please try again in a few minutes.</p>
+    {% else %}
+        <h1>We'll be back soon!</h1>
+        <p>We are performing maintenance on our website to serve you better. You will be able to buy your tickets online again shortly.</p>
+        <p>In the meantime, tickets are available at any of our stations.</p>
+        <a class="boton" href="/pagina/mantenimiento">Try again</a>
+        <p class="otro" lang="es">Estamos dando mantenimiento a nuestra página. Vuelva a intentarlo en unos minutos.</p>
+    {% endif %}
+</main>
+</body>
+</html>
