@@ -28,6 +28,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 class EscritorLegado
 {
+    /** `boleto_documento_tipo` del voucher de internet: así escribía FDN los de la página antes. */
+    private const DOCUMENTO_VOUCHER_INTERNET = 8;
+
     /** @var array<int, ?int> usuario de aquí → del legado (o null si no existe allá) */
     private array $usuarios = [];
 
@@ -201,8 +204,82 @@ class EscritorLegado
             "usuario_creacion_id" => $usuario,
         ]);
         $this->bitacoraBoleto($id, $b->estado, $usuario, "Emitido en FDN.");
+        if ($b->tipoDocumento === Traduccion::DOCUMENTO_FACTURA && $b->reasignadoDe === null) {
+            $this->facturaPendiente($id, $b->salidaLegado, $b->estacion, $b->usuario, $moneda);
+        }
 
         return $id;
+    }
+
+    /**
+     * El legado exige factura a todo boleto por factura que no sea una
+     * reasignación (`Boleto::validacionesGenerales`: sin ella no deja iniciar
+     * la salida). Como la página vieja, el boleto se escribe con su
+     * `factura_generada` desde el principio: aquí sin DTE ni importe
+     * (`Traduccion::FACTURA_PENDIENTE`); `facturaDeVenta` la rellena cuando
+     * se certifica. Sin serie, tipo de cambio o usuario en el legado, nada.
+     *
+     * @param ?int $usuario usuario de aquí (o, si ya es del legado, el mismo id)
+     */
+    private function facturaPendiente(int $boleto, int $salida, ?int $estacion, ?int $usuario, int $moneda): void
+    {
+        $fg = $this->facturaGenerada([
+            "estacion_id" => $estacion,
+            "agencia_id" => null,
+            "empresa_id" => $this->legado->valor("SELECT empresa_id FROM salida WHERE id = :id", ["id" => $salida]),
+            "usuario_id" => $usuario,
+            "moneda_id" => $moneda,
+            "referencia_pago" => null,
+            "uuid" => null,
+            "dte" => null,
+            "serie" => null,
+            "fecha_certificacion" => null,
+        ], Traduccion::SERVICIO_BOLETO, 0, Traduccion::FACTURA_PENDIENTE);
+        if ($fg !== null) {
+            $this->legado->ejecutar("UPDATE boleto SET factura_generada_id = :fg WHERE id = :id", ["fg" => $fg, "id" => $boleto]);
+        }
+    }
+
+    /**
+     * Lo que el legado espera de un boleto de la página (como los de la
+     * página vieja): `pagina_web_reserva_id` con el id del boleto de aquí
+     * (el legado marca su asiento como de la página y no le exige cliente
+     * detallado), tarjeta de crédito si no tiene tipo de pago, por factura
+     * y, si no la tiene, su factura pendiente. Repetirlo no cambia nada.
+     */
+    public function boletoWeb(string $legacyId, int $boletoId): void
+    {
+        $this->legado->transaccion(function () use ($legacyId, $boletoId): void {
+            $this->legado->ejecutar(
+                "UPDATE boleto SET pagina_web_reserva_id = :fdn, tipo_pago_id = COALESCE(tipo_pago_id, :tarjeta), tipo_documento_id = :factura
+                  WHERE id = :id AND tipo_documento_id IN (:factura2, :internet)
+                    AND (pagina_web_reserva_id IS NULL OR pagina_web_reserva_id <> :fdn2 OR tipo_pago_id IS NULL OR tipo_documento_id <> :factura3)",
+                [
+                    "fdn" => $boletoId,
+                    "fdn2" => $boletoId,
+                    "tarjeta" => Traduccion::TIPO_PAGO_TARJETA_CREDITO,
+                    "factura" => Traduccion::DOCUMENTO_FACTURA,
+                    "factura2" => Traduccion::DOCUMENTO_FACTURA,
+                    "factura3" => Traduccion::DOCUMENTO_FACTURA,
+                    "internet" => self::DOCUMENTO_VOUCHER_INTERNET,
+                    "id" => $legacyId,
+                ],
+            );
+            $b = $this->legado->fila(
+                "SELECT salida_id, estacion_creacion_id, usuario_creacion_id, moneda_id FROM boleto WITH (UPDLOCK)
+                  WHERE id = :id AND factura_generada_id IS NULL AND reasignado_id IS NULL AND tipo_documento_id = :factura",
+                ["id" => $legacyId, "factura" => Traduccion::DOCUMENTO_FACTURA],
+            );
+            if ($b !== null) {
+                $this->facturaPendiente(
+                    (int) $legacyId,
+                    (int) $b["salida_id"],
+                    $b["estacion_creacion_id"] === null ? null : (int) $b["estacion_creacion_id"],
+                    $b["usuario_creacion_id"] === null ? null : (int) $b["usuario_creacion_id"],
+                    (int) ($b["moneda_id"] ?? Traduccion::GTQ),
+                );
+            }
+        });
     }
 
     /**
@@ -334,16 +411,19 @@ class EscritorLegado
         $alla = [];
         foreach ($this->legado->filas(
             "SELECT b.id, b.factura_generada_id AS fg_id, fg.sAutorizacionUUIDsat AS uuid, fg.importeTotal AS importe,
-                    CASE WHEN fg.fecha_anulacion IS NULL THEN 0 ELSE 1 END AS anulada
+                    CASE WHEN fg.fecha_anulacion IS NULL THEN 0 ELSE 1 END AS anulada,
+                    CASE WHEN fg.observacion = :pendiente THEN 1 ELSE 0 END AS pendiente
                FROM boleto b" . ($bloquear ? " WITH (UPDLOCK)" : "") . "
                LEFT JOIN factura_generada fg ON fg.id = b.factura_generada_id
               WHERE b.id IN ({$ids})",
+            ["pendiente" => Traduccion::FACTURA_PENDIENTE],
         ) as $f) {
             $alla[(int) $f["id"]] = [
                 "fg" => $f["fg_id"] === null ? null : (int) $f["fg_id"],
                 "uuid" => FacturaParaLegado::uuid($f["uuid"]),
                 "importe" => (int) round(((float) $f["importe"]) * 100),
                 "anulada" => (bool) $f["anulada"],
+                "pendiente" => (bool) $f["pendiente"],
             ];
         }
 
@@ -397,6 +477,25 @@ class EscritorLegado
             }
             $n++;
         }
+        foreach ($plan->rellenar as $fg => $importe) {
+            $this->legado->ejecutar(
+                "UPDATE factura_generada SET importeTotal = :importe, fecha = :fecha, autorizacionTarjeta = :tarjeta, observacion = :observacion,
+                        sAutorizacionUUIDsat = :uuid, sNumeroDTEsat = :dte, sSerieDTEsat = :serie, sFechaCertificaDTEsat = :certificada
+                  WHERE id = :id AND fecha_anulacion IS NULL",
+                [
+                    "importe" => Traduccion::quetzales($importe),
+                    "fecha" => new \DateTimeImmutable((string) ($venta["fecha_certificacion"] ?? "now")),
+                    "tarjeta" => $venta["referencia_pago"] === null ? null : mb_substr((string) $venta["referencia_pago"], 0, 20),
+                    "observacion" => "Certificada en FDN.",
+                    "uuid" => strtoupper((string) $venta["uuid"]),
+                    "dte" => $venta["dte"],
+                    "serie" => $venta["serie"],
+                    "certificada" => $venta["fecha_certificacion"] === null ? null : new \DateTimeImmutable((string) $venta["fecha_certificacion"]),
+                    "id" => $fg,
+                ],
+            );
+            $n++;
+        }
         foreach ($plan->importes as $fg => $importe) {
             $this->legado->ejecutar("UPDATE factura_generada SET importeTotal = :importe WHERE id = :id", ["importe" => Traduccion::quetzales($importe), "id" => $fg]);
             $n++;
@@ -428,7 +527,7 @@ class EscritorLegado
      *
      * @param array<string, mixed> $f datos de la venta y su factura
      */
-    private function facturaGenerada(array $f, int $servicio, int $importe): ?int
+    private function facturaGenerada(array $f, int $servicio, int $importe, string $observacion = "Certificada en FDN."): ?int
     {
         $estacion = $f["estacion_id"] ?? $f["agencia_id"] ?? null;
         $serie = $this->legado->valor(
@@ -453,9 +552,9 @@ class EscritorLegado
             "autorizacionTarjeta" => $f["referencia_pago"] === null ? null : mb_substr((string) $f["referencia_pago"], 0, 20),
             "usuario_id" => $usuario,
             "estacion_id" => $estacionFactura,
-            "observacion" => "Certificada en FDN.",
+            "observacion" => $observacion,
             "fecha_creacion" => new \DateTimeImmutable(),
-            "sAutorizacionUUIDsat" => strtoupper((string) $f["uuid"]),
+            "sAutorizacionUUIDsat" => $f["uuid"] === null ? null : strtoupper((string) $f["uuid"]),
             "sNumeroDTEsat" => $f["dte"],
             "sSerieDTEsat" => $f["serie"],
             "sFechaCertificaDTEsat" => $f["fecha_certificacion"] === null ? null : new \DateTimeImmutable((string) $f["fecha_certificacion"]),
