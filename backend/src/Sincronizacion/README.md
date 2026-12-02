@@ -8,7 +8,7 @@ mientras las estaciones se mudan. Diseño y límites: [ADR-042](../../../docs/ar
 | `Interruptor` | Encender / apagar (`sync_estado`, copiado a `sync_config` del legado) y el estado del indicador. |
 | `Nuevo/VigilanteCambios` | Listener del flush: lleva al legado lo que cambia aquí (el asiento, antes del commit). |
 | `Nuevo/EscritorLegado` | Escribe en SQL Server: boletos, estados, clientes, facturas, encomiendas. |
-| `Nuevo/FacturaParaLegado` | Cómo queda allá la factura de una venta de varios boletos: una `factura_generada` por boleto, el total solo en la del de menor id, `boletos_ticket`; anulaciones y reasignaciones. |
+| `Nuevo/FacturaParaLegado` | Cómo queda allá la factura de una venta de varios boletos: una `factura_generada` por boleto, el total solo en la del de menor id, `boletos_ticket`; anulaciones y reasignaciones; rellena la factura pendiente con que se escribió el boleto. |
 | `Nuevo/AltaCliente`, `Nuevo/IdCliente` | Un cliente nuevo se crea primero en el legado y toma su id. |
 | `Nuevo/ClientesLocales` | Los clientes creados con la sincronización apagada: al encender se llevan allá y pasan a su id. |
 | `Nuevo/ExportadorCambios`, `Nuevo/AlTerminar` | Lo que quedó en `sync_cambio` de aquí, al terminar la petición o en el ciclo. |
@@ -66,6 +66,16 @@ Solo un FDN puede leer el `sync_cambio` del legado (lo marca como procesado). An
 - **FDN no responde**: el legado vende igual (`si_falla = permitir`, el defecto) y FDN lo trae al volver; correr luego `app:sincronizacion:conciliar`. Para que el legado no venda sin comprobar: `bin/console app:sincronizacion:instalar-legado --si-falla=bloquear`.
 - **«N salidas con boletos del sistema anterior sin traer»**: el barrido no pudo traerlas, casi siempre porque no hay bus que inferir (ADR-027). Se reintentan solas cada 30 minutos; asignarles un bus en el legado las trae en el siguiente ciclo. `app:sincronizacion:interruptor` las lista en `salidasSinTraer`, con su motivo; `make tareas t=barrer_salidas_legado` corre un barrido ya.
 - **«Ventas de aquí con su factura sin cuadrar allá»** (conciliación): filas de `factura_generada` que faltan, el total repetido en varias o el `boletos_ticket` que falta. `--reparar` las vuelve a llevar; una que no tiene serie del legado para su empresa queda con los datos del DTE en la observación del boleto y se sigue mostrando.
+- **«Los boletos por factura deben tener definido el tipo de pago / una factura»** al iniciar una salida en el legado: el legado exige a todo boleto por factura tipo de pago, tarifa y `factura_generada` (`Boleto::validacionesGenerales`). FDN escribe el boleto con su factura pendiente (`Pendiente de certificar en FDN.`, importe 0, sin DTE) y la rellena al certificarse; los de la página, como la página vieja: por factura, tarjeta de crédito y `pagina_web_reserva_id` = id del boleto aquí. Sin `SINCRONIZACION_USUARIO_LEGADO` la factura pendiente de un boleto sin usuario del legado (los de la página) no se escribe. Para poner al día los boletos de la página que ya están allá:
+  ```sql
+  INSERT INTO sync_cambio (entidad, registro_id)
+  SELECT 'boleto', b.id FROM boleto_asiento b JOIN boleto_venta v ON v.id = b.boleto_venta_id
+   WHERE v.canal = 'web' AND b.legacy_id IS NOT NULL ORDER BY b.id;
+  INSERT INTO sync_cambio (entidad, registro_id)
+  SELECT DISTINCT 'venta', v.id FROM boleto_asiento b JOIN boleto_venta v ON v.id = b.boleto_venta_id
+   WHERE v.canal = 'web' AND b.legacy_id IS NOT NULL;
+  ```
+  El ciclo los lleva (primero los boletos y luego sus facturas).
 - **Indicador ámbar o rojo**: `bin/console app:sincronizacion:interruptor` muestra el último ciclo, su error y lo pendiente; `SELECT * FROM sync_cambio WHERE procesado_en IS NULL` (aquí) y `SELECT * FROM sync_cambio WHERE procesado IS NULL` (legado) muestran cada cambio con su error.
 
 ## Cómo se quita

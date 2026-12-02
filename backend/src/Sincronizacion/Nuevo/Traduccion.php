@@ -53,21 +53,43 @@ final class Traduccion
         return in_array($estadoLegado, self::OCUPAN_LEGADO, true);
     }
 
-    /** `boleto_documento_tipo` de la cortesía en el legado. */
+    /** `boleto_documento_tipo` del legado: factura y cortesía. */
+    public const DOCUMENTO_FACTURA = 1;
     public const DOCUMENTO_CORTESIA = 3;
 
+    /** `tipo_pago` del legado: tarjeta de crédito, con la que pagaba la página web vieja. */
+    public const TIPO_PAGO_TARJETA_CREDITO = 2;
+
     /**
-     * `boleto_documento_tipo` del legado: factura, cortesía, voucher de
-     * agencia o voucher de internet.
+     * Marca de `factura_generada.observacion` de la fila que FDN escribe con
+     * el boleto mientras su DTE se certifica: el legado exige factura a todo
+     * boleto por factura. Cuando llega el DTE, esa misma fila se rellena.
+     */
+    public const FACTURA_PENDIENTE = "Pendiente de certificar en FDN.";
+
+    /**
+     * `boleto_documento_tipo` del legado: factura, cortesía o voucher de
+     * agencia. La venta de la página es por factura, como la escribía la
+     * página vieja (`IntegrationWebSiteAlcidesController::convertir`): el
+     * legado valida el voucher de internet (8) igual que una factura.
      */
     public static function tipoDocumentoBoleto(CanalVenta $canal, bool $cortesia): int
     {
         return match (true) {
             $cortesia => self::DOCUMENTO_CORTESIA,
             $canal === CanalVenta::AGENCIA => 5,
-            $canal === CanalVenta::WEB => 8,
-            default => 1,
+            default => self::DOCUMENTO_FACTURA,
         };
+    }
+
+    /**
+     * `tipo_pago` del boleto en el legado: el de la venta; la de la página
+     * no tiene (se cobra con tarjeta) y el legado lo exige: tarjeta de crédito,
+     * como la página vieja.
+     */
+    public static function tipoPagoBoleto(CanalVenta $canal, ?int $tipoPago): ?int
+    {
+        return $tipoPago ?? ($canal === CanalVenta::WEB ? self::TIPO_PAGO_TARJETA_CREDITO : null);
     }
 
     /** `encomienda_estado` del legado (la anulada es la 6; la 7, cancelada, no se usa aquí). */

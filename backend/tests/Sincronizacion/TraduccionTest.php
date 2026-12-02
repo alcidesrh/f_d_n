@@ -38,7 +38,16 @@ final class TraduccionTest extends TestCase
         $this->assertSame(1, Traduccion::tipoDocumentoBoleto(CanalVenta::ESTACION, false));
         $this->assertSame(3, Traduccion::tipoDocumentoBoleto(CanalVenta::ESTACION, true));
         $this->assertSame(5, Traduccion::tipoDocumentoBoleto(CanalVenta::AGENCIA, false));
-        $this->assertSame(8, Traduccion::tipoDocumentoBoleto(CanalVenta::WEB, false));
+        // La página, por factura como la página vieja (el legado valida el voucher de internet igual).
+        $this->assertSame(1, Traduccion::tipoDocumentoBoleto(CanalVenta::WEB, false));
+    }
+
+    public function testTipoDePagoDelBoleto(): void
+    {
+        $this->assertSame(1, Traduccion::tipoPagoBoleto(CanalVenta::ESTACION, 1));
+        $this->assertNull(Traduccion::tipoPagoBoleto(CanalVenta::ESTACION, null));
+        // La página cobra con tarjeta: tarjeta de crédito, como la página vieja.
+        $this->assertSame(Traduccion::TIPO_PAGO_TARJETA_CREDITO, Traduccion::tipoPagoBoleto(CanalVenta::WEB, null));
     }
 
     public function testEncomienda(): void

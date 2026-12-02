@@ -16,7 +16,9 @@ namespace App\Sincronizacion\Nuevo;
  *   las demás filas de ese DTE, en 0;
  * - `boletos_ticket` los asocia (no hay columna en `boleto`: el contrato
  *   está en el código del legado): `identificador_ticket` es el portador y
- *   `boletos`, los ids de los cubiertos, incluido él.
+ *   `boletos`, los ids de los cubiertos, incluido él;
+ * - la fila pendiente que FDN escribió con el boleto (sin DTE, importe 0,
+ *   `Traduccion::FACTURA_PENDIENTE`) se rellena en vez de crear otra.
  *
  * Las filas de un DTE anulado aquí se anulan allá: la anulación total, y la
  * parcial de una factura conjunta, que aquí certifica otra para los que
@@ -31,6 +33,7 @@ final readonly class FacturaParaLegado
      * @param array<int, string> $anular   fila de `factura_generada` → cuándo se anuló aquí
      * @param array<int, int>    $crear    boleto del legado sin fila de la factura vigente → su importe (centavos)
      * @param array<int, int>    $importes fila de la factura vigente con otro importe → el que le toca (centavos)
+     * @param array<int, int>    $rellenar fila pendiente (sin DTE) que pasa a ser de la factura vigente → su importe (centavos)
      * @param ?array{id: ?int, identificador: int, boletos: list<int>} $ticket el ticket por crear (`id` null) o por poner al día
      */
     public function __construct(
@@ -38,11 +41,12 @@ final readonly class FacturaParaLegado
         public array $crear,
         public array $importes,
         public ?array $ticket,
+        public array $rellenar = [],
     ) {}
 
     /**
      * @param list<int>                                                                 $cubiertos boletos del legado que cubre la factura vigente
-     * @param array<int, array{fg: ?int, uuid: ?string, importe: int, anulada: bool}> $alla      cada boleto de la venta en el legado y su fila
+     * @param array<int, array{fg: ?int, uuid: ?string, importe: int, anulada: bool, pendiente?: bool}> $alla cada boleto de la venta en el legado y su fila
      * @param ?array{uuid: string, total: int}                                         $vigente   la factura de la venta, si tiene una sin anular
      * @param array<string, string>                                                    $anuladas  UUID (`uuid()`) anulado aquí → cuándo
      * @param ?array{id: int, identificador: int, boletos: list<int>}                  $ticket    el de la venta, si ya existe
@@ -66,8 +70,12 @@ final readonly class FacturaParaLegado
         $portador = $cubiertos[0];
         $importe = static fn(int $boleto): int => $boleto === $portador ? $vigente["total"] : 0;
         $crear = [];
+        $rellenar = [];
         foreach ($cubiertos as $id) {
-            if ($alla[$id]["fg"] === null || $alla[$id]["uuid"] !== $uuid) {
+            $b = $alla[$id];
+            if ($b["fg"] !== null && $b["uuid"] === null && !$b["anulada"] && ($b["pendiente"] ?? false)) {
+                $rellenar[$b["fg"]] = $importe($id);
+            } elseif ($b["fg"] === null || $b["uuid"] !== $uuid) {
                 $crear[$id] = $importe($id);
             }
         }
@@ -90,12 +98,12 @@ final readonly class FacturaParaLegado
             $nuevo = ["id" => null, "identificador" => $portador, "boletos" => $cubiertos];
         }
 
-        return new self($anular, $crear, $importes, $nuevo);
+        return new self($anular, $crear, $importes, $nuevo, $rellenar);
     }
 
     public function vacio(): bool
     {
-        return $this->anular === [] && $this->crear === [] && $this->importes === [] && $this->ticket === null;
+        return $this->anular === [] && $this->crear === [] && $this->importes === [] && $this->ticket === null && $this->rellenar === [];
     }
 
     /** El UUID de un DTE para comparar (el legado lo guarda en mayúsculas); null si no parece uno. */

@@ -58,7 +58,7 @@ final readonly class BoletoParaLegado
             estado: Traduccion::estadoBoleto($b->getEstado()),
             precio: (int) ($b->getPrecio()?->getAmount() ?? 0),
             tipoDocumento: Traduccion::tipoDocumentoBoleto($venta->getCanal(), $venta->isCortesia()),
-            tipoPago: $venta->getTipoPago()?->getId(),
+            tipoPago: Traduccion::tipoPagoBoleto($venta->getCanal(), $venta->getTipoPago()?->getId()),
             moneda: $venta->getMoneda()?->getId(),
             estacion: $venta->getCanal() === CanalVenta::AGENCIA ? $venta->getAgencia()?->getId() : $venta->getEstacion()?->getId(),
             usuario: $venta->getUsuario()?->getId(),

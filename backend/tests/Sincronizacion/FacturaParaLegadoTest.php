@@ -12,10 +12,10 @@ final class FacturaParaLegadoTest extends TestCase
     private const DTE = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
     private const OTRO = "11111111-2222-3333-4444-555555555555";
 
-    /** @return array{fg: ?int, uuid: ?string, importe: int, anulada: bool} */
-    private static function fila(?int $fg = null, ?string $uuid = null, int $importe = 0, bool $anulada = false): array
+    /** @return array{fg: ?int, uuid: ?string, importe: int, anulada: bool, pendiente: bool} */
+    private static function fila(?int $fg = null, ?string $uuid = null, int $importe = 0, bool $anulada = false, bool $pendiente = false): array
     {
-        return ["fg" => $fg, "uuid" => $uuid, "importe" => $importe, "anulada" => $anulada];
+        return ["fg" => $fg, "uuid" => $uuid, "importe" => $importe, "anulada" => $anulada, "pendiente" => $pendiente];
     }
 
     public function testVentaDeDosAsientosTotalEnElPrimeroCeroEnElOtroYTicket(): void
@@ -131,6 +131,45 @@ final class FacturaParaLegadoTest extends TestCase
 
         $this->assertSame([502 => 50000], $plan->crear);
         $this->assertNull($plan->ticket);
+    }
+
+    public function testLasFilasPendientesSeRellenanEnVezDeCrearOtras(): void
+    {
+        $alla = [501 => self::fila(91, null, 0, false, true), 502 => self::fila(92, null, 0, false, true)];
+        $plan = FacturaParaLegado::calcular([501, 502], $alla, ["uuid" => self::DTE, "total" => 50000], [], null);
+
+        $this->assertSame([91 => 50000, 92 => 0], $plan->rellenar);
+        $this->assertSame([], $plan->crear);
+        $this->assertSame([], $plan->importes);
+        $this->assertSame(["id" => null, "identificador" => 501, "boletos" => [501, 502]], $plan->ticket);
+    }
+
+    public function testRellenadaNoQuedaNada(): void
+    {
+        $alla = [7 => self::fila(91, self::DTE, 25000)];
+
+        $this->assertTrue(FacturaParaLegado::calcular([7], $alla, ["uuid" => self::DTE, "total" => 25000], [], null)->vacio());
+    }
+
+    public function testSinDteLaPendienteSeQueda(): void
+    {
+        $this->assertTrue(FacturaParaLegado::calcular([7], [7 => self::fila(91, null, 0, false, true)], null, [], null)->vacio());
+    }
+
+    public function testUnaFilaSinDteQueNoEsLaPendienteNoSeToca(): void
+    {
+        $plan = FacturaParaLegado::calcular([7], [7 => self::fila(91, null, 0)], ["uuid" => self::DTE, "total" => 25000], [], null);
+
+        $this->assertSame([7 => 25000], $plan->crear);
+        $this->assertSame([], $plan->rellenar);
+    }
+
+    public function testLaPendienteDeUnoAnuladoNoSeRellena(): void
+    {
+        $alla = [501 => self::fila(91, null, 0, false, true), 502 => self::fila(92, null, 0, false, true)];
+        $plan = FacturaParaLegado::calcular([502], $alla, ["uuid" => self::DTE, "total" => 25000], [], null);
+
+        $this->assertSame([92 => 25000], $plan->rellenar);
     }
 
     public function testUuidNormalizado(): void

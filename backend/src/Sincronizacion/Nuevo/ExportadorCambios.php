@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sincronizacion\Nuevo;
 
+use App\Entity\Enum\CanalVenta;
 use App\Entity\Enum\EstadoBoletoAsiento;
 use App\Sincronizacion\Legado\ConexionLegado;
 use Doctrine\DBAL\Connection;
@@ -83,11 +84,14 @@ class ExportadorCambios
         };
     }
 
-    /** Estado, pasajero y asiento del boleto, como están ahora aquí. */
+    /** Estado, pasajero y asiento del boleto, como están ahora aquí; si es de la página, lo que el legado espera de ella. */
     private function boleto(int $id): void
     {
         $b = $this->db->fetchAssociative(
-            "SELECT b.legacy_id, b.estado, b.cliente_id, a.numero FROM boleto_asiento b JOIN asiento a ON a.id = b.asiento_id WHERE b.id = :id",
+            "SELECT b.legacy_id, b.estado, b.cliente_id, a.numero, v.canal FROM boleto_asiento b
+               JOIN asiento a ON a.id = b.asiento_id
+               LEFT JOIN boleto_venta v ON v.id = b.boleto_venta_id
+              WHERE b.id = :id",
             ["id" => $id],
         );
         if ($b === false || $b["legacy_id"] === null) {
@@ -96,5 +100,8 @@ class ExportadorCambios
         $estado = EstadoBoletoAsiento::from((string) $b["estado"]);
         $this->escritor->cambiarEstado((string) $b["legacy_id"], Traduccion::estadoBoleto($estado), null, "Cambio en FDN: " . $estado->etiqueta() . ".");
         $this->escritor->pasajero((string) $b["legacy_id"], (int) $b["cliente_id"]);
+        if ($b["canal"] === CanalVenta::WEB->value) {
+            $this->escritor->boletoWeb((string) $b["legacy_id"], $id);
+        }
     }
 }

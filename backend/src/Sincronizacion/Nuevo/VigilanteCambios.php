@@ -8,6 +8,7 @@ use App\Entity\BoletoAsiento;
 use App\Entity\BoletoVenta;
 use App\Entity\Cliente;
 use App\Entity\Encomienda;
+use App\Entity\Enum\CanalVenta;
 use App\Entity\Enum\EstadoBoletoAsiento;
 use App\Sincronizacion\Interruptor;
 use App\Venta\Excepcion\AsientosNoDisponibles;
@@ -131,6 +132,10 @@ class VigilanteCambios implements ResetInterface
         if ($e instanceof BoletoAsiento && isset($this->escritos[$e])) {
             $db->executeStatement("UPDATE boleto_asiento SET legacy_id = :l WHERE id = :id", ["l" => (string) $this->escritos[$e], "id" => $e->getId()]);
             unset($this->escritos[$e]);
+            // El id de aquí aún no existía al escribirlo allá: lo de la página lo lleva el exportador (`EscritorLegado::boletoWeb`).
+            if ($e->getBoletoVenta()?->getCanal() === CanalVenta::WEB) {
+                $this->encolar($db, "boleto", (int) $e->getId());
+            }
         } elseif ($e instanceof Encomienda && $this->interruptor->activo() && !$this->interruptor->soloTraer()) {
             $this->encolar($db, "encomienda", (int) $e->getId());
         }
