@@ -18,24 +18,30 @@
   <div class="@container flex flex-col gap-3">
     <!-- Filtros: el calendario sin días (la fecha es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
     <CalendarioSalidas :grilla="false" :empresas="false" :dias="false" extra-en-linea>
-      <SalidaBuscador v-model="salidaElegida" />
-      <!-- Filas de abajo: el id, el asiento y la clase; luego el canal, los del usuario, los reasignados y la empresa (como los demás chips, sin colores). -->
+      <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" aria-label="Id, asiento y clase">
+        <label class="filtro-campo">
+          <span class="text-sm font-medium">Id</span>
+          <InputText :model-value="String(borrador.id ?? '')" inputmode="numeric" size="small" class="w-24" aria-label="Id del boleto" @input="borrador.id = soloNumero($event)" />
+        </label>
+        <label class="filtro-campo">
+          <span class="text-sm font-medium">Asiento</span>
+          <InputText :model-value="String(borrador.asiento ?? '')" inputmode="numeric" size="small" class="w-20" aria-label="Número de asiento" @input="borrador.asiento = soloNumero($event)" />
+        </label>
+        <div class="chips" role="group" aria-label="Clase de asiento">
+          <span class="text-sm font-medium">Clase</span>
+          <button v-for="c in CLASES" :key="c" type="button" class="chip" :class="{ 'chip-on': borrador.clase === c }" :aria-pressed="borrador.clase === c" @click="borrador.clase = borrador.clase === c ? null : c">{{ c }}</button>
+        </div>
+      </div>
+      <!-- Horarios de la ruta fijada en la leyenda: filtran por salida. -->
+      <template #bajoLeyenda>
+        <div v-if="horarios.length" class="chips" role="group" aria-label="Horarios de la ruta">
+          <button v-for="s in horarios" :key="s.id" type="button" class="chip" :class="{ 'chip-on': borrador.salida === s.id }" :aria-pressed="borrador.salida === s.id" v-tooltip.top="`Salida #${s.id}`" @click="elegirHorario(s.id)">{{ etiquetaHorario(s) }}</button>
+        </div>
+      </template>
+      <!-- Filas de abajo: el canal, los del usuario, los reasignados y la empresa (como los demás chips, sin colores). -->
       <template #abajo>
         <div class="flex w-full flex-col gap-2">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" aria-label="Id, asiento y clase">
-            <label class="filtro-campo">
-              <span class="text-sm font-medium">Id</span>
-              <InputText :model-value="String(borrador.id ?? '')" inputmode="numeric" size="small" class="w-24" aria-label="Id del boleto" @input="borrador.id = soloNumero($event)" />
-            </label>
-            <label class="filtro-campo">
-              <span class="text-sm font-medium">Asiento</span>
-              <InputText :model-value="String(borrador.asiento ?? '')" inputmode="numeric" size="small" class="w-20" aria-label="Número de asiento" @input="borrador.asiento = soloNumero($event)" />
-            </label>
-            <div class="chips" role="group" aria-label="Clase de asiento">
-              <span class="text-sm font-medium">Clase</span>
-              <button v-for="c in CLASES" :key="c" type="button" class="chip" :class="{ 'chip-on': borrador.clase === c }" :aria-pressed="borrador.clase === c" @click="borrador.clase = borrador.clase === c ? null : c">{{ c }}</button>
-            </div>
-          </div>
           <div class="chips" role="group" aria-label="Mis boletos, estado y canal de venta">
             <button type="button" class="chip" :class="{ 'chip-on': borrador.mios }" :aria-pressed="borrador.mios" v-tooltip.top="'Solo los que vendió usted'" @click="borrador.mios = !borrador.mios">Mis boletos</button>
             <button type="button" class="chip" :class="{ 'chip-on': soloReasignados }" :aria-pressed="soloReasignados" v-tooltip.top="'Solo los reasignados'" @click="borrador.estados = soloReasignados ? [] : ['reasignado']">Reasignado</button>
@@ -59,8 +65,6 @@
     <div class="acciones" role="toolbar" aria-label="Acciones del boleto elegido">
       <div class="acciones-izq">
         <div v-if="elegido" class="acciones-elegido">
-          <span class="font-semibold">#{{ elegido.id }}</span>
-          <span class="truncate text-sm text-muted-color">asiento {{ elegido.asiento }} · {{ elegido.clienteBoleto?.nombre ?? "sin pasajero" }}</span>
           <Button text rounded size="small" severity="secondary" class="tap-target" aria-label="Quitar selección" v-tooltip.top="'Quitar selección'" @click="elegido = null"
             ><template #icon><icon name="close" /></template
           ></Button>
@@ -144,7 +148,7 @@ import type { CanalVenta, EstadoBoleto, TipoDocumento } from "@/core/boleto/type
 import type { BoletoFila, OpcionesBoletos, OrdenBoletos, PaginaBoletos } from "@/core/boleto/types";
 import { HttpError } from "@/core/http";
 import { notify } from "@/core/notify";
-import { aDia } from "@/core/salida/filtro";
+import { horaMinuto } from "@/core/salida/calendario";
 import type { SalidaCalendario } from "@/core/salida/types";
 import { fecha, hora } from "@/core/venta/modelo";
 import BitacoraDialog from "@/shared/bitacora/BitacoraDialog.vue";
@@ -162,7 +166,6 @@ import RevertirBoletoDialog from "./RevertirBoletoDialog.vue";
 import ChequearBoletoDialog from "./ChequearBoletoDialog.vue";
 import ConsultarBoletoDialog from "./ConsultarBoletoDialog.vue";
 import CorreoBoletoDialog from "./CorreoBoletoDialog.vue";
-import SalidaBuscador from "./SalidaBuscador.vue";
 
 interface Columna extends GridColumn {
   /** Orden del backend al hacer clic en el título. */
@@ -303,9 +306,6 @@ const borradorModificado = computed(() => borrador.id !== null || borrador.asien
 const soloReasignados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "reasignado");
 const soloAnulados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "anulado");
 
-/** La salida elegida en el buscador: sus boletos, en cualquier fecha de venta. */
-const salidaElegida = ref<SalidaCalendario | null>(null);
-watch(salidaElegida, (s) => (borrador.salida = s?.id ?? null));
 // La empresa sale de los controles del calendario (también acota las salidas del buscador).
 const calendario = useCalendarioSalidasStore();
 watch(
@@ -313,15 +313,28 @@ watch(
   (e) => (borrador.empresa = e),
   { immediate: true },
 );
-// La ruta fijada en la leyenda filtra los boletos (y acota el buscador de la salida).
+// La ruta fijada en la leyenda filtra los boletos; sus horarios (los chips de abajo) filtran por salida.
 watch(
   () => calendario.fijada,
   (r) => {
     borrador.ruta = r;
+    borrador.salida = null;
     aplicar();
   },
   { immediate: true },
 );
+/** Las salidas de la ruta fijada que se ven, por hora. */
+const horarios = computed<SalidaCalendario[]>(() =>
+  calendario.fijada === null ? [] : calendario.visibles.filter((s) => s.rutaId === calendario.fijada).sort((a, b) => a.fecha.localeCompare(b.fecha)),
+);
+const etiquetaHorario = (s: SalidaCalendario) => {
+  const bus = s.busId !== null ? calendario.busPorId.get(s.busId)?.codigo : null;
+  return [horaMinuto(s.fecha), bus ? `bus ${bus}` : null].filter(Boolean).join(" · ");
+};
+/** Pulsar un horario lo elige como salida (otra vez lo quita). */
+function elegirHorario(id: number) {
+  borrador.salida = borrador.salida === id ? null : id;
+}
 /** Las empresas del filtro, en `EMPRESAS_ORDEN`. */
 const empresasFiltro = computed(() => {
   const rango = (nombre: string) => {
@@ -358,7 +371,6 @@ const INICIAL_DOCUMENTO: Record<TipoDocumento, string> = { factura: "F", pendien
 const inicialDocumento = (d: TipoDocumento) => INICIAL_DOCUMENTO[d] ?? d.charAt(0).toUpperCase();
 
 function limpiar() {
-  salidaElegida.value = null;
   calendario.fijada = null;
   Object.assign(borrador, { id: null, asiento: null, clase: null, salida: null, ruta: null, canales: [], mios: false, estados: [] });
 }
@@ -383,9 +395,10 @@ watch(
 // Otro día: la lista vuelve a la primera página y la salida elegida, si era de otro día, se suelta.
 watch(
   () => calendario.fecha,
-  (dia) => {
+  () => {
     pagina.value = { ...pagina.value, pagina: 1 };
-    if (salidaElegida.value && aDia(new Date(salidaElegida.value.fecha)) !== dia) salidaElegida.value = null;
+    // Los horarios son del día visto: al cambiarlo, la salida elegida se suelta.
+    borrador.salida = null;
   },
 );
 onBeforeUnmount(() => clearTimeout(espera));
@@ -514,7 +527,6 @@ function desdeRuta() {
   const id = Number(route.query.id);
   if (!Number.isInteger(id) || id <= 0) return false;
   Object.assign(borrador, { ...filtroInicial(), empresa: calendario.empresa, id });
-  salidaElegida.value = null;
   calendario.fijada = null;
   aplicado.value = structuredClone(toRaw(borrador));
   consultarId.value = id;
@@ -671,6 +683,32 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+/* La leyenda de rutas con el tamaño de los chips de empresas (sin la sombra ni el margen de la grilla). */
+:deep(.leyenda) {
+  gap: 0.375rem;
+}
+:deep(.leyenda > *) {
+  margin-bottom: 0;
+}
+:deep(.leyenda__item) {
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  gap: 0.3rem;
+  box-shadow: none;
+  max-width: none;
+}
+:deep(.leyenda__item.leyenda__item--activa) {
+  border: 1px solid var(--p-primary-color);
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+:deep(.leyenda__item.leyenda__item--activa .leyenda__color) {
+  background: var(--p-primary-contrast-color);
+}
+:deep(.leyenda__mas) {
+  padding: 0.125rem 0.625rem;
 }
 .tarjeta {
   display: flex;

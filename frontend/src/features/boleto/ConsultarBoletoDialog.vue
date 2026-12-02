@@ -21,8 +21,8 @@
 
       <section class="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
         <Dato titulo="Viaje">
-          <div class="font-medium">{{ b.sube }} → {{ b.baja }}</div>
-          <div class="text-xs text-muted-color">{{ b.ruta }}</div>
+          <div><span class="text-muted-color">Sube en</span> <span class="font-medium">{{ b.subeAlias ?? b.sube }}</span></div>
+          <div><span class="text-muted-color">Baja en</span> <span class="font-medium">{{ b.bajaAlias ?? b.baja }}</span></div>
         </Dato>
         <Dato titulo="Asiento y clase">
           <div class="font-medium">{{ b.asiento }} · clase {{ b.clase }}</div>
@@ -34,10 +34,6 @@
         <Dato titulo="Pasajero">
           <div class="font-medium">{{ b.clienteBoleto?.nombre ?? '—' }}</div>
           <div v-if="b.clienteBoleto?.documento" class="text-xs text-muted-color">Doc. {{ b.clienteBoleto.documento }}</div>
-        </Dato>
-        <Dato titulo="Cliente del documento">
-          <div class="font-medium">{{ b.clienteDocumento?.nombre ?? '—' }}</div>
-          <div v-if="b.clienteDocumento" class="text-xs text-muted-color">NIT {{ b.clienteDocumento.documento }}<template v-if="b.clienteDocumento.email"> · {{ b.clienteDocumento.email }}</template></div>
         </Dato>
         <Dato titulo="Venta">
           <div class="font-medium">#{{ b.venta.id }} · {{ CANALES[b.venta.canal] ?? b.venta.canal }}<template v-if="b.venta.agencia"> ({{ b.venta.agencia }})</template></div>

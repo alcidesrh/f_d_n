@@ -21,6 +21,7 @@
         ><slot /><template v-if="$slots.abajo" #abajo><slot name="abajo" /></template
       ></ControlesCalendario>
       <LeyendaRutas />
+      <slot name="bajoLeyenda" />
       <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
       <Message v-if="grilla && store.datos?.truncado" severity="warn" :closable="false">Hay más salidas de las que se pueden mostrar: acote el filtro o elija menos días.</Message>
     </div>
