@@ -61,7 +61,7 @@
         >
         <span
           v-if="v.salida.empresa"
-          class="font-semibold normal-case tracking-normal opacity-80"
+          class="font-semibold normal-case tracking-normal opacity-80 ml-auto"
           >{{ v.salida.empresa }}</span
         >
       </header>
@@ -73,8 +73,11 @@
           al destino.
         -->
         <ol class="m-0 flex list-none flex-col p-0">
-          <li class="relative pb-12 pl-16">
-            <span class="carretera text-marca-700" aria-hidden="true">
+          <li class="relative pb-8 pl-16">
+            <span
+              class="carretera text-marca-700 opacity-50"
+              aria-hidden="true"
+            >
               <icon
                 name="bus-lado"
                 class="carretera__bus carretera__bus--origen -scale-x-100"
@@ -110,7 +113,7 @@
         </ol>
 
         <!-- Asientos -->
-        <div>
+        <div class="mt-3 px-3">
           <table class="w-full border-collapse text-sm">
             <thead>
               <tr
@@ -128,7 +131,7 @@
                 :key="a.asiento"
                 class="border-t border-surface-200"
               >
-                <td class="py-1.5 pr-3 font-bold tabular-nums">
+                <td class="py-1.5 pr-3 font-bold tabular-nums text-sm">
                   {{ a.numero }}
                 </td>
                 <td class="py-1.5">
