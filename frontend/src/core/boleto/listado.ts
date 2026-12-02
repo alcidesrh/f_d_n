@@ -63,6 +63,8 @@ export interface FiltroBoletos {
   destino: number | null
   /** Id de la empresa de la salida. */
   empresa: number | null
+  /** Id de la ruta de la salida (la fijada en la leyenda del calendario). */
+  ruta: number | null
   /** Canales de la venta; vacío = todos. */
   canales: CanalVenta[]
   /** Solo las ventas creadas por el usuario de la sesión. */
@@ -92,6 +94,7 @@ export function filtroInicial(desde: string | null = null, hasta: string | null 
     origen: null,
     destino: null,
     empresa: null,
+    ruta: null,
     canales: [],
     mios: false,
   }
@@ -119,6 +122,7 @@ export function aQuery(f: FiltroBoletos, p: Pagina): string {
   poner('origen', f.origen)
   poner('destino', f.destino)
   poner('empresa', f.empresa)
+  poner('ruta', f.ruta)
   poner('canal', f.canales.join(','))
   poner('mios', f.mios ? 1 : null)
   q.set('pagina', String(p.pagina))

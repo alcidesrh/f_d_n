@@ -64,14 +64,16 @@ final class FiltroBoletosTest extends TestCase
         $this->assertSame("fecha", $f->orden);
         $this->assertFalse($f->descendente);
         $this->assertNull($f->empresa);
+        $this->assertNull($f->ruta);
         $this->assertFalse($f->mios);
     }
 
-    public function testEmpresaYSoloMisBoletos(): void
+    public function testEmpresaRutaYSoloMisBoletos(): void
     {
-        $f = FiltroBoletos::desdeQuery(["empresa" => " 3 ", "mios" => "1"], self::hoy());
+        $f = FiltroBoletos::desdeQuery(["empresa" => " 3 ", "ruta" => " 9 ", "mios" => "1"], self::hoy());
 
         $this->assertSame(3, $f->empresa);
+        $this->assertSame(9, $f->ruta);
         $this->assertTrue($f->mios);
         $this->assertFalse(FiltroBoletos::desdeQuery(["mios" => "0"], self::hoy())->mios);
     }

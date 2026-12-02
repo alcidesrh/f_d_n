@@ -307,6 +307,7 @@ final class ListadoBoletos
             "b.id" => $f->id,
             "IDENTITY(b.reasignadoDe)" => $f->reasignadoDe,
             "s.id" => $f->salida,
+            "r.id" => $f->ruta,
             "IDENTITY(s.empresa)" => $f->empresa,
             "t.origen" => $f->origen,
             "t.destino" => $f->destino,

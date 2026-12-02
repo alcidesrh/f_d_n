@@ -2,10 +2,11 @@
   Boletos (el "Boletos" del legado): arriba, los filtros (se aplican al
   cambiar; el id y el asiento, con retardo): el calendario de salidas sin la
   grilla y sin días: su fecha es el día de las salidas cuyos boletos se ven
-  (hoy, al abrir), y su hora y las rutas de la leyenda acotan el buscador de
-  la salida (por ruta, parada, bus o id; borrarla la suelta). Luego el id, el
-  asiento y la clase; debajo, el canal, «Mis boletos» (los que vendió el
-  usuario), «Reasignado» y la empresa. Debajo, el panel de acciones sobre el boleto elegido y la
+  (hoy, al abrir), y su hora acota el buscador de la salida (por ruta, parada,
+  bus o id; borrarla la suelta). La ruta fijada en la leyenda acota el
+  buscador y filtra los boletos. Luego el id, el asiento y la clase; debajo,
+  «Mis boletos» (los que vendió el usuario), «Reasignado», «Anulados», el
+  canal y la empresa. Debajo, el panel de acciones sobre el boleto elegido y la
   lista paginada en el servidor. Se elige un boleto con un clic (o Enter) y el panel
   ofrece Consultar, Cancelar, Revertir, Anular, Chequear, Reasignar, Correo, Imp.
   factura, Bitácora y Chat; cada acción explica por qué no se puede si no se
@@ -35,13 +36,14 @@
               <button v-for="c in CLASES" :key="c" type="button" class="chip" :class="{ 'chip-on': borrador.clase === c }" :aria-pressed="borrador.clase === c" @click="borrador.clase = borrador.clase === c ? null : c">{{ c }}</button>
             </div>
           </div>
-          <div class="chips" role="group" aria-label="Canal de venta y más filtros">
-            <button v-for="c in CANALES" :key="c.valor" type="button" class="chip" :class="{ 'chip-on': borrador.canales.includes(c.valor) }" :aria-pressed="borrador.canales.includes(c.valor)" @click="alternarCanal(c.valor)">{{ c.etiqueta }}</button>
+          <div class="chips" role="group" aria-label="Mis boletos, estado y canal de venta">
             <button type="button" class="chip" :class="{ 'chip-on': borrador.mios }" :aria-pressed="borrador.mios" v-tooltip.top="'Solo los que vendió usted'" @click="borrador.mios = !borrador.mios">Mis boletos</button>
             <button type="button" class="chip" :class="{ 'chip-on': soloReasignados }" :aria-pressed="soloReasignados" v-tooltip.top="'Solo los reasignados'" @click="borrador.estados = soloReasignados ? [] : ['reasignado']">Reasignado</button>
+            <button type="button" class="chip" :class="{ 'chip-on': soloAnulados }" :aria-pressed="soloAnulados" v-tooltip.top="'Solo los anulados'" @click="borrador.estados = soloAnulados ? [] : ['anulado']">Anulados</button>
+            <button v-for="c in CANALES" :key="c.valor" type="button" class="chip" :class="{ 'chip-on': borrador.canales.includes(c.valor) }" :aria-pressed="borrador.canales.includes(c.valor)" @click="alternarCanal(c.valor)">{{ c.etiqueta }}</button>
           </div>
           <div v-if="(calendario.opciones?.empresas.length ?? 0) > 1" class="chips" role="group" aria-label="Empresa">
-            <button v-for="e in calendario.opciones?.empresas ?? []" :key="e.id" type="button" class="chip" :class="{ 'chip-on': calendario.empresa === e.id }" :aria-pressed="calendario.empresa === e.id" @click="calendario.empresa = calendario.empresa === e.id ? null : e.id">{{ e.nombre }}</button>
+            <button v-for="e in empresasFiltro" :key="e.id" type="button" class="chip" :class="{ 'chip-on': calendario.empresa === e.id }" :aria-pressed="calendario.empresa === e.id" @click="calendario.empresa = calendario.empresa === e.id ? null : e.id">{{ e.nombre }}</button>
           </div>
         </div>
       </template>
@@ -86,6 +88,11 @@
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
     <DataGrid :columns="columnasGrid" :rows="datos?.items ?? []" :row-key="(r) => String((r as BoletoFila).id)" :loading="cargando" :selected-keys="seleccion" density="compact" :card-fields="4" max-height="calc(100dvh - 14rem)" row-clickable resizable hideable :row-class="claseFila" @row-click="elegir($event as BoletoFila)" @sort="ordenar" @resize="redimensionar" @hide="ocultar">
+      <!-- El asiento se titula con su ícono solo (el nombre queda en el tooltip y en «Columnas»). -->
+      <template #header="{ column }">
+        <span v-if="column.key === 'asiento'" class="inline-flex" role="img" aria-label="Asiento" v-tooltip.top="'Asiento'"><icon name="airline-seat-recline-normal" /></span>
+        <template v-else>{{ column.label }}</template>
+      </template>
       <template #cell="{ row, column }">
         <span v-if="column.key === 'estado'" class="estado" :class="`estado--${f(row).estado}`" :title="etiquetaEstado(f(row).estado).etiqueta">{{ inicialEstado(f(row).estado) }}</span>
         <span v-else-if="column.key === 'documento'" class="estado" :class="`documento--${f(row).documento.tipo}`" :title="texto(f(row), 'documento')">{{ inicialDocumento(f(row).documento.tipo) }}</span>
@@ -165,32 +172,40 @@ interface Columna extends GridColumn {
 }
 
 /**
- * Las del legado: quién y dónde se vendió junto al asiento, la ruta tras el
- * cliente, y estado y documento al final. Estaciones con alias y usuario con
- * su username (el nombre completo, en el tooltip).
+ * El orden de la pantalla: el id y la ruta, la salida, sube y baja, el asiento
+ * (solo su ícono), cuándo se creó, dónde y quién lo vendió, el precio, el
+ * cliente, y estado y documento al final. Las ocultas por defecto siguen
+ * después. Estaciones con alias y usuario con su username (el nombre completo,
+ * en el tooltip).
  */
 const COLUMNAS: Columna[] = [
   { key: "id", label: "ID", width: "5.5rem", orden: "id", align: "end" },
-  { key: "fecha", label: "Fecha salida", width: "10rem", orden: "fecha" },
-  { key: "asiento", label: "Asiento", width: "5.5rem", orden: "numero", align: "end" },
-  { key: "usuario", label: "User", width: "8rem" },
-  { key: "estacion", label: "Estación", width: "6.5rem" },
+  { key: "ruta", label: "Ruta", width: "2fr", minWidth: "10rem", orden: "ruta" },
+  { key: "fecha", label: "Salida", width: "10rem", orden: "fecha" },
   { key: "sube", label: "Sube en", width: "6.5rem" },
   { key: "baja", label: "Baja en", width: "6.5rem" },
+  { key: "asiento", label: "Asiento", width: "5.5rem", orden: "numero", align: "end" },
+  { key: "creada", label: "Creado", width: "10rem", orden: "creada", oculta: true },
+  { key: "estacion", label: "Estación", width: "6.5rem" },
+  { key: "usuario", label: "User", width: "8rem" },
+  { key: "precio", label: "Precio", width: "7rem", align: "end" },
+  { key: "clienteBoleto", label: "Cliente", width: "14rem", orden: "clienteBoleto" },
+  { key: "estado", label: "Estado", width: "5.5rem", align: "center" },
+  { key: "documento", label: "Documento", width: "6.5rem", align: "center" },
   { key: "clase", label: "Clase", width: "4.5rem", align: "center", oculta: true },
   { key: "referenciaExterna", label: "Ref. externa", width: "9rem", oculta: true },
   { key: "autorizacion", label: "Autorización tarjeta", width: "9rem", oculta: true },
   { key: "clienteDocumento", label: "Cliente documento", width: "14rem", orden: "clienteDocumento", oculta: true },
-  { key: "clienteBoleto", label: "Cliente boleto", width: "14rem", orden: "clienteBoleto" },
-  { key: "ruta", label: "Ruta", width: "2fr", minWidth: "10rem", orden: "ruta" },
   { key: "tipoPago", label: "Tipo pago", width: "7rem", oculta: true },
-  { key: "precio", label: "Precio", width: "7rem", align: "end" },
   { key: "reasignadoDe", label: "Reasignado de", width: "7rem", align: "end", oculta: true },
   { key: "empresa", label: "Empresa", width: "8rem", oculta: true },
-  { key: "creada", label: "Fecha creación", width: "10rem", orden: "creada", oculta: true },
-  { key: "estado", label: "Estado", width: "5.5rem", align: "center" },
-  { key: "documento", label: "Documento", width: "6.5rem", align: "center" },
 ];
+
+/**
+ * Las empresas del filtro en este orden (por el nombre que se muestra); las que
+ * no estén van al final, en el orden del servidor.
+ */
+const EMPRESAS_ORDEN = ["PIONERA", "MAYA DE ORO", "ROSITA", "STARBUS-TRPACIF", "CORP PIONERA", "MITOCHA"];
 
 const BOTONES: Array<{ accion: AccionBoleto; etiqueta: string; icono: string; ayuda: string; severidad?: "warn" | "danger" }> = [
   { accion: "consultar", etiqueta: "Consultar", icono: "visibility-outline", ayuda: "Ver todos los datos del boleto" },
@@ -284,8 +299,9 @@ function ocultar(key: string) {
 }
 
 // —— Filtros ——
-const borradorModificado = computed(() => borrador.id !== null || borrador.asiento !== null || borrador.clase !== null || borrador.salida !== null || borrador.canales.length > 0 || borrador.mios || borrador.estados.length > 0);
+const borradorModificado = computed(() => borrador.id !== null || borrador.asiento !== null || borrador.clase !== null || borrador.salida !== null || borrador.ruta !== null || borrador.canales.length > 0 || borrador.mios || borrador.estados.length > 0);
 const soloReasignados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "reasignado");
+const soloAnulados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "anulado");
 
 /** La salida elegida en el buscador: sus boletos, en cualquier fecha de venta. */
 const salidaElegida = ref<SalidaCalendario | null>(null);
@@ -297,6 +313,23 @@ watch(
   (e) => (borrador.empresa = e),
   { immediate: true },
 );
+// La ruta fijada en la leyenda filtra los boletos (y acota el buscador de la salida).
+watch(
+  () => calendario.fijada,
+  (r) => {
+    borrador.ruta = r;
+    aplicar();
+  },
+  { immediate: true },
+);
+/** Las empresas del filtro, en `EMPRESAS_ORDEN`. */
+const empresasFiltro = computed(() => {
+  const rango = (nombre: string) => {
+    const i = EMPRESAS_ORDEN.indexOf(nombre.toUpperCase());
+    return i === -1 ? EMPRESAS_ORDEN.length : i;
+  };
+  return [...(calendario.opciones?.empresas ?? [])].sort((a, b) => rango(a.nombre) - rango(b.nombre));
+});
 
 /** Pasa el borrador a filtro aplicado (si cambió algo) y vuelve a la primera página. */
 function aplicar() {
@@ -326,7 +359,8 @@ const inicialDocumento = (d: TipoDocumento) => INICIAL_DOCUMENTO[d] ?? d.charAt(
 
 function limpiar() {
   salidaElegida.value = null;
-  Object.assign(borrador, { id: null, asiento: null, clase: null, salida: null, canales: [], mios: false, estados: [] });
+  calendario.fijada = null;
+  Object.assign(borrador, { id: null, asiento: null, clase: null, salida: null, ruta: null, canales: [], mios: false, estados: [] });
 }
 
 // Los filtros se aplican al cambiar; el id y el asiento esperan a que se deje de escribir.
@@ -481,6 +515,7 @@ function desdeRuta() {
   if (!Number.isInteger(id) || id <= 0) return false;
   Object.assign(borrador, { ...filtroInicial(), empresa: calendario.empresa, id });
   salidaElegida.value = null;
+  calendario.fijada = null;
   aplicado.value = structuredClone(toRaw(borrador));
   consultarId.value = id;
   dialogo.value = "consultar";

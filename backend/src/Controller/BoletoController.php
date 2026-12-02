@@ -85,7 +85,7 @@ final class BoletoController extends AbstractController
      * `?desde&hasta` (AAAA-MM-DD; por defecto ±30 días), `id`, `reasignado`,
      * `salida`, `documento`, `estado` (separados por coma), `asiento`,
      * `clase`, `serie`, `factura`, `origen`, `destino`, `referencia`,
-     * `autorizacion`, `clienteDocumento`, `clienteBoleto`, `empresa`, `mios=1`
+     * `autorizacion`, `clienteDocumento`, `clienteBoleto`, `empresa`, `ruta`, `mios=1`
      * (solo las ventas del usuario), `pagina`,
      * `porPagina`, `orden`, `dir`.
      */

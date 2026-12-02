@@ -4,13 +4,18 @@
   abren aquí mismo (`ver`).
 -->
 <template>
-  <Dialog :visible="visible" modal :header="`Boleto ${id ?? ''}`" class="w-[min(44rem,calc(100vw-1rem))]" @update:visible="emit('update:visible', $event)" @show="cargar">
+  <Dialog :visible="visible" modal class="w-[min(44rem,calc(100vw-1rem))]" @update:visible="emit('update:visible', $event)" @show="cargar">
+    <template #header>
+      <span class="p-dialog-title flex items-center gap-1">
+        Boleto {{ id ?? '' }}
+        <Button v-if="b" text rounded size="small" severity="secondary" aria-label="Copiar el id" v-tooltip.bottom="'Copiar el id'" @click="copiarId"><template #icon><icon name="content-copy-outline" /></template></Button>
+      </span>
+    </template>
     <Skeleton v-if="cargando" height="16rem" />
     <Message v-else-if="error" severity="error" :closable="false">{{ error }}</Message>
     <div v-else-if="b" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2">
         <Tag :value="etiquetaEstado(b.estado).etiqueta" :severity="etiquetaEstado(b.estado).severidad" />
-        <span class="text-sm text-muted-color">Asiento {{ b.asiento }} · clase {{ b.clase }}</span>
         <span class="ml-auto text-lg font-semibold tabular-nums">{{ b.precio?.texto ?? '—' }}<span v-if="b.sinCobro" class="ml-1 text-xs font-normal text-muted-color">(sin cobro)</span></span>
       </div>
 
@@ -18,6 +23,9 @@
         <Dato titulo="Viaje">
           <div class="font-medium">{{ b.sube }} → {{ b.baja }}</div>
           <div class="text-xs text-muted-color">{{ b.ruta }}</div>
+        </Dato>
+        <Dato titulo="Asiento y clase">
+          <div class="font-medium">{{ b.asiento }} · clase {{ b.clase }}</div>
         </Dato>
         <Dato titulo="Salida">
           <div class="font-medium">{{ fecha(b.salida.fecha) }} {{ hora(b.salida.fecha) }}</div>
@@ -82,6 +90,7 @@ import { fetchDetalleBoleto } from '@/core/boleto/api'
 import { documentoTexto, etiquetaEstado } from '@/core/boleto/listado'
 import type { DetalleBoleto } from '@/core/boleto/types'
 import { HttpError } from '@/core/http'
+import { notify } from '@/core/notify'
 import { fecha, hora } from '@/core/venta/modelo'
 
 const props = defineProps<{ visible: boolean; id: number | null }>()
@@ -117,6 +126,17 @@ async function cargar() {
     if (n === pedido) error.value = e instanceof HttpError ? e.message : 'No se pudo cargar el boleto.'
   } finally {
     if (n === pedido) cargando.value = false
+  }
+}
+
+/** Copia el id del boleto (solo el número). */
+async function copiarId() {
+  if (!b.value) return
+  try {
+    await navigator.clipboard.writeText(String(b.value.id))
+    notify.success('Id copiado')
+  } catch {
+    notify.error('No se pudo copiar: el navegador no lo permitió.')
   }
 }
 
