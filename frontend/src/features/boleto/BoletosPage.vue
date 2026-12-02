@@ -324,9 +324,7 @@ watch(
   { immediate: true },
 );
 /** Las salidas de la ruta fijada que se ven, por hora. */
-const horarios = computed<SalidaCalendario[]>(() =>
-  calendario.fijada === null ? [] : calendario.visibles.filter((s) => s.rutaId === calendario.fijada).sort((a, b) => a.fecha.localeCompare(b.fecha)),
-);
+const horarios = computed<SalidaCalendario[]>(() => (calendario.fijada === null ? [] : calendario.visibles.filter((s) => s.rutaId === calendario.fijada).sort((a, b) => a.fecha.localeCompare(b.fecha))));
 const etiquetaHorario = (s: SalidaCalendario) => {
   const bus = s.busId !== null ? calendario.busPorId.get(s.busId)?.codigo : null;
   return [horaMinuto(s.fecha), bus ? `bus ${bus}` : null].filter(Boolean).join(" · ");
@@ -570,6 +568,7 @@ onMounted(async () => {
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.5rem 1rem;
+  margin-bottom: 5px;
 }
 .acciones-izq {
   display: flex;
