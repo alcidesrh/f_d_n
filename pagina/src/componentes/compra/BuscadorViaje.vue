@@ -6,7 +6,6 @@
   <form class="flex flex-col gap-3" @submit.prevent>
     <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr]">
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
-        <span class="text-sm font-medium">{{ t('buscador.origen') }}</span>
         <SelectorEstacion
           v-model="busqueda.origen"
           :grupos="gruposOrigen"
@@ -33,7 +32,6 @@
       </Button>
 
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5 lg:col-start-3 lg:row-start-1">
-        <span class="text-sm font-medium">{{ t('buscador.destino') }}</span>
         <SelectorEstacion
           v-model="busqueda.destino"
           :grupos="gruposDestino"
@@ -49,7 +47,6 @@
     <!-- Mismas columnas que origen ⇄ destino: la ida bajo el origen, el interruptor bajo ⇄ y el regreso bajo el destino. -->
     <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr]">
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
-        <span class="text-sm font-medium">{{ t('buscador.fechaIda') }}</span>
         <DatePicker
           v-model="fechaIda"
           :min-date="hoy"

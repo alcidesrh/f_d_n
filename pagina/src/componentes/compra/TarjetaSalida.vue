@@ -37,31 +37,12 @@
               class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700"
               >{{ t("salidas.aprox") }}</span
             >
-            <span v-if="s.llegada" class="text-sm font-medium text-slate-700">
-              <icon name="arrow-right" size="0.85rem" class="align-[-1px]" />
-              {{ t("salidas.llega") }} {{ hora(s.llegada, region)
-              }}<sup
-                v-if="diasLlegada > 0"
-                class="ml-0.5 font-semibold text-acento-700"
-                >{{ t("salidas.masDias", diasLlegada) }}</sup
-              >
-            </span>
           </span>
           <span
-            class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-slate-600"
+            v-if="tiempo"
+            class="inline-flex items-center gap-1 text-sm font-medium text-slate-600"
+            ><icon name="clock" size="0.95rem" />{{ tiempo }}</span
           >
-            <span v-if="s.empresa" class="font-bold text-slate-800">{{
-              s.empresa
-            }}</span>
-            <span v-if="tiempo" class="inline-flex items-center gap-1"
-              ><icon name="clock" size="0.95rem" />{{ tiempo }}</span
-            >
-            <span class="inline-flex items-center gap-1"
-              ><icon name="route" size="0.95rem" />{{
-                t("salidas.paradas", s.paradas)
-              }}</span
-            >
-          </span>
           <span
             v-if="!s.subeEnOrigen && s.rutaOrigen"
             class="text-xs font-medium text-slate-600"
@@ -174,7 +155,7 @@ import { gsap } from "gsap";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { REGION, type Idioma } from "@/i18n";
-import { diasEntre, duracion, hora, porcentajeOcupado } from "@/modelo";
+import { duracion, hora, porcentajeOcupado } from "@/modelo";
 import type { Salida } from "@/tipos";
 
 const props = defineProps<{
@@ -228,7 +209,4 @@ const horaSube = computed(
   () => props.s.salida ?? (props.s.subeEnOrigen ? props.s.salidaInicio : null),
 );
 const tiempo = computed(() => duracion(horaSube.value, props.s.llegada));
-const diasLlegada = computed(() =>
-  diasEntre(horaSube.value ?? props.s.salidaInicio, props.s.llegada),
-);
 </script>

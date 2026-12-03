@@ -41,32 +41,19 @@
     <article
       v-for="(v, i) in carrito.viajes"
       :key="`${v.salida.id}-${v.trayecto.id}`"
-      class="overflow-hidden rounded-xl border border-surface-200"
     >
       <header
-        class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wide"
-        :class="
-          i === 0
-            ? 'bg-marca-50 text-marca-700'
-            : 'bg-acento-50 text-acento-700'
-        "
+        v-if="carrito.viajes.length === 2"
+        class="flex items-center gap-1.5 pb-2 text-xs font-bold uppercase tracking-wide"
+        :class="i === 0 ? 'text-marca-700' : 'text-acento-700'"
       >
-        <span
-          v-if="carrito.viajes.length === 2"
-          class="flex items-center gap-1.5"
-          ><icon
-            :name="i === 0 ? 'arrow-right' : 'arrow-back-up'"
-            size="0.95rem"
-          />{{ t(i === 0 ? "salidas.ida" : "salidas.regreso") }}</span
-        >
-        <span
-          v-if="v.salida.empresa"
-          class="font-semibold normal-case tracking-normal opacity-80 ml-auto"
-          >{{ v.salida.empresa }}</span
-        >
+        <icon
+          :name="i === 0 ? 'arrow-right' : 'arrow-back-up'"
+          size="0.95rem"
+        />{{ t(i === 0 ? "salidas.ida" : "salidas.regreso") }}
       </header>
 
-      <div class="flex flex-col gap-3 px-3 py-3">
+      <div class="flex flex-col gap-3">
         <!--
           Ruta como una carretera que sale del origen y llega al destino sin tocarlos: el bus
           sale del origen (hacia la izquierda), dobla, baja por la carretera y dobla para entrar
@@ -112,34 +99,27 @@
           </li>
         </ol>
 
-        <!-- Asientos -->
-        <div class="mt-3 px-3">
-          <table class="w-full border-collapse text-sm">
-            <thead>
-              <tr
-                class="text-left text-xs font-semibold uppercase tracking-wide text-muted-color"
-              >
-                <th class="pb-1 pr-3 font-semibold">
-                  {{ t("pago.colAsiento") }}
-                </th>
-                <th class="pb-1 font-semibold">{{ t("pago.colClase") }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="a in v.asientos"
-                :key="a.asiento"
-                class="border-t border-surface-200"
-              >
-                <td class="py-1.5 pr-3 font-bold tabular-nums text-sm">
-                  {{ a.numero }}
-                </td>
-                <td class="py-1.5">
-                  {{ t(a.clase === "B" ? "salidas.claseB" : "salidas.claseA") }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- Croquis en miniatura: los asientos del cliente marcados y numerados; el resto, gris. -->
+        <div v-if="croquis[v.salida.id]" class="mx-auto">
+          <BusMap
+            :elementos="croquis[v.salida.id] ?? []"
+            :estado="(a) => estadoAsiento(v, a.id)"
+            :etiquetas="false"
+            tamano="xs"
+            class="mx-auto justify-center"
+          >
+            <template #celda="{ elemento }">
+              <span v-if="elemento?.tipo === 'asiento'" class="relative block">
+                <SeatGlyph :clase="elemento.clase" :estado="estadoAsiento(v, elemento.id)" :con-numero="false" />
+                <span
+                  v-if="estadoAsiento(v, elemento.id) === 'seleccionado'"
+                  class="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 rounded bg-marca-700 px-1 text-[0.6rem] font-bold leading-4 text-white"
+                  >{{ elemento.numero }}</span
+                >
+              </span>
+              <SignalGlyph v-else-if="elemento" :tipo="elemento.tipo" />
+            </template>
+          </BusMap>
         </div>
 
         <div
@@ -213,13 +193,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import * as api from "@/api";
 import { useCarrito } from "@/carrito";
 import HoraSubida from "@/componentes/HoraSubida.vue";
+import type { ElementoCroquis, EstadoAsiento } from "@/core/croquis/types";
 import { REGION, type Idioma } from "@/i18n";
 import { hora, restante } from "@/modelo";
-import type { MonedaPago } from "@/tipos";
+import BusMap from "@/shared/bus-map/BusMap.vue";
+import SeatGlyph from "@/shared/bus-map/SeatGlyph.vue";
+import SignalGlyph from "@/shared/bus-map/SignalGlyph.vue";
+import type { MonedaPago, ViajeCarrito } from "@/tipos";
 import { useViaje } from "@/viaje";
 
 /** `bloqueada`: mientras se cobra no se cambia la moneda. */
@@ -228,6 +213,26 @@ const moneda = defineModel<MonedaPago>("moneda", { default: "GTQ" });
 const emit = defineEmits<{ vencio: [] }>();
 const { t, locale } = useI18n();
 const carrito = useCarrito();
+
+/** El croquis de cada salida del carrito (la miniatura); sin él, la salida no se dibuja. */
+const croquis = reactive<Record<number, ElementoCroquis[]>>({});
+watch(
+  () => carrito.viajes,
+  (viajes) => {
+    for (const v of viajes) {
+      if (croquis[v.salida.id]) continue;
+      api
+        .salida(v.salida.id, v.trayecto.id, null)
+        .then((d) => (croquis[v.salida.id] = d.croquis))
+        .catch(() => {});
+    }
+  },
+  { immediate: true },
+);
+/** Lo elegido por el cliente en esa salida se marca; el resto del bus va gris. */
+function estadoAsiento(v: ViajeCarrito, id: number | null | undefined): EstadoAsiento {
+  return id != null && v.asientos.some((a) => a.asiento === id) ? "seleccionado" : "bloqueado";
+}
 const viaje = useViaje();
 const region = computed(() => REGION[locale.value as Idioma]);
 const ahora = ref(Date.now());

@@ -8,6 +8,7 @@
     <header class="flex flex-wrap items-end justify-between gap-2">
       <div class="min-w-0">
         <p
+          v-if="viaje.busqueda.idaVuelta"
           class="mb-3 flex items-center gap-1.5 text-xl font-bold uppercase tracking-wide"
           :class="sentido === 'ida' ? 'text-marca-700' : 'text-acento-700'"
         >
@@ -18,42 +19,13 @@
         </p>
         <h2
           :id="`lista-${sentido}`"
-          class="m-0 text-lg font-bold text-surface-600 leading-snug md:text-xl"
+          class="m-0 text-sm font-semibold text-surface-600 leading-snug"
         >
           <template v-if="nombres">{{ t("salidas.titulo", nombres) }}</template>
         </h2>
-        <p
-          class="m-0 text-lg text-surface-600 first-letter:uppercase font-bold"
-        >
+        <p class="m-0 text-sm text-surface-600 first-letter:uppercase">
           {{ diaLargo(dia, region) }}
         </p>
-      </div>
-      <div v-if="dia" class="flex gap-1">
-        <Button
-          size="small"
-          severity="secondary"
-          outlined
-          :disabled="esPrimerDia"
-          :aria-label="t('salidas.diaAnterior')"
-          @click="mover(-1)"
-          class="border-slate-400"
-        >
-          <icon name="chevron-left" size="1rem" /><span
-            class="hidden sm:inline"
-            >{{ t("salidas.diaAnterior") }}</span
-          >
-        </Button>
-        <Button
-          size="small"
-          severity="secondary"
-          outlined
-          :aria-label="t('salidas.diaSiguiente')"
-          @click="mover(1)"
-          class="border-slate-400"
-        >
-          <span class="hidden sm:inline">{{ t("salidas.diaSiguiente") }}</span
-          ><icon name="chevron-right" size="1rem" />
-        </Button>
       </div>
     </header>
 
@@ -108,7 +80,7 @@ import { useI18n } from "vue-i18n";
 import { mensajeDeError } from "@/errores";
 import { ErrorPublico } from "@/api";
 import { REGION, type Idioma } from "@/i18n";
-import { diaISO, diaLargo, sumarDias } from "@/modelo";
+import { diaLargo } from "@/modelo";
 import type { Salida } from "@/tipos";
 import { useViaje, type Sentido } from "@/viaje";
 import CroquisSalida from "./CroquisSalida.vue";
@@ -126,12 +98,6 @@ const region = computed(() => REGION[locale.value as Idioma]);
 const dia = computed(() =>
   props.sentido === "ida" ? viaje.busqueda.fecha : viaje.busqueda.regreso,
 );
-const minimo = computed(() =>
-  props.sentido === "ida"
-    ? diaISO(new Date())
-    : (viaje.busqueda.fecha ?? diaISO(new Date())),
-);
-const esPrimerDia = computed(() => !dia.value || dia.value <= minimo.value);
 const mensajeError = computed(() => {
   const e = lista.value.error;
   return e
@@ -153,17 +119,5 @@ async function alternar(s: Salida) {
   document
     .getElementById(`salida-${s.id}-${s.trayecto}-cab`)
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function mover(dias: number) {
-  if (!dia.value) return;
-  const nuevo = sumarDias(dia.value, dias);
-  if (props.sentido === "ida") {
-    viaje.busqueda.fecha = nuevo;
-    if (viaje.busqueda.regreso && viaje.busqueda.regreso < nuevo)
-      viaje.busqueda.regreso = nuevo;
-  } else {
-    viaje.busqueda.regreso = nuevo;
-  }
 }
 </script>

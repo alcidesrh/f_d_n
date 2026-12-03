@@ -19,7 +19,7 @@
     <!-- Filtros: el calendario sin días (la fecha es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
     <CalendarioSalidas :grilla="false" :empresas="false" :dias="false" extra-en-linea>
       <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" aria-label="Id, asiento y clase">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3" role="group" aria-label="Id, asiento y clase">
         <label class="filtro-campo">
           <span class="text-sm font-medium">Id</span>
           <InputText :model-value="String(borrador.id ?? '')" inputmode="numeric" size="small" class="w-24" aria-label="Id del boleto" @input="borrador.id = soloNumero($event)" />
@@ -41,7 +41,7 @@
       </template>
       <!-- Filas de abajo: el canal, los del usuario, los reasignados y la empresa (como los demás chips, sin colores). -->
       <template #abajo>
-        <div class="flex w-full flex-col gap-2">
+        <div class="flex w-full flex-col gap-3">
           <div class="chips" role="group" aria-label="Mis boletos, estado y canal de venta">
             <button type="button" class="chip" :class="{ 'chip-on': borrador.mios }" :aria-pressed="borrador.mios" v-tooltip.top="'Solo los que vendió usted'" @click="borrador.mios = !borrador.mios">Mis boletos</button>
             <button type="button" class="chip" :class="{ 'chip-on': soloReasignados }" :aria-pressed="soloReasignados" v-tooltip.top="'Solo los reasignados'" @click="borrador.estados = soloReasignados ? [] : ['reasignado']">Reasignado</button>

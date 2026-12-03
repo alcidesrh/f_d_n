@@ -70,42 +70,32 @@
         v-else
         class="relative z-[30] grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6"
       >
-        <h1
-          class="relative z-[30] m-0 text-2xl font-bold text-white lg:col-span-2"
-        >
-          {{ t("pago.titulo") }}
-        </h1>
-
-        <!-- Resumen: arriba en móvil, al lado en escritorio -->
+        <!-- Resumen: arriba en móvil, al lado en escritorio; sin cajón, dentro de un fieldset. -->
         <aside
-          class="panel relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col lg:overflow-hidden"
+          class="relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
           :aria-label="t('pago.resumen')"
         >
-          <h2 class="m-0 mb-3 shrink-0 text-base font-semibold">
-            {{ t("pago.resumen") }}
-          </h2>
-          <!-- Lo de arriba del botón es lo que se desplaza; el botón se queda fijo abajo. -->
-          <div class="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+          <Fieldset :legend="t('pago.resumen')" class="!m-0">
             <ResumenCarrito v-model:moneda="moneda" :bloqueada="pagando" @vencio="vencio" />
             <p class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color">
               <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
             </p>
-          </div>
-          <div class="mt-4 hidden shrink-0 border-t border-surface-200 pt-4 lg:block">
-            <Button
-              class="boton-compra"
-              size="large"
-              fluid
-              :loading="pagando"
-              @click="enviar"
-            >
-              <icon name="lock" size="1.1rem" /><span>{{
-                pagando
-                  ? t("pago.pagando")
-                  : t("pago.pagar", { total: totalCobro })
-              }}</span>
-            </Button>
-          </div>
+            <div class="mt-4 hidden lg:block">
+              <Button
+                class="boton-compra"
+                size="large"
+                fluid
+                :loading="pagando"
+                @click="enviar"
+              >
+                <icon name="lock" size="1.1rem" /><span>{{
+                  pagando
+                    ? t("pago.pagando")
+                    : t("pago.pagar", { total: totalCobro })
+                }}</span>
+              </Button>
+            </div>
+          </Fieldset>
         </aside>
 
         <FormKit
@@ -156,80 +146,6 @@
                 autocomplete="tel"
                 inputmode="tel"
               />
-            </div>
-          </section>
-
-          <section class="panel">
-            <h2 class="m-0 mb-1 flex items-center gap-2 text-lg font-semibold">
-              <icon name="credit-card" class="text-marca-700" />{{
-                t("pago.tarjeta")
-              }}
-            </h2>
-            <p class="m-0 mb-4 text-sm text-muted-color">
-              {{ t("pago.tarjetaAyuda") }}
-            </p>
-            <div class="grid grid-cols-2 gap-x-4">
-              <FormKit
-                type="InputText"
-                name="titular"
-                :label="t('pago.titular')"
-                validation="required"
-                fluid
-                autocomplete="cc-name"
-                outer-class="col-span-2 md:col-span-1"
-              />
-              <FormKit
-                type="InputText"
-                name="numero"
-                :label="t('pago.numero')"
-                validation="required|tarjeta"
-                :validation-rules="{ tarjeta: tarjetaValida }"
-                :validation-messages="{ tarjeta: t('pago.tarjetaInvalida') }"
-                fluid
-                autocomplete="cc-number"
-                inputmode="numeric"
-                outer-class="col-span-2 md:col-span-1"
-              />
-              <FormKit
-                type="InputMask"
-                name="expira"
-                :label="t('pago.vence')"
-                mask="99/99"
-                placeholder="MM/AA"
-                validation="required|vigente"
-                :validation-rules="{ vigente }"
-                :validation-messages="{ vigente: t('pago.venceInvalida') }"
-                fluid
-                autocomplete="cc-exp"
-                inputmode="numeric"
-                outer-class="col-span-2 sm:col-span-1"
-              />
-              <FormKit
-                type="InputText"
-                name="cvv"
-                :label="t('pago.cvv')"
-                validation="required|cvv"
-                :validation-rules="{ cvv: cvvValido }"
-                :validation-messages="{ cvv: t('pago.cvvInvalido') }"
-                fluid
-                autocomplete="cc-csc"
-                inputmode="numeric"
-                maxlength="4"
-                outer-class="col-span-2 sm:col-span-1"
-              />
-            </div>
-          </section>
-
-          <section class="panel">
-            <h2 class="m-0 mb-1 flex items-center gap-2 text-lg font-semibold">
-              <icon name="map-pin" class="text-marca-700" />{{
-                t("pago.direccion")
-              }}
-            </h2>
-            <p class="m-0 mb-4 text-sm text-muted-color">
-              {{ t("pago.direccionAyuda") }}
-            </p>
-            <div class="grid grid-cols-1 gap-x-4 md:grid-cols-2">
               <FormKit
                 type="Select"
                 name="pais"
@@ -309,12 +225,74 @@
             </div>
           </section>
 
+          <section class="panel">
+            <h2 class="m-0 mb-1 flex items-center gap-2 text-lg font-semibold">
+              <icon name="credit-card" class="text-marca-700" />{{
+                t("pago.tarjeta")
+              }}
+            </h2>
+            <p class="m-0 mb-4 text-sm text-muted-color">
+              {{ t("pago.tarjetaAyuda") }}
+            </p>
+            <div class="grid grid-cols-2 gap-x-4">
+              <FormKit
+                type="InputText"
+                name="titular"
+                :label="t('pago.titular')"
+                validation="required"
+                fluid
+                autocomplete="cc-name"
+                outer-class="col-span-2 md:col-span-1"
+              />
+              <FormKit
+                type="InputText"
+                name="numero"
+                :label="t('pago.numero')"
+                validation="required|tarjeta"
+                :validation-rules="{ tarjeta: tarjetaValida }"
+                :validation-messages="{ tarjeta: t('pago.tarjetaInvalida') }"
+                fluid
+                autocomplete="cc-number"
+                inputmode="numeric"
+                outer-class="col-span-2 md:col-span-1"
+              />
+              <FormKit
+                type="InputMask"
+                name="expira"
+                :label="t('pago.vence')"
+                mask="99/99"
+                placeholder="MM/AA"
+                validation="required|vigente"
+                :validation-rules="{ vigente }"
+                :validation-messages="{ vigente: t('pago.venceInvalida') }"
+                fluid
+                autocomplete="cc-exp"
+                inputmode="numeric"
+                outer-class="col-span-2 sm:col-span-1"
+              />
+              <FormKit
+                type="InputText"
+                name="cvv"
+                :label="t('pago.cvv')"
+                validation="required|cvv"
+                :validation-rules="{ cvv: cvvValido }"
+                :validation-messages="{ cvv: t('pago.cvvInvalido') }"
+                fluid
+                autocomplete="cc-csc"
+                inputmode="numeric"
+                maxlength="4"
+                outer-class="col-span-2 sm:col-span-1"
+              />
+            </div>
+          </section>
+
           <!-- A nombre de quién sale la factura: puede no ser el comprador ni el titular de la tarjeta. -->
           <section class="panel">
             <h2 class="m-0 mb-1 flex items-center gap-2 text-lg font-semibold">
               <icon name="receipt" class="text-marca-700" />{{
                 t("pago.factura")
               }}
+              <span class="text-sm font-normal text-muted-color">{{ t("pago.opcional") }}</span>
             </h2>
             <p class="m-0 mb-4 text-sm text-muted-color">
               {{ t("pago.facturaAyuda") }}
@@ -406,24 +384,21 @@
       </div>
     </Transition>
 
-    <Dialog
-      :visible="pagando && !desafio"
-      modal
-      :closable="false"
-      :draggable="false"
-      :show-header="false"
-      class="w-[min(22rem,calc(100vw-2rem))]"
-    >
-      <div class="flex flex-col items-center gap-3 pt-6 text-center">
-        <span
-          class="block size-12 animate-spin rounded-full border-4 border-marca-700 border-t-transparent"
-          role="status"
-          :aria-label="t('pago.pagando')"
-        />
-        <p class="m-0 font-semibold">{{ t("pago.pagando") }}</p>
-        <p class="m-0 text-sm text-muted-color">{{ t("pago.noCierre") }}</p>
+    <!-- Procesando: una barra sobre un cristal empañado que cubre toda la pantalla. -->
+    <Transition name="velo">
+      <div
+        v-if="pagando && !desafio"
+        class="fixed inset-0 z-[100] grid place-items-center bg-white/40 p-4 backdrop-blur-md"
+        role="status"
+        :aria-label="t('pago.pagando')"
+      >
+        <div class="flex w-full max-w-sm flex-col items-center gap-4 text-center">
+          <p class="m-0 font-semibold text-slate-900">{{ t("pago.pagando") }}</p>
+          <ProgressBar mode="indeterminate" class="h-1.5 w-full" :show-value="false" />
+          <p class="m-0 text-sm text-slate-700">{{ t("pago.noCierre") }}</p>
+        </div>
       </div>
-    </Dialog>
+    </Transition>
 
     <DesafioBanco
       v-if="desafio"
