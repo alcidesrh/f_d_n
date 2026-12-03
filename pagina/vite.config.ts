@@ -13,6 +13,8 @@
  * (`src/entry-server.ts`, en `.ssr/`) y `scripts/prerender.mjs` escribe el
  * HTML de las páginas públicas en cada idioma (SEO).
  */
+import type { ClientRequest, IncomingMessage } from 'node:http'
+import { Agent } from 'node:https'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -26,6 +28,28 @@ const aqui = (ruta: string) => fileURLToPath(new URL(ruta, import.meta.url))
 const frontend = aqui('../frontend/src')
 /** Backend para `npm run dev` (proxy de `/api` y de Mercure). */
 const backend = process.env.PAGINA_BACKEND ?? 'https://localhost'
+/**
+ * Desde otro equipo de la red (`http://192.168.x.x:9100`, un teléfono) el `Host`
+ * que llega no es un sitio de Caddy: responde vacío. Entonces se le pide al
+ * backend por su nombre (el original va en `X-Forwarded-Host`) y, con HTTPS, el
+ * certificado también por su nombre (si no, Node usaría el `Host` como nombre TLS
+ * y Caddy cortaría la conexión). Desde `localhost` el `Host` no se toca.
+ */
+const agenteBackend = backend.startsWith('https:') ? new Agent({ servername: new URL(backend).hostname, rejectUnauthorized: false }) : undefined
+const hostBackend = new URL(backend).host
+const alBackend = {
+  target: backend,
+  changeOrigin: false,
+  secure: false,
+  agent: agenteBackend,
+  configure: (proxy: { on(evento: 'proxyReq', f: (salida: ClientRequest, entrada: IncomingMessage) => void): void }) =>
+    proxy.on('proxyReq', (salida, entrada) => {
+      const host = entrada.headers.host ?? ''
+      if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return
+      salida.setHeader('x-forwarded-host', host)
+      salida.setHeader('host', hostBackend)
+    }),
+}
 
 /**
  * Los archivos del frontend que se reutilizan importan estos paquetes; sin
@@ -117,10 +141,10 @@ export default defineConfig({
     // Sin `changeOrigin`: el backend ve el host de Vite y arma la vuelta del
     // banco (3-D Secure) en este mismo origen, como en producción.
     proxy: {
-      '/api': { target: backend, changeOrigin: false, secure: false },
-      '/.well-known/mercure': { target: backend, changeOrigin: false, secure: false },
+      '/api': alBackend,
+      '/.well-known/mercure': alBackend,
       // Mapa base del mapa de rutas (teselas por rangos de bytes, fuentes, sprites).
-      '/mapas': { target: backend, changeOrigin: false, secure: false },
+      '/mapas': alBackend,
     },
   },
   test: {
