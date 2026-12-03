@@ -1,0 +1,91 @@
+/**
+ * Etiquetas del mapa de rutas que no se pisan (DOM sobre el mapa, como `Etiquetas`
+ * del frontend: no dependen de las fuentes del mapa base). Cada una va a la derecha
+ * de su punto o, si ahí choca con otra o se sale, a la izquierda, arriba o abajo; si
+ * en ningún lado cabe, se esconde hasta que el cliente acerque el mapa. Se acomodan
+ * al soltar el mapa (mover, acercar) y al cambiar de tamaño. Las de en medio de un
+ * viaje van con un chip claro, que no compite con el de las puntas.
+ */
+import type { Map as MapaLibre, Marker } from 'maplibre-gl'
+import { aLngLat, type LatLng } from '@/shared/mapa/geo'
+import { maplibregl } from '@/shared/mapa/maplibre'
+import { sinChoques, type Caja } from './mapaRutas'
+
+export interface EtiquetaMapa {
+  clave: string
+  en: LatLng
+  texto: string
+  /** Parada de en medio del viaje: chip claro. */
+  parada?: boolean
+}
+
+/** Distancia del chip a su punto, en px (las mismas de `.mapa-etiqueta > .mapa-chip`): al lado y arriba o abajo. */
+const AL_LADO = 9
+const ENCIMA = 8
+/** Clase de cada lugar, en el orden en que se prueban (el primero, a la derecha, no lleva). */
+const LADOS = ['', 'mapa-chip--izquierda', 'mapa-chip--arriba', 'mapa-chip--abajo']
+
+interface Puesta {
+  etiqueta: EtiquetaMapa
+  marca: Marker
+  chip: HTMLElement
+  ancho: number
+  alto: number
+}
+
+export class EtiquetasMapa {
+  private puestas: Puesta[] = []
+  private readonly alSoltar = () => this.acomodar()
+
+  constructor(private readonly mapa: MapaLibre) {
+    mapa.on('moveend', this.alSoltar)
+    mapa.on('resize', this.alSoltar)
+  }
+
+  /** Las etiquetas en orden de prioridad: si dos chocan, queda la que va antes. */
+  fijar(lista: EtiquetaMapa[]): void {
+    const previas = new Map(this.puestas.map((p) => [p.etiqueta.clave, p]))
+    this.puestas = lista.map((etiqueta) => {
+      const previa = previas.get(etiqueta.clave)
+      previas.delete(etiqueta.clave)
+      const p = previa ?? this.crear(etiqueta)
+      p.etiqueta = etiqueta
+      p.marca.setLngLat(aLngLat(etiqueta.en))
+      p.chip.className = etiqueta.parada ? 'mapa-chip mapa-chip--parada' : 'mapa-chip'
+      if (p.chip.textContent !== etiqueta.texto) p.chip.textContent = etiqueta.texto
+      return p
+    })
+    for (const p of previas.values()) p.marca.remove()
+    // Se miden después de escribirlas todas: un solo cálculo del layout.
+    for (const p of this.puestas) [p.ancho, p.alto] = [p.chip.offsetWidth, p.chip.offsetHeight]
+    this.acomodar()
+  }
+
+  acomodar(): void {
+    const { clientWidth, clientHeight } = this.mapa.getContainer()
+    const lugares = this.puestas.map(({ etiqueta, ancho, alto }): Caja[] => {
+      const { x, y } = this.mapa.project(aLngLat(etiqueta.en))
+      return [
+        [x + AL_LADO, y - alto / 2, ancho, alto],
+        [x - AL_LADO - ancho, y - alto / 2, ancho, alto],
+        [x - ancho / 2, y - ENCIMA - alto, ancho, alto],
+        [x - ancho / 2, y + ENCIMA, ancho, alto],
+      ]
+    })
+    sinChoques(lugares, [0, 0, clientWidth, clientHeight]).forEach((lugar, i) => {
+      const { chip } = this.puestas[i]!
+      LADOS.forEach((clase, k) => clase && chip.classList.toggle(clase, k === lugar))
+      chip.style.visibility = lugar < 0 ? 'hidden' : ''
+    })
+  }
+
+  private crear(etiqueta: EtiquetaMapa): Puesta {
+    const el = document.createElement('div')
+    el.className = 'mapa-etiqueta'
+    el.setAttribute('aria-hidden', 'true')
+    const chip = document.createElement('div')
+    el.append(chip)
+    const marca = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(aLngLat(etiqueta.en)).addTo(this.mapa)
+    return { etiqueta, marca, chip, ancho: 0, alto: 0 }
+  }
+}

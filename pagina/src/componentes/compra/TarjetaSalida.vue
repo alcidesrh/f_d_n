@@ -1,13 +1,15 @@
 <!--
-  Una salida de la lista: hora, llegada, empresa, bus, ocupación y precio
-  (si se vende la Clase B, el de cada clase con su nombre). Las horas son las del viaje del cliente
-  (ADR-030): donde sube ("aprox." si no es el origen del bus) y donde baja
-  ("+1 día" si llega otro día); la ruta del bus va aparte, como contexto. Es el encabezado del acordeón: al tocarla se
-  abre el croquis debajo (slot por defecto).
+  Una salida de la lista. El recorrido del bus (`RecorridoSalida`) con las horas
+  del viaje del cliente (ADR-030: «≈» las estimadas, «+1» si llega otro día) y, si
+  hace un tramo, el resto del recorrido tenue. Al lado, en una tarjeta ancha, o
+  debajo, en una angosta (container queries sobre la tarjeta, no la ventana): el
+  precio (si se vende la Clase B, el de cada clase con su nombre), los libres y
+  ocupados y el botón. Es el encabezado del acordeón: al tocarla se abre el panel
+  con todas las paradas (`ParadasSalida`) y el croquis (slot por defecto).
 -->
 <template>
   <article
-    class="overflow-hidden rounded-2xl border bg-surface-0 shadow-tarjeta transition-colors"
+    class="tarjeta overflow-hidden rounded-2xl border bg-surface-0 shadow-tarjeta transition-colors"
     :class="
       elegida
         ? 'border-2 border-acento-500 bg-acento-50 shadow-md ring-2 ring-acento-500/40'
@@ -20,103 +22,40 @@
       <button
         :id="`${idBase}-cab`"
         type="button"
-        class="grid w-full cursor-pointer grid-cols-[1fr_auto] gap-x-3 gap-y-2 border-0 bg-transparent p-4 text-left text-color disabled:cursor-not-allowed disabled:opacity-60 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-x-6"
+        class="cabecera"
         :aria-expanded="abierta"
         :aria-controls="`${idBase}-panel`"
         :disabled="agotada"
         @click="emit('alternar')"
       >
-        <!-- Horario -->
-        <span class="col-start-1 row-start-1 flex min-w-0 flex-col gap-1">
-          <span class="flex flex-wrap items-baseline gap-x-2">
-            <span class="text-xl font-semibold tabular-nums text-slate-700">{{
-              horaSube ? hora(horaSube, region) : "—"
-            }}</span>
-            <span
-              v-if="horaSube && !s.subeEnOrigen"
-              class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700"
-              >{{ t("salidas.aprox") }}</span
-            >
-          </span>
-          <span
-            v-if="!s.subeEnOrigen && s.rutaOrigen"
-            class="text-xs font-medium text-slate-600"
-            >{{
-              t(s.salida ? "salidas.rutaBus" : "salidas.sinHora", {
-                ruta: s.ruta,
-                origen: s.rutaOrigen,
-                hora: hora(s.salidaInicio, region),
-              })
-            }}</span
-          >
-        </span>
+        <RecorridoSalida :s="s" />
 
-        <!-- Precio (móvil: arriba a la derecha); con Clase B, el de cada clase con su nombre. -->
-        <span
-          class="col-start-2 row-start-1 flex flex-col items-end md:col-start-3"
-        >
-          <template v-if="conClaseB">
-            <span
-              v-for="c in precios"
-              :key="c.clase"
-              class="flex items-baseline gap-2 whitespace-nowrap"
-            >
-              <span class="text-xs font-medium text-slate-600">{{
-                t("salidas.clase", { clase: c.clase })
-              }}</span>
-              <span
-                class="font-semibold tabular-nums text-slate-700"
-                :class="precios.length > 1 ? 'text-lg leading-snug' : 'text-xl'"
-                >{{ c.precio.texto }}</span
-              >
-            </span>
-          </template>
-          <span
-            v-else
-            class="whitespace-nowrap text-xl font-semibold text-slate-700"
-            >{{ s.desde.texto }}</span
-          >
-          <span class="mt-1 hidden md:inline-flex"
-            ><span :class="claseBoton"
-              ><icon name="armchair" size="1rem" />{{
-                abierta ? t("salidas.ocultar") : t("salidas.elegir")
-              }}<icon
-                :name="abierta ? 'chevron-up' : 'chevron-down'"
-                size="1rem" /></span
-          ></span>
-        </span>
+        <span class="lado">
+          <!-- Con Clase B, el precio de cada clase con su nombre. -->
+          <span class="precios">
+            <template v-if="conClaseB">
+              <span v-for="c in precios" :key="c.clase" class="precio precio--clase">
+                <span class="precio__clase">{{ t("salidas.clase", { clase: c.clase }) }}</span>
+                <span class="precio__importe">{{ c.precio.texto }}</span>
+              </span>
+            </template>
+            <span v-else class="precio"><span class="precio__importe">{{ s.desde.texto }}</span></span>
+          </span>
 
-        <!-- Libres y ocupados (o lo elegido aquí) junto al botón; en escritorio, en la columna del medio. -->
-        <span
-          class="col-span-2 flex items-center justify-between gap-2 text-sm md:col-span-1 md:col-start-2 md:row-start-1"
-        >
-          <span
-            v-if="elegida"
-            class="inline-flex items-center gap-1 font-medium text-acento-700"
-          >
-            <icon name="armchair" size="1rem" />{{ t("salidas.elegida") }} ·
-            {{ elegida }}
-          </span>
-          <span v-else class="flex flex-col items-start gap-1">
-            <span
-              class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-700"
-              >{{ t("salidas.libresN", { n: libres }) }}</span
-            >
-            <span
-              class="rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-medium tabular-nums text-amber-900"
-              >{{ t("salidas.ocupadosN", { n: ocupados }) }}</span
-            >
-            <span
-              v-if="agotada || pocos"
-              class="text-xs font-semibold"
-              :class="agotada ? 'text-red-700' : 'text-acento-700'"
-            >
-              {{ agotada ? t("salidas.agotado") : t("salidas.ultimos") }}
+          <!-- Libres y ocupados (o lo elegido aquí). -->
+          <span class="cupo">
+            <span v-if="elegida" class="inline-flex items-center gap-1 font-semibold text-acento-700">
+              <icon name="armchair" size="0.95rem" />{{ t("salidas.elegida") }} · {{ elegida }}
             </span>
+            <span v-else-if="agotada" class="font-semibold text-red-700">{{ t("salidas.agotado") }}</span>
+            <template v-else>
+              <span class="tabular-nums">{{ t("salidas.libresOcupados", { libres, ocupados }) }}</span>
+              <span v-if="pocos" class="font-semibold text-acento-700">{{ t("salidas.ultimos") }}</span>
+            </template>
           </span>
-          <span :class="[claseBoton, 'md:hidden']"
-            ><icon name="armchair" size="1rem" />{{
-              abierta ? t("salidas.ocultar") : t("salidas.elegir")
+
+          <span class="accion"
+            ><icon name="armchair" size="1rem" />{{ abierta ? t("salidas.ocultar") : t("salidas.elegir")
             }}<icon :name="abierta ? 'chevron-up' : 'chevron-down'" size="1rem"
           /></span>
         </span>
@@ -131,6 +70,7 @@
           :aria-labelledby="`${idBase}-cab`"
           class="border-t border-t-surface-200 bg-surface-50/60"
         >
+          <ParadasSalida :s="s" class="mx-3 mt-3 md:mx-4 md:mt-4" />
           <slot />
         </div>
       </div>
@@ -142,9 +82,9 @@
 import { gsap } from "gsap";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { REGION, type Idioma } from "@/i18n";
-import { hora, porcentajeOcupado } from "@/modelo";
 import type { Salida } from "@/tipos";
+import ParadasSalida from "./ParadasSalida.vue";
+import RecorridoSalida from "./RecorridoSalida.vue";
 
 const props = defineProps<{
   s: Salida;
@@ -153,14 +93,10 @@ const props = defineProps<{
     string | null;
 }>();
 const emit = defineEmits<{ alternar: [] }>();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
-const region = computed(() => REGION[locale.value as Idioma]);
 const idBase = computed(() => `salida-${props.s.id}-${props.s.trayecto}`);
-const ocupado = computed(() => porcentajeOcupado(props.s));
 const agotada = computed(() => props.s.disponibles <= 0);
-const claseBoton =
-  "inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white px-3 py-1.5 text-sm font-medium text-slate-800";
 
 // Acordeón suave: el panel crece desde 0 (altura y opacidad) y se pliega al cerrar.
 function alEntrar(el: Element, hecho: () => void) {
@@ -205,8 +141,137 @@ const ocupados = computed(() =>
 const pocos = computed(
   () => props.s.disponibles > 0 && props.s.disponibles <= 5,
 );
-/** Hora donde sube el cliente; sin ella (desconocida), nada: la del origen del bus no es la suya. */
-const horaSube = computed(
-  () => props.s.salida ?? (props.s.subeEnOrigen ? props.s.salidaInicio : null),
-);
 </script>
+
+<style scoped>
+/* La tarjeta es el contenedor: su ancho decide si el precio va al lado o debajo del recorrido. */
+.tarjeta {
+  container: salida / inline-size;
+}
+.cabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.625rem;
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cabecera:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.cabecera:focus-visible {
+  outline: 2px solid var(--color-acento-500);
+  outline-offset: -3px;
+  border-radius: 1rem;
+}
+
+/* Angosta: debajo del recorrido, el precio a la izquierda y el botón a la derecha; los libres, abajo. */
+.lado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "precios accion"
+    "cupo cupo";
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  padding-top: 0.625rem;
+  border-top: 1px dashed var(--p-surface-300);
+}
+.precios {
+  grid-area: precios;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.875rem;
+}
+.precio {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+.precio__importe {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-slate-800);
+}
+.precio--clase .precio__importe {
+  font-size: 1.0625rem;
+}
+.precio__clase {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--p-slate-600);
+}
+.cupo {
+  grid-area: cupo;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--p-slate-600);
+}
+.accion {
+  grid-area: accion;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--p-slate-700);
+  border-radius: 0.5rem;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--p-slate-800);
+  white-space: nowrap;
+}
+
+@container salida (width >= 28rem) {
+  .cabecera {
+    padding: 1rem;
+  }
+}
+/* Ancha: el recorrido a la izquierda y, a la derecha, el precio, los libres y el botón en columna. */
+@container salida (width >= 42rem) {
+  .cabecera {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.25rem;
+    padding: 1rem 1.25rem;
+  }
+  .lado {
+    grid-template-columns: auto;
+    grid-template-areas:
+      "precios"
+      "cupo"
+      "accion";
+    justify-items: end;
+    row-gap: 0.25rem;
+    min-width: 10.5rem;
+    padding: 0.125rem 0 0.125rem 1.25rem;
+    border-top: 0;
+    border-left: 1px solid var(--p-surface-200);
+    text-align: right;
+  }
+  .precios {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .cupo {
+    justify-content: flex-end;
+  }
+  .accion {
+    margin-top: 0.375rem;
+  }
+}
+</style>

@@ -110,7 +110,8 @@ final class ConsultaVenta
     /**
      * Salidas a la venta en línea entre dos paradas, con la hora en el
      * origen dentro del día: la web necesita que exista el trayecto
-     * origen→destino (con tarifa).
+     * origen→destino (con tarifa). `recorrido`: todas las paradas de la
+     * salida con su hora, y en cuáles sube y baja el cliente (`Recorrido`).
      *
      * @return list<array<string, mixed>>
      */
@@ -125,6 +126,7 @@ final class ConsultaVenta
                 && $ahora < $this->reglas->cierreEnLinea($r),
         );
         $itinerarios = $this->itinerarios->deSalidas($salidas);
+        $enclaves = $this->enclavesDeParadas(array_merge([], ...array_values(array_map(static fn(Itinerario $it) => $it->paradas, $itinerarios))));
 
         $resultado = [];
         foreach ($pasan as $p) {
@@ -152,6 +154,7 @@ final class ConsultaVenta
             usort($precios, static fn($a, $b) => $a->compare($b));
             $ocupados = count(array_filter($estados, static fn(array $e) => $e["estado"] !== Ocupacion::PROPIO));
             $reservados = count(array_filter($estados, static fn(array $e) => $e["estado"] === Ocupacion::RESERVADO));
+            $recorrido = Recorrido::de($it, $tramo, $enclaves);
 
             $resultado[] = [
                 "id" => $r->getId(),
@@ -185,6 +188,9 @@ final class ConsultaVenta
                 "disponibles" => max(0, $asientos->count() - $ocupados),
                 "bus" => $r->getBus()->getGama(),
                 "paradas" => max(0, $it->posicion($destinoId) - $it->posicion($origenId) - 1),
+                "recorrido" => $recorrido["paradas"],
+                "sube" => $recorrido["sube"],
+                "baja" => $recorrido["baja"],
                 "cierre" => $this->reglas->cierreEnLinea($r)->format(DATE_ATOM),
             ];
         }
@@ -349,9 +355,11 @@ final class ConsultaVenta
     /**
      * Mapa de la página: las rutas activas con sus paradas en orden (solo las de
      * enclaves con ubicación) y esos enclaves. `estacion` dice si el enclave se
-     * dibuja como punto; los inactivos solo dan forma a la línea.
+     * dibuja como punto; los inactivos solo dan forma a la línea. `hoy`: las
+     * rutas con alguna salida programada que aún no sale en lo que queda del
+     * día (el mapa sin búsqueda).
      *
-     * @return array{enclaves: list<array{id: int, nombre: string, lat: float, lng: float, estacion: bool}>, rutas: list<array{id: int, nombre: string, paradas: list<array{e: int, s: bool, b: bool}>}>}
+     * @return array{enclaves: list<array{id: int, nombre: string, lat: float, lng: float, estacion: bool}>, rutas: list<array{id: int, nombre: string, paradas: list<array{e: int, s: bool, b: bool}>}>, hoy: list<int>}
      */
     public function mapaRutas(): array
     {
@@ -378,11 +386,22 @@ final class ConsultaVenta
             $rutas[$ruta] ??= ["id" => $ruta, "nombre" => $f["ruta_nombre"], "paradas" => []];
             $rutas[$ruta]["paradas"][] = ["e" => $id, "s" => (bool) $f["permite_subir"], "b" => (bool) $f["permite_bajar"]];
         }
+        // Con menos de dos paradas ubicadas no hay línea que dibujar.
+        $rutas = array_filter($rutas, static fn(array $r) => count($r["paradas"]) >= 2);
+        $ahora = $this->reloj->now();
+        $hoy = $this->em->getConnection()->fetchFirstColumn(
+            "SELECT DISTINCT ruta_id FROM salida WHERE estado = :programada AND fecha >= :ahora AND fecha < :manana ORDER BY ruta_id",
+            [
+                "programada" => EstadoSalida::PROGRAMADA->value,
+                "ahora" => $ahora->format("Y-m-d H:i:s"),
+                "manana" => $ahora->setTime(0, 0)->modify("+1 day")->format("Y-m-d H:i:s"),
+            ],
+        );
 
         return [
             "enclaves" => array_values($enclaves),
-            // Con menos de dos paradas ubicadas no hay línea que dibujar.
-            "rutas" => array_values(array_filter($rutas, static fn(array $r) => count($r["paradas"]) >= 2)),
+            "rutas" => array_values($rutas),
+            "hoy" => array_values(array_filter(array_map("intval", $hoy), static fn(int $id) => isset($rutas[$id]))),
         ];
     }
 
@@ -519,6 +538,29 @@ final class ConsultaVenta
             ["ids" => $ids],
             ["ids" => ArrayParameterType::INTEGER],
         ));
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return array<int, array{nombre: string, activo: bool}> por id de enclave
+     */
+    private function enclavesDeParadas(array $ids): array
+    {
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return [];
+        }
+        $porId = [];
+        foreach ($this->em->getConnection()->fetchAllAssociative(
+            "SELECT id, nombre, activo FROM enclave WHERE id IN (:ids)",
+            ["ids" => $ids],
+            ["ids" => ArrayParameterType::INTEGER],
+        ) as $f) {
+            $porId[(int) $f["id"]] = ["nombre" => (string) $f["nombre"], "activo" => (bool) $f["activo"]];
+        }
+
+        return $porId;
     }
 
     /** Hora estimada del salida en una parada (ISO), si se conoce la duración. */

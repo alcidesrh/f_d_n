@@ -1,0 +1,332 @@
+<!--
+  El recorrido de una salida en la lista (ADR-030): una línea con un bus en cada
+  punta y un punto por parada; arriba de cada una su hora («≈» si es estimada) y
+  abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
+  las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
+  Si el viaje del cliente es un tramo, lo que queda fuera se ve más tenue, salvo
+  las puntas del bus. Va dentro del botón de la tarjeta: solo texto y adornos, y
+  para los lectores de pantalla un resumen. Todas las paradas, en `ParadasSalida`.
+-->
+<template>
+  <span
+    ref="caja"
+    class="recorrido"
+    :class="{ 'recorrido--tramo': tramo, 'recorrido--listo': !!disp }"
+  >
+    <span class="sr-only">{{ resumen }}</span>
+    <span v-if="paradas.length >= 2" class="lienzo" aria-hidden="true">
+      <span
+        v-for="(l, k) in lineas"
+        :key="`l${k}`"
+        class="linea"
+        :class="`linea--${l.tipo}`"
+        :style="{ left: `${l.desde}px`, width: `${l.hasta - l.desde}px` }"
+      />
+      <span
+        v-for="(p, i) in paradas"
+        :key="`p${p.id}-${i}`"
+        class="parada"
+        :class="`parada--${papeles[i]}`"
+        :style="{ left: `${disp?.x[i] ?? 0}px` }"
+      >
+        <svg v-if="i === 0 || i === ultima" class="bus" viewBox="0 0 24 18">
+          <path
+            d="M2.6 2h14.9c.95 0 1.8.55 2.2 1.4l2.5 5.3c.17.37.26.77.26 1.18V13c0 .83-.67 1.5-1.5 1.5H2.6c-.88 0-1.6-.72-1.6-1.6V3.6C1 2.72 1.72 2 2.6 2Z"
+            fill="currentColor"
+          />
+          <path
+            d="M3.2 4.2h2.9v3.3H3.2zM7.4 4.2h2.9v3.3H7.4zM11.6 4.2h2.9v3.3h-2.9zM16 4.2h1.4c.32 0 .6.18.73.47l1.33 2.83H16z"
+            fill="#fff"
+          />
+          <circle cx="6" cy="14.6" r="2.25" fill="currentColor" stroke="#fff" stroke-width="1.3" />
+          <circle cx="17.4" cy="14.6" r="2.25" fill="currentColor" stroke="#fff" stroke-width="1.3" />
+        </svg>
+        <span v-else class="punto" />
+      </span>
+      <span
+        v-for="(p, i) in paradas"
+        :key="`r${p.id}-${i}`"
+        class="rotulo"
+        :class="claseRotulo(i)"
+        :style="{ left: `${disp?.rotulos[i]?.izquierda ?? 0}px` }"
+        :title="p.nombre ?? undefined"
+      >
+        <span v-if="horas[i]" class="hora"
+          ><template v-if="horas[i]!.aprox">≈</template>{{ horas[i]!.hora
+          }}<small v-if="horas[i]!.periodo">{{ horas[i]!.periodo }}</small
+          ><sup v-if="horas[i]!.dias">{{ horas[i]!.dias > 0 ? "+" : "−" }}{{ Math.abs(horas[i]!.dias) }}</sup></span
+        >
+        <span class="nombre" :style="recorte(i)">{{ nombreCorto(p.nombre) }}</span>
+      </span>
+    </span>
+  </span>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { REGION, type Idioma } from "@/i18n";
+import { hora } from "@/modelo";
+import { disponer, horaDeParada, nombreCorto, papel, type Disposicion } from "@/recorrido";
+import type { Salida } from "@/tipos";
+
+const props = defineProps<{ s: Salida }>();
+const { t, locale } = useI18n();
+const region = computed(() => REGION[locale.value as Idioma]);
+
+const paradas = computed(() => props.s.recorrido ?? []);
+const ultima = computed(() => paradas.value.length - 1);
+const sube = computed(() => props.s.sube ?? 0);
+const baja = computed(() => props.s.baja ?? ultima.value);
+/** El cliente no hace todo el recorrido del bus. */
+const tramo = computed(() => sube.value > 0 || baja.value < ultima.value);
+const papeles = computed(() => paradas.value.map((_, i) => papel(i, sube.value, baja.value, ultima.value)));
+const horas = computed(() => {
+  const base = paradas.value[sube.value]?.hora ?? null;
+  return paradas.value.map((p) => horaDeParada(p, base, region.value));
+});
+
+const caja = ref<HTMLElement | null>(null);
+const disp = shallowRef<Disposicion | null>(null);
+
+/** La línea del viaje del cliente y, si hace un tramo, lo de antes y lo de después (tenue). */
+const lineas = computed(() => {
+  const x = disp.value?.x;
+  if (!x) return [];
+  const tramos = [{ desde: x[sube.value]!, hasta: x[baja.value]!, tipo: "viaje" }];
+  if (sube.value > 0) tramos.unshift({ desde: x[0]!, hasta: x[sube.value]!, tipo: "fuera" });
+  if (baja.value < ultima.value) tramos.push({ desde: x[baja.value]!, hasta: x[ultima.value]!, tipo: "fuera" });
+  return tramos;
+});
+
+function claseRotulo(i: number) {
+  const r = disp.value?.rotulos[i];
+  return [`rotulo--${papeles.value[i]}`, `ancla-${r?.ancla ?? "centro"}`, { "rotulo--oculto": !r?.visible, "rotulo--compacto": r?.compacto }];
+}
+/** El nombre de una punta del bus que no cabe entero, cortado con «…». */
+function recorte(i: number) {
+  const ancho = disp.value?.rotulos[i]?.recorte;
+  return ancho ? { maxWidth: `${ancho}px`, overflow: "hidden", textOverflow: "ellipsis" } : undefined;
+}
+
+/** Para los lectores de pantalla: de dónde a dónde, a qué hora, cuántas paradas y, en un tramo, el bus. */
+const resumen = computed(() => {
+  const p = paradas.value;
+  if (p.length < 2) return "";
+  const horaEn = (i: number) => {
+    const iso = p[i]?.hora;
+    if (!iso) return t("salidas.sinHoraParada");
+    return p[i]!.aprox ? t("salidas.horaAprox", { hora: hora(iso, region.value) }) : hora(iso, region.value);
+  };
+  const intermedias = Math.max(0, baja.value - sube.value - 1);
+  const partes = [
+    t("salidas.resumen", { sube: p[sube.value]!.nombre ?? "", hora: horaEn(sube.value), baja: p[baja.value]!.nombre ?? "", llegada: horaEn(baja.value) }),
+    t("salidas.paradas", { n: intermedias }, intermedias),
+  ];
+  if (tramo.value) partes.push(t("salidas.busDe", { origen: p[0]!.nombre ?? "", destino: p[ultima.value]!.nombre ?? "" }));
+  return `${partes.join(". ")}.`;
+});
+
+/**
+ * Mide los rótulos (su ancho no depende del de la tarjeta, sí del tamaño de letra) y los
+ * acomoda. `scrollWidth`: el ancho entero aunque el nombre esté cortado.
+ */
+function acomodar() {
+  const el = caja.value;
+  if (!el || paradas.value.length < 2) return;
+  const rotulos = [...el.querySelectorAll<HTMLElement>(".rotulo")];
+  const ancho = (r: HTMLElement, clase: string) => r.querySelector<HTMLElement>(clase)?.scrollWidth ?? 0;
+  const nombres = rotulos.map((r) => ancho(r, ".nombre"));
+  const bus = el.querySelector(".bus")?.getBoundingClientRect().width || 24;
+  disp.value = disponer({
+    ancho: el.clientWidth,
+    bus,
+    rotulos: rotulos.map((r, i) => Math.max(nombres[i]!, ancho(r, ".hora"))),
+    nombres,
+    sube: sube.value,
+    baja: baja.value,
+  });
+}
+
+let observador: ResizeObserver | undefined;
+onMounted(() => {
+  acomodar();
+  if (caja.value) {
+    observador = new ResizeObserver(() => acomodar());
+    observador.observe(caja.value);
+  }
+  // Con la letra de la página ya cargada los anchos cambian.
+  void document.fonts?.ready.then(() => acomodar());
+});
+watch([paradas, locale], () => void nextTick(acomodar));
+onBeforeUnmount(() => observador?.disconnect());
+</script>
+
+<style scoped>
+.recorrido {
+  display: block;
+  min-width: 0;
+}
+/* Tres filas: las horas, el camino (los buses ruedan sobre él) y los nombres. */
+.lienzo {
+  --fila-hora: 1.375rem;
+  --fila-camino: 1.5rem;
+  --fila-nombre: 1.25rem;
+  --camino: calc(var(--fila-hora) + 1.125rem);
+  position: relative;
+  display: block;
+  height: calc(var(--fila-hora) + var(--fila-camino) + var(--fila-nombre));
+  /* Hasta medir los rótulos no se muestra nada (no salta). */
+  visibility: hidden;
+}
+.recorrido--listo .lienzo {
+  visibility: visible;
+}
+
+.linea {
+  position: absolute;
+  top: var(--camino);
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  background: var(--color-marca-700);
+}
+.linea--fuera {
+  height: 2px;
+  margin-top: -1px;
+  background: var(--p-slate-300);
+}
+
+.parada {
+  position: absolute;
+  top: var(--camino);
+  display: block;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+}
+.punto {
+  display: block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid var(--color-marca-700);
+  border-radius: 999px;
+  background: #fff;
+}
+.parada--fuera .punto {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-color: var(--p-slate-300);
+}
+/* Donde sube y baja el cliente (en medio del recorrido del bus). */
+.parada--cliente .punto {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-width: 3px;
+}
+/* El bus mira a la derecha y rueda sobre la línea. */
+.bus {
+  display: block;
+  width: 1.5rem;
+  height: 1.125rem;
+  color: var(--color-marca-700);
+  transform: translateY(-0.4rem);
+}
+.parada--punta .bus {
+  color: var(--p-slate-500);
+}
+
+.rotulo {
+  position: absolute;
+  top: 0;
+  display: grid;
+  grid-template-rows: var(--fila-hora) var(--fila-camino) var(--fila-nombre);
+  justify-items: center;
+  width: max-content;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ancla-inicio {
+  justify-items: start;
+}
+.ancla-fin {
+  justify-items: end;
+}
+.rotulo--oculto {
+  visibility: hidden;
+}
+/* Sin lugar para la hora: queda fuera del flujo (y medible) y no se ve. */
+.rotulo--compacto .hora {
+  position: absolute;
+  visibility: hidden;
+}
+.hora {
+  grid-row: 1;
+  align-self: end;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-slate-500);
+}
+.hora small {
+  margin-left: 0.15em;
+  font-size: max(0.75rem, 0.72em);
+  font-weight: 500;
+}
+.hora sup {
+  margin-left: 0.1em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-acento-700);
+}
+.nombre {
+  grid-row: 3;
+  align-self: start;
+  font-size: 0.75rem;
+  color: var(--p-slate-500);
+}
+
+/* Donde sube y baja el cliente: lo que manda. */
+.rotulo--cliente .hora {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--p-slate-800);
+}
+.rotulo--cliente .nombre {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--p-slate-800);
+}
+.recorrido--tramo .rotulo--cliente .nombre {
+  color: var(--color-marca-800);
+}
+/* Las puntas del bus cuando el cliente hace un tramo: se leen, pero no compiten. */
+.rotulo--punta .hora {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--p-slate-600);
+}
+.rotulo--punta .nombre {
+  font-weight: 500;
+  color: var(--p-slate-600);
+}
+.rotulo--fuera {
+  opacity: 0.6;
+}
+
+@container salida (width >= 28rem) {
+  .lienzo {
+    --fila-hora: 1.5rem;
+  }
+  .rotulo--cliente .hora {
+    font-size: 1.125rem;
+  }
+  .rotulo--cliente .nombre {
+    font-size: 0.875rem;
+  }
+  .rotulo--punta .hora {
+    font-size: 0.875rem;
+  }
+  .rotulo--punta .nombre {
+    font-size: 0.8125rem;
+  }
+}
+</style>

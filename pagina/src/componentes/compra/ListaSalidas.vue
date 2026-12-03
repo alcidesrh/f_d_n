@@ -58,7 +58,7 @@
       <icon name="calendar-repeat" />{{ t("salidas.elijaRegreso") }}
     </p>
     <template v-else-if="lista.cargando && !lista.salidas.length">
-      <Skeleton v-for="n in 3" :key="n" height="7.5rem" border-radius="1rem" />
+      <Skeleton v-for="n in 3" :key="n" height="9rem" border-radius="1rem" />
     </template>
     <Message v-else-if="lista.error" severity="error" :closable="false">
       {{ mensajeError }}

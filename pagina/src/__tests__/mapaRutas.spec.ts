@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maximos, sinAtajos, tramoDeRuta, tramosUnicos, vista, type DatosMapa, type RutaMapa } from '@/mapaRutas'
+import { COLOR_VIAJE, COLORES, colorear, maximos, sinAtajos, sinChoques, sinPicos, tramoDeRuta, tramosUnicos, trayectoria, vista, type DatosMapa, type RutaMapa } from '@/mapaRutas'
 
 const parada = (e: number, s = true, b = true) => ({ e, s, b })
 const ruta = (id: number, ids: number[]): RutaMapa => ({ id, nombre: `R${id}`, paradas: ids.map((e) => parada(e)) })
@@ -36,6 +36,17 @@ describe('sinAtajos', () => {
   })
 })
 
+describe('sinPicos', () => {
+  const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
+  it('quita la parada que hace ir lejos y volver (mal ubicada u ordenada en los datos)', () => {
+    expect(sinPicos([1, 6, 2, 3], porId)).toEqual([1, 2, 3])
+  })
+  it('deja los rodeos razonables y las puntas', () => {
+    expect(sinPicos([1, 5, 3], porId)).toEqual([1, 5, 3])
+    expect(sinPicos([6, 1, 2], porId)).toEqual([6, 1, 2])
+  })
+})
+
 describe('tramoDeRuta', () => {
   it('corta la ruta entre origen y destino', () => {
     expect(tramoDeRuta(datos.rutas[0]!, 2, 3)).toEqual([2, 3])
@@ -61,36 +72,97 @@ describe('maximos', () => {
   })
 })
 
+describe('colorear', () => {
+  it('los que comparten carretera van con otro color y en otro carril; los demás, con el color menos usado', () => {
+    expect(colorear([[1, 2, 3], [1, 2, 5], [7, 8]])).toEqual([
+      { color: COLORES[0], carril: 0 },
+      { color: COLORES[1], carril: 1 },
+      { color: COLORES[2], carril: 0 },
+    ])
+  })
+  it('compartir solo el origen no es compartir carretera', () => {
+    expect(colorear([[1, 2], [1, 3]]).map((c) => c.carril)).toEqual([0, 0])
+  })
+})
+
+describe('trayectoria', () => {
+  const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
+  it('el camino de la mayoría aunque una ruta tenga sus paradas en otro orden', () => {
+    expect(trayectoria([[1, 2, 3], [1, 2, 3], [1, 5, 2, 3]], porId)).toEqual([1, 2, 3])
+  })
+  it('a igual coincidencia, el más corto', () => {
+    expect(trayectoria([[1, 5, 3], [1, 2, 3]], porId)).toEqual([1, 2, 3])
+  })
+  it('sin caminos, nada', () => {
+    expect(trayectoria([], porId)).toBeNull()
+  })
+})
+
+describe('sinChoques', () => {
+  const mapa = [0, 0, 200, 100] as const
+  it('cada etiqueta en el primer lugar libre: si a la derecha choca o se sale, a la izquierda; si no cabe, se esconde', () => {
+    expect(
+      sinChoques(
+        [
+          [[100, 40, 60, 12]],
+          [[110, 45, 60, 12], [20, 45, 60, 12]],
+          [[180, 10, 60, 12], [110, 10, 60, 12]],
+          [[100, 40, 20, 12], [40, 40, 20, 12]],
+        ],
+        mapa,
+      ),
+    ).toEqual([0, 1, 1, -1])
+  })
+})
+
 describe('vista', () => {
-  it('sin búsqueda: la red una sola vez y un punto donde empieza y termina cada ruta', () => {
+  it('sin búsqueda: las rutas de hoy (la ida y la vuelta una vez), cada una con su color y sus puntas', () => {
+    const v = vista({ ...datos, hoy: [1, 2, 3] }, null, null)
+    expect(v.hoy).toBe(true)
+    expect(v.red).toEqual([])
+    expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
+    expect(v.caminos[0]!.nombre).toBe('Uno ⇄ Cuatro')
+    expect(v.caminos[1]!.nombre).toBe('Uno → Seis')
+    expect(new Set(v.caminos.map((c) => c.color)).size).toBe(2)
+    expect(v.caminos.map((c) => c.carril)).toEqual([0, 1])
+    expect(v.extremos.map((e) => e.id)).toEqual([1, 6]) // primero la que toca más rutas; 4 es inactivo
+  })
+
+  it('cada ruta de hoy sale del centro de la red: así comparten carril en el mismo sentido', () => {
+    const v = vista({ ...datos, rutas: [ruta(1, [3, 2, 1]), ruta(2, [1, 5, 6])], hoy: [1, 2] }, null, null)
+    expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3', '1-5-6'])
+    expect(v.caminos[0]!.nombre).toBe('Tres → Uno')
+  })
+
+  it('sin búsqueda y sin salidas hoy: la red una sola vez y un punto donde empieza y termina cada ruta', () => {
     const v = vista(datos, null, null)
+    expect(v.hoy).toBe(false)
     expect(v.caminos).toEqual([])
     expect(v.red.flat()).toHaveLength(7) // 1-2-3-4 en una línea (4 puntos) + 2-5-6 (3)
     expect(v.puntos.map((e) => e.id).sort()).toEqual([1, 3, 6]) // 4 es inactivo; 2 y 5 son de paso
-    expect(v.opciones).toEqual([])
+    expect(v.extremos).toEqual([])
   })
 
-  it('con origen y destino: el tramo del viaje, solo sus extremos y una opción por camino', () => {
+  it('con origen y destino: la trayectoria una vez, con sus paradas y sus nombres', () => {
     const v = vista(datos, 1, 3)
-    expect(v.caminos.map((c) => c.lineas)).toEqual([[[[14, -90], [14.5, -90], [15, -90]]]])
-    expect(v.puntos.map((e) => e.id)).toEqual([1, 3])
+    expect(v.caminos).toHaveLength(1) // las rutas 1 y 4 hacen el mismo camino
+    expect(v.caminos[0]!.lineas).toEqual([[[14, -90], [14.5, -90], [15, -90]]])
+    expect(v.caminos[0]!.color).toBe(COLOR_VIAJE)
+    expect(v.puntos.map((e) => e.id)).toEqual([1, 2, 3])
     expect(v.extremos.map((e) => e.nombre)).toEqual(['Uno', 'Tres'])
-    expect(v.opciones).toHaveLength(1) // las rutas 1 y 4 hacen el mismo camino
-    expect(v.opciones[0]).toMatchObject({ via: null, paradas: 1 })
+    expect(v.intermedios.map((e) => e.nombre)).toEqual(['Dos'])
     expect(v.sinRutas).toBe(false)
   })
 
   it('un tramo intermedio de una ruta larga', () => {
     const v = vista(datos, 2, 6)
-    expect(v.puntos.map((e) => e.id)).toEqual([2, 6])
-    expect(v.opciones[0]!.paradas).toBe(1)
+    expect(v.puntos.map((e) => e.id)).toEqual([2, 5, 6])
+    expect(v.intermedios.map((e) => e.id)).toEqual([5])
   })
 
-  it('cada opción con su color y un enclave por el que solo ella pasa', () => {
-    const d: DatosMapa = { ...datos, rutas: [ruta(1, [1, 2, 3]), ruta(2, [1, 5, 3])] }
-    const opciones = vista(d, 1, 3).opciones
-    expect(opciones.map((o) => o.via)).toEqual(['Dos', 'Cinco'])
-    expect(new Set(opciones.map((o) => o.color)).size).toBe(2)
+  it('varias rutas por caminos distintos: se dibuja uno solo', () => {
+    const d: DatosMapa = { ...datos, rutas: [ruta(1, [1, 2, 3]), ruta(2, [1, 5, 3]), ruta(3, [1, 2, 3])] }
+    expect(vista(d, 1, 3).caminos.map((c) => c.clave)).toEqual(['1-2-3'])
   })
 
   it('sin ruta que los una: avisa', () => {
@@ -105,7 +177,7 @@ describe('vista', () => {
     // Rutas 1 (1-2-3-4) y 4 (1-2-3, principio de la 1) y 3 (1-2-5-6): quedan dos caminos.
     expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
     expect(new Set(v.caminos.map((c) => c.color)).size).toBe(2)
+    expect(v.caminos.map((c) => c.carril)).toEqual([0, 1])
     expect(v.puntos.map((e) => e.id)).toEqual([1, 6]) // 4 es inactivo
-    expect(v.opciones).toEqual([])
   })
 })

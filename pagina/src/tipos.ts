@@ -26,6 +26,14 @@ export interface Catalogos {
   ventaEnLinea: boolean
 }
 
+/** Una parada del recorrido de una salida (ADR-030): `hora` nula si no se conoce; `aprox` si es estimada. */
+export interface ParadaRecorrido {
+  id: number
+  nombre: string | null
+  hora: string | null
+  aprox: boolean
+}
+
 export interface Salida {
   id: number
   trayecto: number
@@ -50,6 +58,13 @@ export interface Salida {
   bus: string | null
   /** Paradas intermedias entre el origen y el destino del cliente. */
   paradas: number
+  /**
+   * Todas las paradas de la salida, y en cuáles sube y baja el cliente (posiciones en
+   * `recorrido`). Opcionales: una elección guardada en el navegador antes de que existieran no los trae.
+   */
+  recorrido?: ParadaRecorrido[]
+  sube?: number
+  baja?: number
   cierre: string
 }
 

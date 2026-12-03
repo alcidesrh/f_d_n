@@ -1,11 +1,12 @@
 <!--
-  Mapa de rutas del inicio (ADR-055). Sin búsqueda, la red como una sola línea
-  discontinua; con origen y destino, solo el tramo del viaje, sus enclaves y las
-  opciones que lo hacen (o un aviso si ninguna). Lo liviano vive aquí: el alto
-  reservado (la página no salta), cuándo cargar y las opciones. MapLibre y el
-  mapa base van en `MapaRutasLienzo`, un chunk que solo se pide cuando el mapa
-  se acerca a la pantalla y el navegador está libre; con «ahorro de datos»,
-  hasta que el cliente lo pide. No se prerenderiza.
+  Mapa de rutas del inicio (ADR-055). Sin búsqueda, las rutas con salidas en lo
+  que queda del día (o, si ya no hay, la red como una sola línea discontinua); con
+  origen y destino, la trayectoria del viaje una vez y sus paradas (o un aviso si
+  ninguna ruta los une). Lo liviano vive aquí: el alto reservado (la página no
+  salta) y cuándo cargar. MapLibre y el mapa base van en `MapaRutasLienzo`, un
+  chunk que solo se pide cuando el mapa se acerca a la pantalla y el navegador
+  está libre; con «ahorro de datos», hasta que el cliente lo pide. No se
+  prerenderiza.
 -->
 <template>
   <div v-if="!fallo" class="flex flex-col gap-2">
@@ -16,11 +17,7 @@
       role="region"
       :aria-label="t('mapa.titulo')"
     >
-      <MapaRutasLienzo
-        v-if="lienzo && datos && vistaActual"
-        :vista="vistaActual"
-        :resaltado="resaltado"
-      />
+      <MapaRutasLienzo v-if="lienzo && datos && vistaActual" :vista="vistaActual" />
       <Button
         v-else-if="esperaClic"
         type="button"
@@ -31,7 +28,7 @@
         <icon name="route" size="1.1rem" /><span>{{ t("mapa.ver") }}</span>
       </Button>
       <p
-        v-if="vistaActual && !vistaActual.sinRutas"
+        v-if="vistaActual && titulo"
         class="pointer-events-none absolute right-2 top-2 m-0 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-marca-900 shadow-sm"
       >
         {{ titulo }}
@@ -41,37 +38,11 @@
     <Message v-if="vistaActual?.sinRutas" severity="info" size="small" :closable="false">
       {{ t("mapa.sinRutas", { origen: nombre(busqueda.origen), destino: nombre(busqueda.destino) }) }}
     </Message>
-    <div
-      v-else-if="opciones.length > 1"
-      class="flex flex-wrap items-center gap-1.5 text-sm"
-    >
-      <span class="font-medium text-muted-color">{{ t("mapa.opciones") }}:</span>
-      <button
-        type="button"
-        class="opcion"
-        :class="{ 'opcion--activa': resaltado === null }"
-        @click="resaltado = null"
-      >
-        {{ t("mapa.todas") }}
-      </button>
-      <button
-        v-for="o in opciones"
-        :key="o.clave"
-        type="button"
-        class="opcion"
-        :class="{ 'opcion--activa': resaltado === o.clave }"
-        @click="resaltado = resaltado === o.clave ? null : o.clave"
-      >
-        <span class="muestra" :style="{ background: o.color }" aria-hidden="true" />
-        <template v-if="o.via">{{ t("mapa.via", { via: o.via }) }} · </template>
-        {{ t("mapa.paradas", { n: o.paradas }, o.paradas) }}
-      </button>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import * as api from "@/api";
 import { vista, type DatosMapa } from "@/mapaRutas";
@@ -87,20 +58,15 @@ const datos = shallowRef<DatosMapa | null>(null);
 const lienzo = ref(false);
 const esperaClic = ref(false);
 const fallo = ref(false);
-/** Clave de la opción resaltada; nula = todas. */
-const resaltado = ref<string | null>(null);
 
 const vistaActual = computed(() => (datos.value ? vista(datos.value, busqueda.origen, busqueda.destino) : null));
 const hayViaje = computed(() => !!busqueda.origen && !!busqueda.destino);
-const opciones = computed(() => vistaActual.value?.opciones ?? []);
-const titulo = computed(() =>
-  busqueda.origen && !busqueda.destino ? t("mapa.desde", { origen: nombre(busqueda.origen) }) : hayViaje.value ? "" : t("mapa.cobertura"),
-);
-
-watch(
-  () => [busqueda.origen, busqueda.destino],
-  () => (resaltado.value = null),
-);
+/** Qué muestra el mapa (con el viaje elegido lo dice la lista de salidas). */
+const titulo = computed(() => {
+  if (hayViaje.value) return "";
+  if (busqueda.origen) return t("mapa.desde", { origen: nombre(busqueda.origen) });
+  return vistaActual.value?.hoy ? t("mapa.hoy") : t("mapa.cobertura");
+});
 
 function nombre(id: number | null): string {
   return datos.value?.enclaves.find((e) => e.id === id)?.nombre ?? "";
@@ -160,32 +126,5 @@ onBeforeUnmount(() => observador?.disconnect());
 /* Con el viaje elegido, las salidas abajo mandan: el mapa se achica. */
 .mapa-rutas--viaje {
   height: clamp(12rem, 28dvh, 18rem);
-}
-.opcion {
-  padding: 0.2rem 0.6rem;
-  border: 1px solid var(--p-surface-300);
-  border-radius: 999px;
-  background: var(--p-surface-0);
-  color: var(--p-text-color);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-.opcion {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-/* El color de la línea de la opción en el mapa. */
-.muestra {
-  width: 0.9rem;
-  height: 0.25rem;
-  border-radius: 999px;
-}
-/* Sin fondo de color: la muestra de la línea tiene que seguir viéndose. */
-.opcion--activa {
-  border-color: var(--color-marca-900);
-  background: var(--p-surface-100);
-  font-weight: 600;
 }
 </style>
