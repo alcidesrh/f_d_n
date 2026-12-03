@@ -39,11 +39,6 @@
             >
           </span>
           <span
-            v-if="tiempo"
-            class="inline-flex items-center gap-1 text-sm font-medium text-slate-600"
-            ><icon name="clock" size="0.95rem" />{{ tiempo }}</span
-          >
-          <span
             v-if="!s.subeEnOrigen && s.rutaOrigen"
             class="text-xs font-medium text-slate-600"
             >{{
@@ -130,7 +125,7 @@ import { gsap } from "gsap";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { REGION, type Idioma } from "@/i18n";
-import { duracion, hora, porcentajeOcupado } from "@/modelo";
+import { hora, porcentajeOcupado } from "@/modelo";
 import type { Salida } from "@/tipos";
 
 const props = defineProps<{
@@ -190,5 +185,4 @@ const pocos = computed(
 const horaSube = computed(
   () => props.s.salida ?? (props.s.subeEnOrigen ? props.s.salidaInicio : null),
 );
-const tiempo = computed(() => duracion(horaSube.value, props.s.llegada));
 </script>
