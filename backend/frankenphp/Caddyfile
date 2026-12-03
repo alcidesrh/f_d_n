@@ -16,6 +16,21 @@
 	order php_server before file_server
 }
 
+# Mapa base (ADR-055): teselas, fuentes y sprites que deja `make mapas` en el volumen mapas_data. Lo usan
+# el personal y el mapa de rutas de la web pública. El manifiesto se revalida siempre; las teselas llevan
+# su fecha en el nombre y no cambian nunca.
+(mapas) {
+	handle_path /mapas/* {
+		root * /srv/mapas
+		@manifiesto path /mapa.json
+		header @manifiesto Cache-Control "no-cache"
+		@teselas path *.pmtiles
+		header @teselas Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control "public, max-age=604800"
+		file_server
+	}
+}
+
 # Lo que comparten el sitio del personal y la web pública: el registro (sin el `authorization` que Mercure
 # pone en la URL de las suscripciones) y el hub Mercure. El mismo `name` hace que los dos usen un solo hub.
 (comun) {
@@ -71,17 +86,7 @@
 	# Disable Topics tracking if not enabled explicitly: https://github.com/jkarlin/topics
 	header ?Permissions-Policy "browsing-topics=()"
 
-	# Mapa base (ADR-055): teselas, fuentes y sprites que deja `make mapas` en el volumen mapas_data.
-	# El manifiesto se revalida siempre; las teselas llevan su fecha en el nombre y no cambian nunca.
-	handle_path /mapas/* {
-		root * /srv/mapas
-		@manifiesto path /mapa.json
-		header @manifiesto Cache-Control "no-cache"
-		@teselas path *.pmtiles
-		header @teselas Cache-Control "public, max-age=31536000, immutable"
-		header ?Cache-Control "public, max-age=604800"
-		file_server
-	}
+	import mapas
 
 	  #----------------------------- FDN Reverse Proxies -------------------------------
     # /login
@@ -105,7 +110,7 @@
 }
 
 # Web pública (plan de migración, fase 1): la página de venta en su dominio propio. Solo sirve /pagina,
-# su API pública y el hub Mercure que usa; lo demás del sistema (GraphQL, la API del personal, el login)
+# su API pública, el hub Mercure que usa y el mapa base (/mapas); lo demás del sistema (GraphQL, la API del personal, el login)
 # responde 404 bajo este dominio. PAGINA_PUBLICA_HOSTS lo pone compose: sin valor, el sitio queda en un
 # nombre que nadie usa y por HTTP (un dominio con HTTPS pide su certificado al arrancar).
 {$PAGINA_PUBLICA_HOSTS:http://pagina-publica.invalid} {
@@ -131,6 +136,8 @@
 	redir /salida* /pagina/es/ 301
 	redir /asientos* /pagina/es/ 301
 	redir /pagar /pagina/es/ 301
+
+	import mapas
 
 	@publica path /pagina* /api/publico* /.well-known/mercure*
 	handle @publica {

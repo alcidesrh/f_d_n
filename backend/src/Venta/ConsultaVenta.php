@@ -347,6 +347,46 @@ final class ConsultaVenta
     }
 
     /**
+     * Mapa de la página: las rutas activas con sus paradas en orden (solo las de
+     * enclaves con ubicación) y esos enclaves. `estacion` dice si el enclave se
+     * dibuja como punto; los inactivos solo dan forma a la línea.
+     *
+     * @return array{enclaves: list<array{id: int, nombre: string, lat: float, lng: float, estacion: bool}>, rutas: list<array{id: int, nombre: string, paradas: list<array{e: int, s: bool, b: bool}>}>}
+     */
+    public function mapaRutas(): array
+    {
+        $filas = $this->em->getConnection()->fetchAllAssociative(
+            "SELECT r.id AS ruta, r.nombre AS ruta_nombre, p.permite_subir, p.permite_bajar,
+                    e.id, e.nombre, e.latitud, e.longitud, e.activo
+               FROM ruta r
+               JOIN parada p ON p.ruta_id = r.id
+               JOIN enclave e ON e.id = p.enclave_id
+              WHERE r.activo AND e.latitud IS NOT NULL AND e.longitud IS NOT NULL
+                AND EXISTS (SELECT 1 FROM parada po
+                              JOIN parada pd ON pd.ruta_id = po.ruta_id AND pd.orden > po.orden AND pd.permite_bajar
+                              JOIN trayecto t ON t.origen_id = po.enclave_id AND t.destino_id = pd.enclave_id AND t.activo
+                             WHERE po.ruta_id = r.id AND po.permite_subir
+                               AND EXISTS (SELECT 1 FROM boleto_tarifa bt WHERE bt.trayecto_id = t.id))
+              ORDER BY r.nombre, r.id, p.orden",
+        );
+        $enclaves = [];
+        $rutas = [];
+        foreach ($filas as $f) {
+            $id = (int) $f["id"];
+            $enclaves[$id] ??= ["id" => $id, "nombre" => $f["nombre"], "lat" => round((float) $f["latitud"], 5), "lng" => round((float) $f["longitud"], 5), "estacion" => (bool) $f["activo"]];
+            $ruta = (int) $f["ruta"];
+            $rutas[$ruta] ??= ["id" => $ruta, "nombre" => $f["ruta_nombre"], "paradas" => []];
+            $rutas[$ruta]["paradas"][] = ["e" => $id, "s" => (bool) $f["permite_subir"], "b" => (bool) $f["permite_bajar"]];
+        }
+
+        return [
+            "enclaves" => array_values($enclaves),
+            // Con menos de dos paradas ubicadas no hay línea que dibujar.
+            "rutas" => array_values(array_filter($rutas, static fn(array $r) => count($r["paradas"]) >= 2)),
+        ];
+    }
+
+    /**
      * Destinos a los que se puede comprar un viaje desde un enclave.
      *
      * @return list<array{id: int, nombre: string, departamento: ?string}>

@@ -20,6 +20,9 @@
       "@/shared/formkit/*": [
         "../frontend/src/shared/formkit/*"
       ],
+      "@/shared/mapa/*": [
+        "../frontend/src/shared/mapa/*"
+      ],
       "@/*": [
         "./src/*"
       ],
@@ -34,6 +37,12 @@
       ],
       "primevue/*": [
         "./node_modules/primevue/*"
+      ],
+      "maplibre-gl": [
+        "./node_modules/maplibre-gl"
+      ],
+      "@protomaps/basemaps": [
+        "./node_modules/@protomaps/basemaps"
       ]
     },
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"

@@ -5,7 +5,9 @@
  *
  * Reutiliza del frontend, por alias, el mapa del bus (`shared/bus-map`,
  * `core/croquis`: el mismo croquis que ve la taquilla) y los inputs FormKit
- * sobre PrimeVue (`shared/formkit`).
+ * sobre PrimeVue (`shared/formkit`) y el mapa base (`shared/mapa`, ADR-055;
+ * MapLibre va en un chunk aparte que solo se pide cuando el mapa del inicio
+ * entra en pantalla).
  *
  * `npm run build` compila el cliente, luego el render de servidor
  * (`src/entry-server.ts`, en `.ssr/`) y `scripts/prerender.mjs` escribe el
@@ -44,6 +46,9 @@ const UNA_SOLA_COPIA = [
   '@formkit/inputs',
   '@formkit/i18n',
   'pinia',
+  'maplibre-gl',
+  'pmtiles',
+  '@protomaps/basemaps',
 ]
 
 export default defineConfig({
@@ -61,6 +66,7 @@ export default defineConfig({
       { find: /^@\/core\/croquis\/(.*)$/, replacement: `${frontend}/core/croquis/$1` },
       { find: /^@\/shared\/bus-map\/(.*)$/, replacement: `${frontend}/shared/bus-map/$1` },
       { find: /^@\/shared\/formkit\/(.*)$/, replacement: `${frontend}/shared/formkit/$1` },
+      { find: /^@\/shared\/mapa\/(.*)$/, replacement: `${frontend}/shared/mapa/$1` },
       { find: /^@\//, replacement: `${aqui('./src')}/` },
     ],
     dedupe: UNA_SOLA_COPIA,
@@ -113,6 +119,8 @@ export default defineConfig({
     proxy: {
       '/api': { target: backend, changeOrigin: false, secure: false },
       '/.well-known/mercure': { target: backend, changeOrigin: false, secure: false },
+      // Mapa base del mapa de rutas (teselas por rangos de bytes, fuentes, sprites).
+      '/mapas': { target: backend, changeOrigin: false, secure: false },
     },
   },
   test: {

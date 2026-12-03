@@ -3,6 +3,7 @@
  * negocio llegan como `ErrorPublico` con el mensaje del backend, el código
  * (para traducirlo, ver `mensajeDeError`) y los datos extra del error.
  */
+import type { DatosMapa } from './mapaRutas'
 import type {
   Carrito,
   Catalogos,
@@ -92,6 +93,8 @@ export interface EstacionDirectorio extends Estacion {
 export const directorio = () => pedir<EstacionDirectorio[]>('/estaciones/directorio')
 export const destinos = (origen: number) => pedir<Estacion[]>(`/destinos?origen=${origen}`)
 export const catalogos = () => pedir<Catalogos>('/catalogos')
+/** Rutas y enclaves para el mapa del inicio. */
+export const rutas = () => pedir<DatosMapa>('/rutas')
 
 /** Regiones del país (ISO alfa-2) para la dirección de la tarjeta; vacío = texto libre. */
 export const regiones = (pais: string) => recordado<Region[]>(`/geografia/${encodeURIComponent(pais)}/regiones`)

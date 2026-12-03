@@ -98,6 +98,19 @@ final class PublicoController extends AbstractController
         return $this->limitado($request, fn() => $this->consulta->destinosDesde($request->query->getInt("origen")));
     }
 
+    /** Rutas y enclaves para el mapa del inicio; cambian poco: el navegador y Caddy los guardan un rato. */
+    #[Route("/rutas", name: "rutas", methods: ["GET"])]
+    public function rutas(Request $request): JsonResponse
+    {
+        $respuesta = $this->limitado($request, fn() => $this->consulta->mapaRutas());
+        if ($respuesta->isOk()) {
+            $respuesta->setPublic();
+            $respuesta->setMaxAge(600);
+        }
+
+        return $respuesta;
+    }
+
     /** Ajustes de la venta en línea para la página. */
     #[Route("/catalogos", name: "catalogos", methods: ["GET"])]
     public function catalogos(Request $request): JsonResponse

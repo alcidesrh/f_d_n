@@ -57,6 +57,7 @@
           </Button>
         </div>
         <BuscadorViaje />
+        <MapaRutas class="mt-1" />
       </div>
       <Message
         v-if="viaje.catalogos && !viaje.catalogos.ventaEnLinea"
@@ -178,6 +179,7 @@ import { ErrorPublico } from "@/api";
 import { useCarrito } from "@/carrito";
 import BarraCompra from "@/componentes/compra/BarraCompra.vue";
 import BuscadorViaje from "@/componentes/compra/BuscadorViaje.vue";
+import MapaRutas from "@/componentes/compra/MapaRutas.vue";
 import ProximosViajes from "@/componentes/compra/ProximosViajes.vue";
 import ListaSalidas from "@/componentes/compra/ListaSalidas.vue";
 import { mensajeDeError, type MensajeError } from "@/errores";
