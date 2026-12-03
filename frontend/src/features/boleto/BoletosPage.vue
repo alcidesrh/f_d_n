@@ -16,6 +16,12 @@
 -->
 <template>
   <div class="@container flex flex-col gap-3">
+    <!-- Limpiar cierra el conjunto de filtros: arriba, a la derecha. -->
+    <div class="flex justify-end">
+      <Button type="button" label="Limpiar" severity="secondary" text size="small" :disabled="!borradorModificado" @click="limpiar"
+        ><template #icon><icon name="filter-alt-off-outline" class="mr-1" /></template
+      ></Button>
+    </div>
     <!-- Filtros: el calendario sin días (la fecha es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
     <CalendarioSalidas :grilla="false" :empresas="false" :dias="false" extra-en-linea>
       <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
@@ -54,25 +60,15 @@
         </div>
       </template>
     </CalendarioSalidas>
-    <!-- Limpiar cierra el conjunto de filtros: debajo de las rutas, a la derecha. -->
-    <div class="-mt-2 flex justify-end">
-      <Button type="button" label="Limpiar" severity="secondary" text size="small" :disabled="!borradorModificado" @click="limpiar"
-        ><template #icon><icon name="filter-alt-off-outline" class="mr-1" /></template
-      ></Button>
-    </div>
-
     <!-- Acciones sobre el boleto elegido (izquierda) y columnas (derecha) -->
     <div class="acciones" role="toolbar" aria-label="Acciones del boleto elegido">
       <div class="acciones-izq">
-        <div v-if="elegido" class="acciones-elegido">
-          <Button text rounded size="small" severity="secondary" class="tap-target" aria-label="Quitar selección" v-tooltip.top="'Quitar selección'" @click="elegido = null"
-            ><template #icon><icon name="close" /></template
-          ></Button>
-        </div>
         <!-- Teléfono: las acciones en un desplegable; desde 36rem, botones. -->
         <AccionesSelect class="@xl:!hidden" :acciones="accionesMenu" @ejecutar="ejecutar($event as AccionBoleto)" />
         <div class="acciones-botones">
-          <template v-for="a in botones" :key="a.accion">
+          <template v-for="(grupo, gi) in botones" :key="gi">
+            <span v-if="gi > 0" class="acciones-separador" aria-hidden="true" />
+            <template v-for="a in grupo" :key="a.accion">
             <span v-if="estadoAcciones[a.accion].visible" v-tooltip.bottom="estadoAcciones[a.accion].motivo ?? a.ayuda">
               <Button :severity="a.severidad ?? 'secondary'" :outlined="a.severidad === undefined" size="small" :disabled="!estadoAcciones[a.accion].habilitada || ocupado === a.accion" :loading="ocupado === a.accion" :aria-label="a.etiqueta" @click="ejecutar(a.accion)">
                 <icon :name="a.icono" />
@@ -81,6 +77,7 @@
                 <icon v-if="estadoAcciones[a.accion].conAutorizacion" name="lock-outline" size=".85rem" class="opacity-70" />
               </Button>
             </span>
+            </template>
           </template>
         </div>
       </div>
@@ -223,10 +220,16 @@ const BOTONES: Array<{ accion: AccionBoleto; etiqueta: string; icono: string; ay
   { accion: "bitacora", etiqueta: "Bitácora", icono: "history", ayuda: "Historial del boleto" },
   { accion: "chat", etiqueta: "Chat", icono: "forum-outline", ayuda: "Enviar el boleto por el chat" },
 ];
-const botones = BOTONES;
+/** Tres grupos de acciones, en este orden; cada grupo se separa del siguiente. */
+const GRUPOS_BOTONES: AccionBoleto[][] = [
+  ["consultar", "factura", "pdf", "bitacora"],
+  ["chat", "correo", "chequear"],
+  ["reasignar", "anular", "cancelar", "revertir"],
+];
+const botones = GRUPOS_BOTONES.map((grupo) => grupo.map((accion) => BOTONES.find((b) => b.accion === accion)!));
 /** Las mismas acciones para el desplegable del teléfono. */
 const accionesMenu = computed(() =>
-  BOTONES.filter((a) => estadoAcciones.value[a.accion].visible).map((a) => ({
+  botones.flat().filter((a) => estadoAcciones.value[a.accion].visible).map((a) => ({
     valor: a.accion,
     etiqueta: a.etiqueta,
     icono: a.icono,
@@ -595,11 +598,12 @@ onMounted(async () => {
     display: flex;
   }
 }
-.acciones-elegido {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
+/* Separa los grupos de acciones (un trazo vertical entre ellos). */
+.acciones-separador {
+  align-self: stretch;
+  width: 1px;
+  margin: 0 0.25rem;
+  background: var(--p-surface-300);
 }
 .acciones-botones :deep(.p-button) {
   gap: 0.375rem;

@@ -60,7 +60,6 @@
         <span
           class="col-start-2 row-start-1 flex flex-col items-end md:col-start-3"
         >
-          <span class="text-xs text-muted-color">{{ t("salidas.desde") }}</span>
           <span class="whitespace-nowrap text-xl font-bold text-marca-900">{{
             s.desde.texto
           }}</span>
@@ -74,47 +73,9 @@
           ></span>
         </span>
 
-        <!-- Clases: precio, libres y ocupados -->
+        <!-- Libres y ocupados (o lo elegido aquí) junto al botón; en escritorio, en la columna del medio. -->
         <span
-          class="col-span-2 flex flex-col gap-2 md:col-span-1 md:col-start-2 md:row-start-1 md:w-80"
-        >
-          <span
-            v-for="c in s.clases"
-            :key="c.clase"
-            class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs"
-            :class="
-              c.clase === 'B'
-                ? 'bg-amber-50 text-amber-900'
-                : 'bg-marca-50 text-marca-900'
-            "
-          >
-            <span
-              class="inline-flex items-center gap-1 whitespace-nowrap font-semibold"
-            >
-              <icon v-if="c.clase === 'B'" name="crown" size="0.8rem" />{{
-                t("salidas.clase", { clase: c.clase })
-              }}
-              · {{ c.precio.texto }}
-            </span>
-            <span class="whitespace-nowrap tabular-nums font-medium">{{
-              t("salidas.libresOcupados", {
-                libres: Math.max(0, c.asientos - c.ocupados),
-                ocupados: c.ocupados,
-              })
-            }}</span>
-          </span>
-          <span
-            v-if="agotada || pocos"
-            class="text-xs font-semibold"
-            :class="agotada ? 'text-red-700' : 'text-acento-700'"
-          >
-            {{ agotada ? t("salidas.agotado") : t("salidas.ultimos") }}
-          </span>
-        </span>
-
-        <!-- Pie móvil -->
-        <span
-          class="col-span-2 flex items-center justify-between gap-2 text-sm md:hidden"
+          class="col-span-2 flex items-center justify-between gap-2 text-sm md:col-span-1 md:col-start-2 md:row-start-1"
         >
           <span
             v-if="elegida"
@@ -123,10 +84,20 @@
             <icon name="armchair" size="1rem" />{{ t("salidas.elegida") }} ·
             {{ elegida }}
           </span>
-          <span v-else class="text-xs text-muted-color">{{
-            t("salidas.cierre", { hora: hora(s.cierre, region) })
-          }}</span>
-          <span :class="claseBoton"
+          <span v-else class="flex flex-wrap items-center gap-2">
+            <span
+              class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-700"
+              >{{ t("salidas.libresOcupados", { libres, ocupados }) }}</span
+            >
+            <span
+              v-if="agotada || pocos"
+              class="text-xs font-semibold"
+              :class="agotada ? 'text-red-700' : 'text-acento-700'"
+            >
+              {{ agotada ? t("salidas.agotado") : t("salidas.ultimos") }}
+            </span>
+          </span>
+          <span :class="[claseBoton, 'md:hidden']"
             ><icon name="armchair" size="1rem" />{{
               abierta ? t("salidas.ocultar") : t("salidas.elegir")
             }}<icon :name="abierta ? 'chevron-up' : 'chevron-down'" size="1rem"
@@ -201,6 +172,13 @@ function alSalir(el: Element, hecho: () => void) {
   });
 }
 
+/** Libres y ocupados de todas las clases de la salida. */
+const libres = computed(() =>
+  props.s.clases.reduce((n, c) => n + Math.max(0, c.asientos - c.ocupados), 0),
+);
+const ocupados = computed(() =>
+  props.s.clases.reduce((n, c) => n + c.ocupados, 0),
+);
 const pocos = computed(
   () => props.s.disponibles > 0 && props.s.disponibles <= 5,
 );
