@@ -29,7 +29,7 @@
         <!-- Horario -->
         <span class="col-start-1 row-start-1 flex min-w-0 flex-col gap-1">
           <span class="flex flex-wrap items-baseline gap-x-2">
-            <span class="text-2xl font-bold tabular-nums tracking-tight">{{
+            <span class="text-xl font-semibold tabular-nums text-slate-700">{{
               horaSube ? hora(horaSube, region) : "—"
             }}</span>
             <span
@@ -55,7 +55,7 @@
         <span
           class="col-start-2 row-start-1 flex flex-col items-end md:col-start-3"
         >
-          <span class="whitespace-nowrap text-xl font-bold text-marca-900">{{
+          <span class="whitespace-nowrap text-xl font-semibold text-slate-700">{{
             s.desde.texto
           }}</span>
           <span class="mt-1 hidden md:inline-flex"
@@ -142,7 +142,7 @@ const idBase = computed(() => `salida-${props.s.id}-${props.s.trayecto}`);
 const ocupado = computed(() => porcentajeOcupado(props.s));
 const agotada = computed(() => props.s.disponibles <= 0);
 const claseBoton =
-  "inline-flex items-center gap-1.5 rounded-lg border border-marca-700 bg-marca-700 px-3 py-1.5 text-sm font-medium text-primary-contrast";
+  "inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white px-3 py-1.5 text-sm font-medium text-slate-800";
 
 // Acordeón suave: el panel crece desde 0 (altura y opacidad) y se pliega al cerrar.
 function alEntrar(el: Element, hecho: () => void) {
