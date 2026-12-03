@@ -62,6 +62,7 @@
         :class="{ 'opcion--activa': resaltado === o.clave }"
         @click="resaltado = resaltado === o.clave ? null : o.clave"
       >
+        <span class="muestra" :style="{ background: o.color }" aria-hidden="true" />
         <template v-if="o.via">{{ t("mapa.via", { via: o.via }) }} · </template>
         {{ t("mapa.paradas", { n: o.paradas }, o.paradas) }}
       </button>
@@ -170,9 +171,21 @@ onBeforeUnmount(() => observador?.disconnect());
   font-size: 0.8125rem;
   cursor: pointer;
 }
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+/* El color de la línea de la opción en el mapa. */
+.muestra {
+  width: 0.9rem;
+  height: 0.25rem;
+  border-radius: 999px;
+}
+/* Sin fondo de color: la muestra de la línea tiene que seguir viéndose. */
 .opcion--activa {
-  border-color: var(--color-acento-500);
-  background: var(--color-acento-500);
-  color: #fff;
+  border-color: var(--color-marca-900);
+  background: var(--p-surface-100);
+  font-weight: 600;
 }
 </style>

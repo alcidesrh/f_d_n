@@ -1,9 +1,10 @@
 /**
  * Qué dibuja el mapa del inicio (puro). Sin búsqueda: la red de rutas como una
  * sola línea, cada tramo entre dos enclaves una vez aunque lo recorran varias
- * rutas (da idea del área que cubre el servicio). Con origen: lo que se puede
- * recorrer desde ahí. Con origen y destino: solo la parte del viaje de cada ruta
- * que lo hace, con sus enclaves; cada camino distinto es una opción.
+ * rutas (da idea del área que cubre el servicio), con un punto donde empieza y
+ * termina cada ruta. Con origen: los caminos que salen de ahí. Con origen y
+ * destino: solo la parte del viaje de cada ruta que lo hace; cada camino distinto
+ * es una opción. Cada camino lleva su color; de puntos, solo sus extremos.
  */
 import type { LatLng } from '@/shared/mapa/geo'
 
@@ -35,26 +36,33 @@ export interface DatosMapa {
   rutas: RutaMapa[]
 }
 
-/** Un camino por enclaves (ids en orden) y desde dónde hasta dónde va. */
-export interface Opcion {
+/** Colores de los caminos (se repiten si hay más): distintos entre sí y legibles sobre el mapa claro. */
+export const COLORES = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0d9488', '#ca8a04', '#dc2626', '#4f46e5', '#0891b2']
+
+/** Un camino por enclaves (ids en orden), con su color y sus líneas. */
+export interface Camino {
   clave: string
   enclaves: number[]
+  color: string
+  lineas: LatLng[][]
+}
+
+/** Un camino que sirve para el viaje elegido. */
+export interface Opcion extends Camino {
   /** Un enclave por el que pasa y otras opciones no (para distinguirla); nulo si no hay uno. */
   via: string | null
-  /** Enclaves donde para entre los dos extremos (solo los que se dibujan como punto). */
+  /** Enclaves donde para entre los dos extremos (los activos). */
   paradas: number
-  /** El camino para dibujarlo resaltado. */
-  lineas: LatLng[][]
 }
 
 export interface Vista {
   /** Tramos únicos de la red completa (fondo). */
   red: LatLng[][]
-  /** Tramos únicos de lo elegido; vacío sin búsqueda. */
-  tramos: LatLng[][]
-  /** Enclaves que se dibujan como punto. */
+  /** Los caminos de lo elegido, cada uno con su color; vacío sin búsqueda. */
+  caminos: Camino[]
+  /** Enclaves que se dibujan como punto: los extremos de las rutas o de los caminos. */
   puntos: EnclaveMapa[]
-  /** Los que llevan etiqueta fija (origen y destino). */
+  /** Los que llevan etiqueta fija: el origen y el final de cada camino. */
   extremos: EnclaveMapa[]
   /** Caminos que sirven para el viaje (solo con origen y destino). */
   opciones: Opcion[]
@@ -178,48 +186,49 @@ export function tramoDeRuta(ruta: RutaMapa, origen: number, destino: number | nu
   return j < 0 ? null : ruta.paradas.slice(i, j + 1).map((p) => p.e)
 }
 
+/** Quita los caminos repetidos y los que son el principio de otro (todos salen del mismo origen). */
+export function maximos(caminos: number[][]): number[][] {
+  const unicos = [...new Map(caminos.map((c) => [c.join('-'), c])).values()]
+  return unicos.filter((c) => !unicos.some((d) => d !== c && d.length > c.length && c.every((id, k) => d[k] === id)))
+}
+
 export function vista(datos: DatosMapa, origen: number | null, destino: number | null): Vista {
   const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
   const caminoDe = (r: RutaMapa) => r.paradas.map((p) => p.e).filter((id) => porId.has(id))
   const todos = datos.rutas.map(caminoDe)
   const red = lineasDe(sinAtajos(tramosUnicos(todos), porId), porId)
   const estaciones = (ids: Iterable<number>) => [...new Set(ids)].map((id) => porId.get(id)).filter((e): e is EnclaveMapa => !!e?.estacion)
+  const camino = (enclaves: number[], i: number): Camino => ({
+    clave: enclaves.join('-'),
+    enclaves,
+    color: COLORES[i % COLORES.length]!,
+    lineas: lineasDe(tramosUnicos([enclaves]), porId),
+  })
 
   if (origen === null || !porId.has(origen)) {
-    return { red, tramos: [], puntos: estaciones(todos.flat()), extremos: [], opciones: [], sinRutas: false }
+    const puntas = todos.flatMap((c) => [c[0]!, c.at(-1)!])
+    return { red, caminos: [], puntos: estaciones(puntas), extremos: [], opciones: [], sinRutas: false }
   }
 
   const destinoUbicado = destino !== null && porId.has(destino) ? destino : null
-  const caminos = datos.rutas.map((r) => tramoDeRuta(r, origen, destinoUbicado)).filter((c): c is number[] => c !== null)
+  const tramos = datos.rutas.map((r) => tramoDeRuta(r, origen, destinoUbicado)).filter((c): c is number[] => c !== null)
+
+  if (destinoUbicado === null) {
+    // Solo con origen: un camino por destino final (los que llegan a medio camino de otro ya se ven en él).
+    const caminos = maximos(tramos)
+      .sort((a, b) => b.length - a.length)
+      .map(camino)
+    const finales = estaciones(caminos.map((c) => c.enclaves.at(-1)!))
+    const salida = porId.get(origen)!
+    return { red, caminos, puntos: [salida, ...finales], extremos: [salida, ...finales], opciones: [], sinRutas: false }
+  }
+
   // Varias rutas hacen el mismo camino (ida y vuelta con otro nombre, empresas que se alternan): una opción por camino.
-  const opciones: Opcion[] = []
-  if (destinoUbicado !== null) {
-    const vistas = new Set<string>()
-    for (const c of caminos) {
-      const clave = c.join('-')
-      if (vistas.has(clave)) continue
-      vistas.add(clave)
-      opciones.push({
-        clave,
-        enclaves: c,
-        via: null,
-        paradas: estaciones(c.slice(1, -1)).length,
-        lineas: lineasDe(tramosUnicos([c]), porId),
-      })
-    }
-    opciones.sort((a, b) => a.enclaves.length - b.enclaves.length)
-    for (const o of opciones) o.via = viaDe(o, opciones, estaciones)
-  }
-  const extremos = [porId.get(origen)!, ...(destinoUbicado !== null ? [porId.get(destinoUbicado)!] : [])]
+  const opciones: Opcion[] = [...new Map(tramos.map((c) => [c.join('-'), c])).values()]
+    .sort((a, b) => a.length - b.length)
+    .map((c, i) => ({ ...camino(c, i), via: null, paradas: estaciones(c.slice(1, -1)).length }))
+  for (const o of opciones) o.via = viaDe(o, opciones, estaciones)
+  const extremos = [porId.get(origen)!, porId.get(destinoUbicado)!]
 
-  return {
-    red,
-    // Solo con origen es otra vista general: sin atajos, como la red. El viaje se dibuja tal cual.
-    tramos: lineasDe(destinoUbicado === null ? sinAtajos(tramosUnicos(caminos), porId) : tramosUnicos(caminos), porId),
-    puntos: caminos.length ? estaciones(caminos.flat()) : extremos,
-    extremos,
-    opciones,
-    sinRutas: destinoUbicado !== null && caminos.length === 0,
-  }
+  return { red, caminos: opciones, puntos: extremos, extremos, opciones, sinRutas: opciones.length === 0 }
 }
-
