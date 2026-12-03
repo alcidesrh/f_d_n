@@ -4,7 +4,7 @@
   fechas se eligen sobre cada lista de salidas (la ida empieza hoy).
 -->
 <template>
-  <form class="flex flex-col gap-3" @submit.prevent>
+  <form class="flex flex-col gap-3 py-2 md:py-4" @submit.prevent>
     <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr_auto]">
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
         <SelectorEstacion

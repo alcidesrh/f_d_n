@@ -72,9 +72,9 @@ export function crearRouter(historia: RouterHistory) {
     history: historia,
     scrollBehavior: (to, from, guardada) => {
       if (guardada) return guardada
+      // En el flujo de compra (inicio con otra búsqueda o fecha) no se mueve la página, aunque la URL conserve `#salidas`.
+      if (to.name === from.name && to.name === 'inicio' && to.hash === from.hash) return false
       if (to.hash) return { el: to.hash, top: 80, behavior: 'smooth' }
-      // En el flujo de compra (inicio con otra búsqueda) no se salta arriba.
-      if (to.name === from.name && to.name === 'inicio') return false
       return { top: 0 }
     },
     routes: [

@@ -150,8 +150,14 @@
       </div>
     </div>
 
-    <!-- Total -->
-    <div class="rounded-xl bg-marca-900 px-4 py-3 text-white">
+    <!-- Total (en móvil no: ya va en el botón de pagar; queda solo el aviso de la factura). -->
+    <p
+      v-if="enDolares"
+      class="m-0 flex items-start gap-1 text-xs leading-relaxed text-muted-color lg:hidden"
+    >
+      <icon name="info" size="0.9rem" class="mt-px" />{{ t("pago.facturaQuetzales") }}
+    </p>
+    <div class="rounded-xl bg-marca-900 px-4 py-3 text-white max-lg:hidden">
       <div class="flex items-baseline justify-between gap-2">
         <span class="font-medium">{{ t("pago.total") }}</span>
         <span class="text-2xl font-bold tabular-nums">{{
