@@ -85,6 +85,8 @@ export default {
     desde: 'desde',
     libres: '{libres} de {total} libres',
     libresOcupados: '{libres} libres · {ocupados} ocupados',
+    libresN: '{n} libres',
+    ocupadosN: '{n} ocupados',
     agotado: 'Agotado',
     ultimos: '¡Últimos asientos!',
     ocupacion: 'Ocupación',

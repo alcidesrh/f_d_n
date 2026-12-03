@@ -86,6 +86,8 @@ const it: typeof es = {
     desde: 'da',
     libres: '{libres} di {total} liberi',
     libresOcupados: '{libres} liberi · {ocupados} occupati',
+    libresN: '{n} liberi',
+    ocupadosN: '{n} occupati',
     agotado: 'Esaurito',
     ultimos: 'Ultimi posti!',
     ocupacion: 'Occupazione',

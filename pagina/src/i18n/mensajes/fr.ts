@@ -86,6 +86,8 @@ const fr: typeof es = {
     desde: 'dès',
     libres: '{libres} sur {total} libres',
     libresOcupados: '{libres} libres · {ocupados} occupés',
+    libresN: '{n} libres',
+    ocupadosN: '{n} occupés',
     agotado: 'Complet',
     ultimos: 'Dernières places !',
     ocupacion: 'Occupation',

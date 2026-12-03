@@ -84,10 +84,14 @@
             <icon name="armchair" size="1rem" />{{ t("salidas.elegida") }} ·
             {{ elegida }}
           </span>
-          <span v-else class="flex flex-wrap items-center gap-2">
+          <span v-else class="flex flex-col items-start gap-1">
             <span
-              class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-700"
-              >{{ t("salidas.libresOcupados", { libres, ocupados }) }}</span
+              class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-700"
+              >{{ t("salidas.libresN", { n: libres }) }}</span
+            >
+            <span
+              class="rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-medium tabular-nums text-amber-900"
+              >{{ t("salidas.ocupadosN", { n: ocupados }) }}</span
             >
             <span
               v-if="agotada || pocos"

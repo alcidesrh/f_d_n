@@ -86,6 +86,8 @@ const en: typeof es = {
     desde: 'from',
     libres: '{libres} of {total} free',
     libresOcupados: '{libres} free · {ocupados} taken',
+    libresN: '{n} free',
+    ocupadosN: '{n} taken',
     agotado: 'Sold out',
     ultimos: 'Last seats!',
     ocupacion: 'Occupancy',
