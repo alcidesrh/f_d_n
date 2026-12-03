@@ -62,7 +62,7 @@ const it: typeof es = {
     contraerTodo: 'Comprimi tutto',
     limpiar: 'Cancella',
     cancelar: 'Annulla e ricomincia',
-    ayuda: 'Scegli partenza, destinazione e data per vedere le corse.',
+    ayuda: 'Scegli partenza e destinazione per vedere le corse.',
   },
   salidas: {
     ida: 'Andata',
@@ -191,6 +191,7 @@ const it: typeof es = {
     terminos: 'termini e condizioni',
     tiempoTitulo: 'Tempo per pagare',
     tiempoAyuda: 'I suoi posti saranno liberati se il tempo scade prima di completare l’acquisto.',
+    duracion: 'Durata approssimativa del viaggio:',
     tiempoAria: 'Restano {tiempo} minuti per pagare',
     moneda: 'Paga in',
     quetzales: 'Quetzal',

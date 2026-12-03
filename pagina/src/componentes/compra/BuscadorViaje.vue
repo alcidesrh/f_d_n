@@ -1,10 +1,11 @@
 <!--
-  Origen, destino (agrupados por departamento), ida y vuelta y fechas. Edita
-  `useViaje().busqueda`; la página busca al cambiar cualquier campo.
+  Origen, destino (agrupados por departamento) e ida y vuelta. Edita
+  `useViaje().busqueda`; la página busca al cambiar cualquier campo. Las
+  fechas se eligen sobre cada lista de salidas (la ida empieza hoy).
 -->
 <template>
   <form class="flex flex-col gap-3" @submit.prevent>
-    <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr]">
+    <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr_auto]">
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
         <SelectorEstacion
           v-model="busqueda.origen"
@@ -42,42 +43,11 @@
           :input-id="`${id}-destino`"
         />
       </label>
-    </div>
 
-    <!-- Mismas columnas que origen ⇄ destino: la ida bajo el origen, el interruptor bajo ⇄ y el regreso bajo el destino. -->
-    <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr]">
-      <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
-        <DatePicker
-          v-model="fechaIda"
-          :min-date="hoy"
-          :max-date="limite"
-          :manual-input="false"
-          :placeholder="t('buscador.fechaPlaceholder')"
-          show-icon
-          icon-display="input"
-          :input-id="`${id}-ida`"
-          fluid
-          :pt="{ pcInputText: { root: { class: '!bg-white' } } }"
-        />
-      </label>
-      <label class="col-start-2 row-start-1 flex cursor-pointer select-none items-center gap-2 pb-2.5">
+      <!-- Debajo de origen y destino en móvil; en escritorio, al final de la misma fila. -->
+      <label class="col-span-2 flex cursor-pointer select-none items-center gap-2 justify-self-start lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:pb-2.5 lg:pl-2">
         <ToggleSwitch v-model="busqueda.idaVuelta" :input-id="`${id}-iv`" />
         <span class="whitespace-nowrap text-sm font-medium">{{ t('buscador.idaVuelta') }}</span>
-      </label>
-      <label v-if="busqueda.idaVuelta" class="col-span-2 flex min-w-0 flex-col gap-1.5 lg:col-span-1 lg:col-start-3 lg:row-start-1">
-        <span class="text-sm font-medium">{{ t('buscador.fechaRegreso') }}</span>
-        <DatePicker
-          v-model="fechaRegreso"
-          :min-date="fechaIda ?? hoy"
-          :max-date="limite"
-          :manual-input="false"
-          :placeholder="t('buscador.fechaPlaceholder')"
-          show-icon
-          icon-display="input"
-          :input-id="`${id}-regreso`"
-          fluid
-          :pt="{ pcInputText: { root: { class: '!bg-white' } } }"
-        />
       </label>
     </div>
   </form>
@@ -87,7 +57,7 @@
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as api from '@/api'
-import { desdeISO, diaISO, porDepartamento } from '@/modelo'
+import { diaISO, porDepartamento } from '@/modelo'
 import type { Estacion } from '@/tipos'
 import { useViaje } from '@/viaje'
 import SelectorEstacion from './SelectorEstacion.vue'
@@ -97,10 +67,6 @@ const id = useId()
 const viaje = useViaje()
 const busqueda = viaje.busqueda
 
-const hoy = new Date(new Date().setHours(0, 0, 0, 0))
-/** La venta en línea se abre con este margen (no hay salidas programadas más lejos). */
-const limite = new Date(new Date(hoy).setDate(hoy.getDate() + 120))
-
 const origenes = ref<Estacion[]>([])
 const destinos = ref<Estacion[]>([])
 const cargandoOrigenes = ref(false)
@@ -109,20 +75,10 @@ const cargandoDestinos = ref(false)
 const gruposOrigen = computed(() => porDepartamento(origenes.value, t('buscador.otros'), locale.value))
 const gruposDestino = computed(() => porDepartamento(destinos.value, t('buscador.otros'), locale.value))
 
-const fechaIda = computed<Date | null>({
-  get: () => (busqueda.fecha ? desdeISO(busqueda.fecha) : null),
-  set: (d) => {
-    busqueda.fecha = d ? diaISO(d) : null
-    if (busqueda.regreso && busqueda.fecha && busqueda.regreso < busqueda.fecha) busqueda.regreso = null
-  },
-})
-const fechaRegreso = computed<Date | null>({
-  get: () => (busqueda.regreso ? desdeISO(busqueda.regreso) : null),
-  set: (d) => (busqueda.regreso = d ? diaISO(d) : null),
-})
-
 onMounted(async () => {
-  if (!busqueda.fecha) busqueda.fecha = diaISO(hoy)
+  // La ida empieza hoy (también si lo guardado de otra visita ya pasó).
+  const hoy = diaISO(new Date())
+  if (!busqueda.fecha || busqueda.fecha < hoy) viaje.ponerFecha('ida', hoy)
   cargandoOrigenes.value = true
   try {
     origenes.value = await api.estaciones()

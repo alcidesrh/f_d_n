@@ -62,7 +62,7 @@ const en: typeof es = {
     contraerTodo: 'Collapse all',
     limpiar: 'Clear',
     cancelar: 'Cancel and start over',
-    ayuda: 'Choose origin, destination and date to see departures.',
+    ayuda: 'Choose origin and destination to see departures.',
   },
   salidas: {
     ida: 'Outbound',
@@ -191,6 +191,7 @@ const en: typeof es = {
     terminos: 'terms and conditions',
     tiempoTitulo: 'Time left to pay',
     tiempoAyuda: 'Your seats will be released if the time runs out before you finish the purchase.',
+    duracion: 'Approximate travel time:',
     tiempoAria: '{tiempo} minutes left to pay',
     moneda: 'Pay in',
     quetzales: 'Quetzales',

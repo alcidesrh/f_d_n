@@ -3,7 +3,7 @@
   no se conoce, la fecha y aparte la hora a la que el bus sale de su origen.
 -->
 <template>
-  <span class="first-letter:uppercase">{{ fechaLarga(s.salidaOrigen, region) }}<template v-if="s.salidaPrecision !== 'desconocida'">, {{ hora(s.salidaOrigen, region) }}<template v-if="s.salidaPrecision === 'estimada'"> {{ t('salidas.aprox') }}</template></template></span>
+  <span class="first-letter:uppercase">{{ fechaLarga(s.salidaOrigen, region) }}<template v-if="s.salidaPrecision !== 'desconocida'">, {{ hora(s.salidaOrigen, region) }}<template v-if="s.salidaPrecision === 'estimada'">{{ ' ' + t('salidas.aprox') }}</template></template></span>
   <span v-if="s.salidaPrecision === 'desconocida'" class="block text-xs font-normal text-muted-color">{{
     t('salidas.sinHora', { origen: s.rutaOrigen, hora: hora(s.salidaOrigen, region) })
   }}</span>

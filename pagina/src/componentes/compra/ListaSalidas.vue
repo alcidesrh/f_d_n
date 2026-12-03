@@ -1,12 +1,12 @@
 <!--
   Salidas de un sentido (ida o regreso) para la fecha elegida, como
-  acordeón: al tocar una se abre su croquis debajo. Días anterior/siguiente
-  cambian la fecha de la búsqueda.
+  acordeón: al tocar una se abre su croquis debajo. La fecha de cada sentido
+  se elige aquí, sobre su lista (el regreso, desde el día de la ida).
 -->
 <template>
   <section :aria-labelledby="`lista-${sentido}`" class="flex flex-col gap-3">
     <header class="flex flex-wrap items-end justify-between gap-2">
-      <div class="min-w-0">
+      <div class="min-w-0 flex-1">
         <p
           v-if="viaje.busqueda.idaVuelta"
           class="mb-3 flex items-center gap-1.5 text-xl font-bold uppercase tracking-wide"
@@ -23,9 +23,31 @@
         >
           <template v-if="nombres">{{ t("salidas.titulo", nombres) }}</template>
         </h2>
-        <p class="m-0 text-sm text-surface-600 first-letter:uppercase">
-          {{ diaLargo(dia, region) }}
-        </p>
+        <button
+          type="button"
+          class="fecha mt-2"
+          :aria-label="`${t(sentido === 'ida' ? 'buscador.fechaIda' : 'buscador.fechaRegreso')}: ${textoDia}`"
+          aria-haspopup="dialog"
+          :aria-expanded="calendarioAbierto"
+          @click="calendario?.toggle($event)"
+        >
+          <icon name="calendar" size="1.15rem" class="text-marca-700" />
+          <span class="min-w-0 truncate first-letter:uppercase">{{ textoDia }}</span>
+          <icon name="chevron-down" size="1.1rem" class="ml-auto text-muted-color" />
+        </button>
+        <Popover
+          ref="calendario"
+          @show="calendarioAbierto = true"
+          @hide="calendarioAbierto = false"
+        >
+          <DatePicker
+            :model-value="fecha"
+            inline
+            :min-date="minimo"
+            :max-date="limite"
+            @update:model-value="elegirDia"
+          />
+        </Popover>
       </div>
     </header>
 
@@ -75,12 +97,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import type Popover from "primevue/popover";
 import { mensajeDeError } from "@/errores";
 import { ErrorPublico } from "@/api";
 import { REGION, type Idioma } from "@/i18n";
-import { diaLargo } from "@/modelo";
+import { desdeISO, diaISO, diaLargo } from "@/modelo";
 import type { Salida } from "@/tipos";
 import { useViaje, type Sentido } from "@/viaje";
 import CroquisSalida from "./CroquisSalida.vue";
@@ -98,6 +121,28 @@ const region = computed(() => REGION[locale.value as Idioma]);
 const dia = computed(() =>
   props.sentido === "ida" ? viaje.busqueda.fecha : viaje.busqueda.regreso,
 );
+const textoDia = computed(() =>
+  dia.value ? diaLargo(dia.value, region.value) : t("buscador.fechaPlaceholder"),
+);
+
+const calendario = ref<InstanceType<typeof Popover> | null>(null);
+const calendarioAbierto = ref(false);
+const fecha = computed(() => (dia.value ? desdeISO(dia.value) : null));
+const hoy = new Date(new Date().setHours(0, 0, 0, 0));
+/** La venta en línea se abre con este margen (no hay salidas programadas más lejos). */
+const limite = new Date(new Date(hoy).setDate(hoy.getDate() + 120));
+/** El regreso, desde el día de la ida. */
+const minimo = computed(() =>
+  props.sentido === "regreso" && viaje.busqueda.fecha
+    ? (desdeISO(viaje.busqueda.fecha) ?? hoy)
+    : hoy,
+);
+
+function elegirDia(d: unknown) {
+  if (!(d instanceof Date)) return;
+  viaje.ponerFecha(props.sentido, diaISO(d));
+  calendario.value?.hide();
+}
 const mensajeError = computed(() => {
   const e = lista.value.error;
   return e
@@ -121,3 +166,33 @@ async function alternar(s: Salida) {
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 </script>
+
+<style scoped>
+/* Fecha del sentido: se ve como un campo y abre el calendario. */
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 20rem;
+  border: 1px solid var(--p-surface-300);
+  border-radius: var(--p-form-field-border-radius, 0.5rem);
+  background: var(--p-content-background);
+  padding: 0.55rem 0.75rem;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  transition: border-color 0.15s;
+}
+.fecha:hover {
+  border-color: var(--color-marca-700);
+}
+.fecha:focus-visible {
+  outline: 2px solid var(--color-acento-500);
+  outline-offset: 2px;
+}
+</style>

@@ -102,6 +102,24 @@ export const useViaje = defineStore('viaje', () => {
     { deep: true },
   )
 
+  // Ida y vuelta: el regreso empieza el día de la ida (se cambia sobre su lista).
+  watch(
+    () => busqueda.idaVuelta,
+    (idaVuelta) => {
+      if (idaVuelta && !busqueda.regreso) busqueda.regreso = busqueda.fecha
+    },
+  )
+
+  /** Fecha de un sentido (`AAAA-MM-DD`): si la ida pasa del regreso, el regreso la sigue. */
+  function ponerFecha(s: Sentido, dia: string) {
+    if (s === 'regreso') {
+      busqueda.regreso = dia
+      return
+    }
+    busqueda.fecha = dia
+    if (busqueda.regreso && busqueda.regreso < dia) busqueda.regreso = dia
+  }
+
   /** Parámetros de búsqueda de cada sentido (el regreso invierte origen y destino). */
   function parametros(s: Sentido): { origen: number; destino: number; fecha: string } | null {
     if (!busqueda.origen || !busqueda.destino) return null
@@ -245,6 +263,7 @@ export const useViaje = defineStore('viaje', () => {
     falta,
     buscar,
     cargar,
+    ponerFecha,
     abrir,
     tocar,
     depurar,

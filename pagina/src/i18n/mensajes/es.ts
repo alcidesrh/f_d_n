@@ -61,7 +61,7 @@ export default {
     contraerTodo: 'Contraer todo',
     limpiar: 'Limpiar',
     cancelar: 'Cancelar y empezar de nuevo',
-    ayuda: 'Elija origen, destino y fecha para ver las salidas.',
+    ayuda: 'Elija origen y destino para ver las salidas.',
   },
   salidas: {
     ida: 'Ida',
@@ -190,6 +190,7 @@ export default {
     terminos: 'términos y condiciones',
     tiempoTitulo: 'Tiempo para pagar',
     tiempoAyuda: 'Sus asientos serán liberados si se vence el tiempo sin terminar la compra.',
+    duracion: 'Duración aproximada del viaje:',
     tiempoAria: 'Quedan {tiempo} minutos para pagar',
     moneda: 'Pagar en',
     quetzales: 'Quetzales',

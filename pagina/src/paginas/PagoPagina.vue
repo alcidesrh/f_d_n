@@ -21,29 +21,6 @@
       />
     </Transition>
 
-    <!-- Volver y cancelar: botones con contorno, legibles sobre el velo oscuro y sin él. -->
-    <div
-      class="barra-pago relative z-[30] mb-4 flex items-center justify-between gap-3"
-      :class="{ 'barra-pago--velo': !cargando && !carrito.vacio }"
-    >
-      <button
-        type="button"
-        class="accion-pago accion-pago--volver"
-        :disabled="pagando"
-        @click="volver"
-      >
-        <icon name="arrow-left" size="1.1rem" /><span>{{ t("pago.volver") }}</span>
-      </button>
-      <button
-        type="button"
-        class="accion-pago accion-pago--cancelar"
-        :disabled="pagando"
-        @click="cancelarCompra"
-      >
-        <icon name="x" size="1.1rem" /><span>{{ t("barra.cancelar") }}</span>
-      </button>
-    </div>
-
     <Transition name="entra-pago" mode="out-in" appear>
       <div v-if="cargando" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Skeleton height="28rem" border-radius="1rem" /><Skeleton
@@ -72,7 +49,7 @@
       >
         <!-- Resumen: arriba en móvil, al lado en escritorio; sin cajón, dentro de un fieldset. -->
         <aside
-          class="relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+          class="relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
           :aria-label="t('pago.resumen')"
         >
           <Fieldset :legend="t('pago.resumen')" class="!m-0">
@@ -80,7 +57,7 @@
             <p class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color">
               <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
             </p>
-            <div class="mt-4 hidden lg:block">
+            <div class="mt-4 hidden flex-col gap-2 lg:flex">
               <Button
                 class="boton-compra"
                 size="large"
@@ -94,6 +71,28 @@
                     : t("pago.pagar", { total: totalCobro })
                 }}</span>
               </Button>
+              <div class="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  severity="secondary"
+                  outlined
+                  :disabled="pagando"
+                  :aria-label="t('pago.volver')"
+                  :title="t('pago.volver')"
+                  @click="volver"
+                >
+                  <icon name="arrow-left" size="1.05rem" /><span>{{ t("comun.volver") }}</span>
+                </Button>
+                <Button
+                  type="button"
+                  severity="secondary"
+                  outlined
+                  :disabled="pagando"
+                  @click="cancelarCompra"
+                >
+                  <icon name="x" size="1.05rem" /><span>{{ t("barra.cancelar") }}</span>
+                </Button>
+              </div>
             </div>
           </Fieldset>
         </aside>
@@ -104,8 +103,7 @@
           type="form"
           :actions="false"
           :incomplete-message="t('pago.revise')"
-          form-class="relative z-[30] flex flex-col gap-4"
-          class="relative z-[30] lg:col-start-1 lg:row-start-2"
+          form-class="relative z-[30] flex flex-col gap-4 lg:col-start-1 lg:row-start-1"
           @submit="pagar"
         >
           <section class="panel">
@@ -362,15 +360,36 @@
             </i18n-t>
           </p>
 
-          <!-- Móvil: botón fijo abajo -->
+          <!-- Móvil: volver, cancelar y pagar fijos abajo (en teléfono, el texto de los dos primeros bajo el ícono). -->
           <div
-            class="fixed inset-x-0 bottom-0 z-20 border-t border-surface-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden"
+            class="fixed inset-x-0 bottom-0 z-20 flex items-stretch gap-2 border-t border-surface-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden"
           >
             <Button
+              type="button"
+              severity="secondary"
+              outlined
+              class="accion-barra"
+              :disabled="pagando"
+              :aria-label="t('pago.volver')"
+              :title="t('pago.volver')"
+              @click="volver"
+            >
+              <icon name="arrow-left" size="1.15rem" /><span>{{ t("comun.volver") }}</span>
+            </Button>
+            <Button
+              type="button"
+              severity="secondary"
+              outlined
+              class="accion-barra"
+              :disabled="pagando"
+              @click="cancelarCompra"
+            >
+              <icon name="x" size="1.15rem" /><span>{{ t("barra.cancelar") }}</span>
+            </Button>
+            <Button
               type="submit"
-              class="boton-compra"
+              class="boton-compra min-w-0 flex-1 whitespace-nowrap"
               size="large"
-              fluid
               :loading="pagando"
             >
               <icon name="lock" size="1.1rem" /><span>{{
@@ -729,56 +748,25 @@ function desafiar(
 </script>
 
 <style scoped>
-/* Volver y cancelar. */
-.accion-pago {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border: 1.5px solid var(--color-marca-700);
-  border-radius: 9999px;
-  background: var(--p-content-background);
-  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
-  color: var(--color-marca-700);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
-  transition:
-    background-color 0.15s,
-    color 0.15s,
-    border-color 0.15s,
-    transform 0.15s;
+/*
+ * Volver y cancelar en la barra de abajo: en teléfono el texto va bajo el ícono, así caben
+ * junto a «Pagar» con el total; desde sm, en línea.
+ */
+.accion-barra {
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.125rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.7rem;
+  line-height: 1.1;
 }
-.accion-pago:hover:not(:disabled) {
-  background: var(--color-marca-700);
-  color: #fff;
-}
-.accion-pago:active:not(:disabled) {
-  transform: scale(0.97);
-}
-.accion-pago:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.accion-pago:focus-visible {
-  outline: 2px solid var(--color-acento-500);
-  outline-offset: 2px;
-}
-.accion-pago--cancelar {
-  border-color: var(--p-red-600);
-  color: var(--p-red-700);
-}
-.accion-pago--cancelar:hover:not(:disabled) {
-  background: var(--p-red-600);
-  color: #fff;
-}
-/* Sobre el velo oscuro: fondo blanco sólido y sombra para que resalten. */
-.barra-pago--velo .accion-pago {
-  border-color: transparent;
-  box-shadow: 0 4px 14px -4px rgb(0 0 0 / 0.45);
-}
-.barra-pago--velo .accion-pago--cancelar {
-  background: var(--p-red-50);
+@media (min-width: 640px) {
+  .accion-barra {
+    flex-direction: row;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+  }
 }
 
 /* Entrada al formulario de pago: sube y aparece. */

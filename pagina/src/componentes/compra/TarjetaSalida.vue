@@ -1,6 +1,6 @@
 <!--
-  Una salida de la lista: hora, llegada, empresa, bus, precios por clase,
-  ocupación y precio "desde". Las horas son las del viaje del cliente
+  Una salida de la lista: hora, llegada, empresa, bus, ocupación y precio
+  (si se vende la Clase B, el de cada clase con su nombre). Las horas son las del viaje del cliente
   (ADR-030): donde sube ("aprox." si no es el origen del bus) y donde baja
   ("+1 día" si llega otro día); la ruta del bus va aparte, como contexto. Es el encabezado del acordeón: al tocarla se
   abre el croquis debajo (slot por defecto).
@@ -51,13 +51,31 @@
           >
         </span>
 
-        <!-- Precio desde (móvil: arriba a la derecha) -->
+        <!-- Precio (móvil: arriba a la derecha); con Clase B, el de cada clase con su nombre. -->
         <span
           class="col-start-2 row-start-1 flex flex-col items-end md:col-start-3"
         >
-          <span class="whitespace-nowrap text-xl font-semibold text-slate-700">{{
-            s.desde.texto
-          }}</span>
+          <template v-if="conClaseB">
+            <span
+              v-for="c in precios"
+              :key="c.clase"
+              class="flex items-baseline gap-2 whitespace-nowrap"
+            >
+              <span class="text-xs font-medium text-slate-600">{{
+                t("salidas.clase", { clase: c.clase })
+              }}</span>
+              <span
+                class="font-semibold tabular-nums text-slate-700"
+                :class="precios.length > 1 ? 'text-lg leading-snug' : 'text-xl'"
+                >{{ c.precio.texto }}</span
+              >
+            </span>
+          </template>
+          <span
+            v-else
+            class="whitespace-nowrap text-xl font-semibold text-slate-700"
+            >{{ s.desde.texto }}</span
+          >
           <span class="mt-1 hidden md:inline-flex"
             ><span :class="claseBoton"
               ><icon name="armchair" size="1rem" />{{
@@ -170,6 +188,12 @@ function alSalir(el: Element, hecho: () => void) {
     onComplete: hecho,
   });
 }
+
+/** Precio de cada clase que se vende en línea (A antes que B). */
+const precios = computed(() =>
+  [...props.s.clases].sort((a, b) => a.clase.localeCompare(b.clase)),
+);
+const conClaseB = computed(() => precios.value.some((c) => c.clase === "B"));
 
 /** Libres y ocupados de todas las clases de la salida. */
 const libres = computed(() =>

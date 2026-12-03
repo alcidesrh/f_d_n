@@ -33,8 +33,8 @@ Reutiliza del frontend por alias (ver `vite.config.ts` y `tsconfig.app.json`): `
 | `src/modelo.ts` | Reglas puras (tarjeta, estado del mapa, elección, departamentos, fechas, importes) — con tests |
 | `src/errores.ts` | Código del backend → mensaje traducido (+ motivo del banco) |
 | `src/paginas/` | `InicioPagina` (toda la compra), `PagoPagina`, `CompraPagina`; `CobroPagina` (enlace de cobro, ADR-077: pago suelto con tarjeta a una empresa, `/:idioma/cobro/:token`); informativas: `Servicios`, `Estaciones`, `Nosotros`, `Politicas`, `Contacto` |
-| `src/componentes/compra/` | `BuscadorViaje`, `ListaSalidas` (acordeón), `TarjetaSalida` (horas del viaje del cliente: "aprox." fuera del origen del bus, "+1 día", la ruta del bus aparte; ADR-030), `CroquisSalida` (mapa en vivo), `BarraCompra` (total + "Pagar asientos") |
-| `src/componentes/` | Encabezado (menú en cajón en móvil), pie, selector de idioma, resumen del carrito, desafío del banco, íconos |
+| `src/componentes/compra/` | `BuscadorViaje`, `ListaSalidas` (acordeón y la fecha del sentido), `TarjetaSalida` (horas del viaje del cliente: "aprox." fuera del origen del bus, "+1 día", la ruta del bus aparte; ADR-030), `CroquisSalida` (mapa en vivo), `BarraCompra` (total + "Pagar asientos") |
+| `src/componentes/` | Encabezado (menú en cajón en móvil), pie, selector de idioma, resumen del carrito, `CroquisElegidos` (miniatura del bus con una línea de cada asiento elegido a su número), desafío del banco, íconos |
 | `src/llave.ts`, `src/modificacion.ts` | «Mis compras» (ADR-059): la llave del cliente en `localStorage` y las reglas puras del pedido de modificación (con tests) |
 | `src/paginas/MisComprasPagina.vue`, `ModificarViajePagina.vue`, `src/componentes/modificar/` | Viajes comprados (próximos y pasados con su factura) y la modificación de un viaje: elegir otra salida/asiento (`SelectorAsientoViaje`), cotizar, pagar la diferencia con 3-D Secure |
 | `src/tresDs.ts` | Pasos del navegador en 3-D Secure (formularios a iframes, datos del navegador, huella) |
@@ -42,10 +42,10 @@ Reutiliza del frontend por alias (ver `vite.config.ts` y `tsconfig.app.json`): `
 
 ## Flujo (ADR-023)
 
-1. Inicio: origen y destino (agrupados por departamento), ida y vuelta, fechas. Al cambiar cualquier campo se buscan las salidas de ida (y de regreso); la búsqueda queda en la URL (`?o=&d=&f=&r=`).
+1. Inicio: origen y destino (agrupados por departamento) e ida y vuelta. La fecha de cada sentido se elige sobre su lista de salidas (la ida empieza hoy; el regreso, el día de la ida). Al cambiar cualquier campo se buscan las salidas de ida (y de regreso); la búsqueda queda en la URL (`?o=&d=&f=&r=`).
 2. Cada salida (hora, llegada, empresa, bus, paradas, precios A/B, libres de total) se abre como acordeón con el croquis en vivo (Mercure). Tocar un asiento lo elige **en el navegador**; si otro lo ocupa, se quita y se avisa. La barra de abajo suma el total.
 3. "Pagar asientos": `POST /api/publico/carritos` aparta ida y regreso juntos o nada; si otro tomó alguno (409), se quitan de la elección y se avisa sin pasar al pago.
-4. Pago: resumen con tiempo restante, datos del comprador, tarjeta, dirección de facturación (país → región → ciudad de listas, texto libre donde no hay datos) y factura (NIT, buscado en la SAT, y «A nombre de»; ADR-041). 3-D Secure como antes (`tresDs.ts`, `DesafioBanco.vue`); tras cada paso se reenvía el pago con `continuar`. "Volver a los asientos" o salir sin pagar suelta los asientos.
+4. Pago: resumen con tiempo restante, la ruta con la duración del viaje y el croquis en miniatura con los asientos señalados por líneas guía (`CroquisElegidos`), datos del comprador, tarjeta, dirección de facturación (país → región → ciudad de listas, texto libre donde no hay datos) y factura (NIT, buscado en la SAT, y «A nombre de»; ADR-041). 3-D Secure como antes (`tresDs.ts`, `DesafioBanco.vue`); tras cada paso se reenvía el pago con `continuar`. "Volver a los asientos" o salir sin pagar suelta los asientos.
 5. Compra: se descarga el PDF (ida y regreso en el mismo archivo) una vez y queda el botón; el boleto también llega por correo.
 
 6. «Mis compras» (ADR-059): al pagar queda en el navegador la llave del cliente (también llega en el correo del boleto, o se pide con el correo). Los viajes próximos se modifican (hora, ruta, asiento, clase, agregar asientos; sin anular ni cancelar): se cotiza y, si cuesta más o hay penalización, se paga con tarjeta; si cuesta menos no hay reembolso. Los pasados descargan su factura.

@@ -62,7 +62,7 @@ const de: typeof es = {
     contraerTodo: 'Alle zuklappen',
     limpiar: 'Leeren',
     cancelar: 'Abbrechen und neu beginnen',
-    ayuda: 'Wählen Sie Abfahrt, Ziel und Datum, um die Fahrten zu sehen.',
+    ayuda: 'Wählen Sie Abfahrt und Ziel, um die Fahrten zu sehen.',
   },
   salidas: {
     ida: 'Hinfahrt',
@@ -191,6 +191,7 @@ const de: typeof es = {
     terminos: 'Geschäftsbedingungen',
     tiempoTitulo: 'Zeit zum Bezahlen',
     tiempoAyuda: 'Ihre Sitze werden freigegeben, wenn die Zeit abläuft, bevor der Kauf abgeschlossen ist.',
+    duracion: 'Ungefähre Fahrtdauer:',
     tiempoAria: 'Noch {tiempo} Minuten zum Bezahlen',
     moneda: 'Bezahlen in',
     quetzales: 'Quetzales',

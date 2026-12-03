@@ -10,7 +10,7 @@
     <!-- Tiempo para pagar: arriba, con una barra que se vacía. -->
     <div
       v-if="!carrito.vacio"
-      class="rounded-xl border px-3 py-2.5"
+      class="my-2 rounded-xl border px-3 py-2.5"
       :class="
         poco
           ? 'border-amber-300 bg-amber-50 text-amber-900'
@@ -57,7 +57,7 @@
         <!--
           Ruta como una carretera que sale del origen y llega al destino sin tocarlos: el bus
           sale del origen (hacia la izquierda), dobla, baja por la carretera y dobla para entrar
-          al destino.
+          al destino. Dentro de la herradura, junto al bus del medio, cuánto dura el viaje.
         -->
         <ol class="m-0 flex list-none flex-col p-0">
           <li class="relative pb-8 pl-16">
@@ -77,6 +77,10 @@
                 name="bus-lado"
                 class="carretera__bus carretera__bus--destino"
               />
+            </span>
+            <span v-if="duracionDe(v)" class="carretera__duracion">
+              <span class="sr-only">{{ t("pago.duracion") }}</span>
+              <span v-for="parte in duracionDe(v)?.split(/(?<=h) /)" :key="parte">{{ parte }}</span>
             </span>
             <div class="min-w-0">
               <div class="font-semibold leading-snug">
@@ -99,28 +103,13 @@
           </li>
         </ol>
 
-        <!-- Croquis en miniatura: los asientos del cliente marcados y numerados; el resto, gris. -->
-        <div v-if="croquis[v.salida.id]" class="mx-auto">
-          <BusMap
-            :elementos="croquis[v.salida.id] ?? []"
-            :estado="(a) => estadoAsiento(v, a.id)"
-            :etiquetas="false"
-            tamano="xs"
-            class="mx-auto justify-center"
-          >
-            <template #celda="{ elemento }">
-              <span v-if="elemento?.tipo === 'asiento'" class="relative block">
-                <SeatGlyph :clase="elemento.clase" :estado="estadoAsiento(v, elemento.id)" :con-numero="false" />
-                <span
-                  v-if="estadoAsiento(v, elemento.id) === 'seleccionado'"
-                  class="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 rounded bg-marca-700 px-1 text-[0.6rem] font-bold leading-4 text-white"
-                  >{{ elemento.numero }}</span
-                >
-              </span>
-              <SignalGlyph v-else-if="elemento" :tipo="elemento.tipo" />
-            </template>
-          </BusMap>
-        </div>
+        <!-- Croquis en miniatura: los asientos del cliente señalados con su número afuera; el resto, gris. -->
+        <CroquisElegidos
+          v-if="croquis[v.salida.id]"
+          :elementos="croquis[v.salida.id] ?? []"
+          :elegidos="v.asientos.map((a) => a.asiento)"
+          class="self-center"
+        />
 
         <div
           v-if="carrito.viajes.length > 1"
@@ -197,13 +186,11 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import * as api from "@/api";
 import { useCarrito } from "@/carrito";
+import CroquisElegidos from "@/componentes/CroquisElegidos.vue";
 import HoraSubida from "@/componentes/HoraSubida.vue";
-import type { ElementoCroquis, EstadoAsiento } from "@/core/croquis/types";
+import type { ElementoCroquis } from "@/core/croquis/types";
 import { REGION, type Idioma } from "@/i18n";
-import { hora, restante } from "@/modelo";
-import BusMap from "@/shared/bus-map/BusMap.vue";
-import SeatGlyph from "@/shared/bus-map/SeatGlyph.vue";
-import SignalGlyph from "@/shared/bus-map/SignalGlyph.vue";
+import { duracion, hora, restante } from "@/modelo";
 import type { MonedaPago, ViajeCarrito } from "@/tipos";
 import { useViaje } from "@/viaje";
 
@@ -229,12 +216,13 @@ watch(
   },
   { immediate: true },
 );
-/** Lo elegido por el cliente en esa salida se marca; el resto del bus va gris. */
-function estadoAsiento(v: ViajeCarrito, id: number | null | undefined): EstadoAsiento {
-  return id != null && v.asientos.some((a) => a.asiento === id) ? "seleccionado" : "bloqueado";
-}
 const viaje = useViaje();
 const region = computed(() => REGION[locale.value as Idioma]);
+/** De la subida a la llegada; sin la hora de subida (se sabe solo la del origen del bus) no hay duración. */
+const duracionDe = (v: ViajeCarrito) =>
+  v.salida.salidaPrecision === "desconocida"
+    ? null
+    : duracion(v.salida.salidaOrigen, v.salida.llegada);
 const ahora = ref(Date.now());
 const reloj = setInterval(() => {
   ahora.value = Date.now();
@@ -271,9 +259,12 @@ const totalCobro = computed(
  * (text-base con leading-snug: su centro está a 0.6875rem) y el de abajo cae en el destino, que
  * empieza donde termina este <li>.
  */
-.carretera {
+.carretera,
+.carretera__duracion {
   --ancho: 0.75rem;
   --curva: 1rem;
+}
+.carretera {
   position: absolute;
   top: calc(0.6875rem - var(--ancho) / 2);
   bottom: calc(-0.6875rem - var(--ancho) / 2);
@@ -327,6 +318,28 @@ const totalCobro = computed(
   bottom: calc(var(--ancho) / 2 - 2px);
   right: 0;
   translate: 0 50%;
+}
+/*
+ * Duración: tenue, a la altura del bus del medio (misma caja vertical que la carretera,
+ * centrada) y pegada a su derecha. Horas y minutos en dos líneas: caben dentro de la
+ * herradura y no tocan el texto de la estación aunque la hora ocupe dos renglones.
+ */
+.carretera__duracion {
+  position: absolute;
+  top: calc(0.6875rem - var(--ancho) / 2);
+  bottom: calc(-0.6875rem - var(--ancho) / 2);
+  /* Centro del bus del medio (0.5rem) + medio ícono (0.625rem) + un respiro. */
+  left: 1.3rem;
+  /* Hasta donde termina la herradura (0.25rem + 3.375rem). */
+  width: 2.325rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--p-text-muted-color);
+  font-size: 0.7rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 .moneda {
   display: flex;

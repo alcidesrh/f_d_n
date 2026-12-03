@@ -20,6 +20,7 @@ import {
   preciosDePlanta,
   quetzales,
   regionParaBanco,
+  repartirEtiquetas,
   restante,
   sumaCentavos,
   sumarDias,
@@ -117,6 +118,23 @@ it('importes, días y duración', () => {
   expect(duracion('2026-12-15T21:00:00-06:00', '2026-12-16T06:30:00-06:00')).toBe('9 h 30 min')
   expect(duracion(null, '2026-12-16T06:30:00-06:00')).toBeNull()
   expect(porcentajeOcupado({ capacidad: 60, ocupados: 15 })).toBe(25)
+})
+
+it('etiquetas del croquis: cerca de su asiento y sin encimarse', () => {
+  // Separadas: cada una a la altura de su asiento.
+  expect(repartirEtiquetas([40, 100], 20, 10, 200)).toEqual([40, 100])
+  // Misma fila: una baja un paso; la que queda a la altura de la fila es la del de afuera.
+  expect(repartirEtiquetas([50, 50], 20, 10, 200)).toEqual([50, 70])
+  expect(repartirEtiquetas([50, 50], 20, 10, 200, [12, 3])).toEqual([70, 50])
+  // Al fondo suben: también ahí el de afuera se queda a la altura de su fila.
+  expect(repartirEtiquetas([198, 198], 20, 10, 200, [3, 12])).toEqual([200, 180])
+  // Desordenadas: se devuelven en el orden de los asientos.
+  expect(repartirEtiquetas([100, 50, 55], 20, 10, 200)).toEqual([100, 50, 70])
+  // Al fondo del bus no caben hacia abajo: se suben desde la última.
+  expect(repartirEtiquetas([190, 195, 198], 20, 10, 200)).toEqual([160, 180, 200])
+  // Arriba del todo no bajan del mínimo.
+  expect(repartirEtiquetas([2], 20, 10, 200)).toEqual([10])
+  expect(repartirEtiquetas([], 20, 10, 200)).toEqual([])
 })
 
 it('fechas locales', () => {

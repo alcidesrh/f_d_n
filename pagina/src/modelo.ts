@@ -181,7 +181,6 @@ export function diaLargo(dia: string | null | undefined, region = 'es-GT'): stri
   return d ? new Intl.DateTimeFormat(region, { weekday: 'long', day: 'numeric', month: 'long' }).format(d) : '—'
 }
 
-/** Minutos entre dos fechas ISO como `5 h 30 min` (null si falta alguna). */
 /** Días de calendario (en Guatemala) entre dos instantes: el "+1" de una llegada al día siguiente. */
 export function diasEntre(desde: string | null | undefined, hasta: string | null | undefined): number {
   if (!desde || !hasta) return 0
@@ -189,6 +188,7 @@ export function diasEntre(desde: string | null | undefined, hasta: string | null
   return Math.round((Date.parse(dia(hasta)) - Date.parse(dia(desde))) / 86_400_000)
 }
 
+/** Minutos entre dos fechas ISO como `5 h 30 min` (null si falta alguna). */
 export function duracion(desde: string | null | undefined, hasta: string | null | undefined): string | null {
   if (!desde || !hasta) return null
   const min = Math.round((Date.parse(hasta) - Date.parse(desde)) / 60000)
@@ -196,6 +196,34 @@ export function duracion(desde: string | null | undefined, hasta: string | null 
   const h = Math.floor(min / 60)
   const m = min % 60
   return h > 0 ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`
+}
+
+/**
+ * Alturas de las etiquetas de un costado del croquis (las líneas guía de los asientos
+ * elegidos): cada una lo más cerca de la altura de su asiento, a `paso` como mínimo de la
+ * anterior y, si caben, entre `min` y `max`. Devuelve una altura por asiento, en el mismo
+ * orden. `cercania`: distancia de cada asiento al borde del bus por ese costado; en una
+ * misma fila, la etiqueta más cercana a la fila es la del de afuera (su línea sale recta y
+ * la del de adentro no lo atraviesa).
+ */
+export function repartirEtiquetas(alturas: readonly number[], paso: number, min: number, max: number, cercania: readonly number[] = []): number[] {
+  const orden = alturas.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y)
+  const ys = orden.map((o) => Math.max(o.y, min))
+  for (let k = 1; k < ys.length; k++) ys[k] = Math.max(ys[k]!, ys[k - 1]! + paso)
+  // Si se salieron por abajo, se suben desde la última (sin pasar de su asiento hacia arriba más de lo necesario).
+  if (ys.length) ys[ys.length - 1] = Math.min(ys[ys.length - 1]!, Math.max(max, orden[ys.length - 1]!.y))
+  for (let k = ys.length - 2; k >= 0; k--) ys[k] = Math.min(ys[k]!, ys[k + 1]! - paso)
+  const r = new Array<number>(alturas.length)
+  for (let k = 0; k < orden.length; ) {
+    const y = orden[k]!.y
+    let fin = k + 1
+    while (fin < orden.length && orden[fin]!.y === y) fin++
+    const fila = orden.slice(k, fin).sort((a, b) => (cercania[a.i] ?? 0) - (cercania[b.i] ?? 0))
+    const lugares = ys.slice(k, fin).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))
+    fila.forEach((o, j) => (r[o.i] = lugares[j]!))
+    k = fin
+  }
+  return r
 }
 
 /** Centavos de quetzal con el formato de la región (`Q 1,199.00`, `1.199,00 GTQ`…). */
