@@ -45,4 +45,18 @@ final class TarifaMapaController extends AbstractController
 
         return $this->json($datos);
     }
+
+    /** Los trayectos con tarifas que salen del enclave o llegan a él. */
+    #[Route("/enclave/{id<\d+>}", name: "enclave", methods: ["GET"])]
+    public function enclave(int $id): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(SalidaController::VER);
+
+        $datos = $this->mapa->enclave($id);
+        if ($datos === null) {
+            throw $this->createNotFoundException("Enclave no encontrado.");
+        }
+
+        return $this->json($datos);
+    }
 }

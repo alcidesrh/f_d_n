@@ -19,3 +19,6 @@ export const cambiarTarifa = (id: number, cambio: Record<string, unknown>) =>
   http.patch(`/boleto_tarifas/${id}`, cambio)
 
 export const borrarTarifa = (id: number) => http.delete(`/boleto_tarifas/${id}`)
+
+export const fetchTarifasDeEnclave = (enclaveId: number) =>
+  http.get<RutaTarifasMapa>(`/gestion-tarifas/enclave/${enclaveId}`)

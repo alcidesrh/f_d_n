@@ -58,7 +58,7 @@
             <icon name="x" size="1rem" /><span>{{ t("barra.cancelar") }}</span>
           </Button>
         </div>
-        <MapaRutas class="my-5" />
+        <MapaRutas />
 
         <BuscadorViaje />
 
@@ -96,7 +96,10 @@
       :class="{ 'max-md:hidden': viaje.enCompra }"
     />
 
-    <p v-if="!viaje.completa" class="contenedor mt-6 text-center text-sm text-muted-color">
+    <p
+      v-if="!viaje.completa"
+      class="contenedor mt-6 text-center text-sm text-muted-color"
+    >
       {{ t("buscador.ayuda") }}
     </p>
 

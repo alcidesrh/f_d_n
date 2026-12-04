@@ -80,6 +80,65 @@ final class MapaTarifas
     }
 
     /**
+     * Los trayectos con tarifas que salen del enclave o llegan a él (modo
+     * «Enclave tarifas»). `paradas` empieza por el enclave y sigue con los
+     * del otro extremo, por nombre; en cada trayecto, `desde`/`hasta` son
+     * índices en `paradas` (el de un trayecto que llega va de mayor a menor).
+     * `null` si el enclave no existe.
+     *
+     * @return array{ruta: array{id: null, nombre: string, paradas: list<array<string, mixed>>}, trayectos: list<array<string, mixed>>, empresas: list<array{id: int, nombre: string}>}|null
+     */
+    public function enclave(int $enclaveId): ?array
+    {
+        $enclave = $this->em->find(Enclave::class, $enclaveId);
+        if (!$enclave instanceof Enclave) {
+            return null;
+        }
+
+        $tarifas = $this->em->createQueryBuilder()
+            ->select("b", "t")->from(BoletoTarifa::class, "b")
+            ->join("b.trayecto", "t")
+            ->where("IDENTITY(t.origen) = :id OR IDENTITY(t.destino) = :id")
+            ->setParameter("id", $enclaveId)
+            ->orderBy("b.vigenteDesde", "DESC")
+            ->getQuery()->getResult();
+
+        $trayectos = [];
+        $agrupadas = [];
+        $otros = [];
+        foreach ($tarifas as $tarifa) {
+            $trayecto = $tarifa->getTrayecto();
+            $id = (int) $trayecto->getId();
+            $trayectos[$id] = $trayecto;
+            $agrupadas[$id][] = $this->tarifa($tarifa);
+            $otro = $trayecto->getOrigen()->getId() === $enclaveId ? $trayecto->getDestino() : $trayecto->getOrigen();
+            $otros[(int) $otro->getId()] = $otro;
+        }
+        $otros = array_values($otros);
+        usort($otros, static fn(Enclave $a, Enclave $b) => strcasecmp($a->getNombre(), $b->getNombre()));
+        $enclaves = [$enclave, ...$otros];
+        $indice = array_flip(array_map(static fn(Enclave $e) => (int) $e->getId(), $enclaves));
+
+        $salida = [];
+        foreach ($trayectos as $id => $trayecto) {
+            $salida[] = [
+                "id" => $id,
+                "desde" => $indice[(int) $trayecto->getOrigen()->getId()],
+                "hasta" => $indice[(int) $trayecto->getDestino()->getId()],
+                "origen" => $trayecto->getOrigen()->getNombre(),
+                "destino" => $trayecto->getDestino()->getNombre(),
+                "tarifas" => $agrupadas[$id],
+            ];
+        }
+
+        return [
+            "ruta" => ["id" => null, "nombre" => $enclave->getNombre(), "paradas" => $this->paradas($enclaves)],
+            "trayectos" => $salida,
+            "empresas" => $this->empresas(),
+        ];
+    }
+
+    /**
      * Las empresas activas donde el usuario tiene alguna asignación (todas si
      * su alcance es sobre todas): las mismas cuyas tarifas ve (`TenantFilter`).
      *

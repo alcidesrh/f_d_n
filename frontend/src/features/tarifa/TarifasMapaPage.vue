@@ -8,6 +8,10 @@
   editables en línea y el alta (`TarifasTrayectoDialog`); las casillas de
   empresa de ese diálogo filtran también los números. Reglas puras en
   `core/tarifa/mapa.ts` y `core/tarifa/edicion.ts`.
+  Modo «Enclave tarifas»: sin ruta ni trayecto, los enclaves con su nombre; clic en uno
+  lo pinta y pinta los enclaves con los que tiene tarifas, con una línea a cada uno y,
+  sobre ella, el número de tarifas de cada sentido (clic: el mismo diálogo). Otro clic
+  en el elegido limpia el mapa.
 -->
 <template>
   <div class="@container flex flex-col gap-4" :class="maximizado ? 'fixed inset-0 z-[900] overflow-auto bg-surface-0 p-3' : ''">
@@ -15,15 +19,15 @@
       <div class="flex flex-wrap items-end justify-between gap-3">
         <label class="flex w-full flex-col gap-1 @xl:w-[28rem]">
           <span class="text-xs font-medium text-muted-color">Ruta</span>
-          <SelectorEntidad v-model="rutaId" entidad="Ruta" placeholder="Todos los enclaves" aria-label="Ruta" />
+          <SelectorEntidad v-model="rutaId" entidad="Ruta" :disabled="modoEnclave" placeholder="Todos los enclaves" aria-label="Ruta" />
         </label>
         <label class="flex min-w-[12rem] flex-1 flex-col gap-1">
           <span class="text-xs font-medium text-muted-color">Origen</span>
-          <SelectorEntidad v-model="origenId" entidad="Enclave" placeholder="Cualquiera" aria-label="Origen" />
+          <SelectorEntidad v-model="origenId" entidad="Enclave" :disabled="modoEnclave" placeholder="Cualquiera" aria-label="Origen" />
         </label>
         <label class="flex min-w-[12rem] flex-1 flex-col gap-1">
           <span class="text-xs font-medium text-muted-color">Destino</span>
-          <SelectorEntidad v-model="destinoId" entidad="Enclave" placeholder="Cualquiera" aria-label="Destino" />
+          <SelectorEntidad v-model="destinoId" entidad="Enclave" :disabled="modoEnclave" placeholder="Cualquiera" aria-label="Destino" />
         </label>
         <div class="flex items-center gap-2">
           <Button size="small" text rounded class="tap-target" :aria-label="maximizado ? 'Salir de pantalla completa' : 'Maximizar mapa'" :title="maximizado ? 'Salir de pantalla completa (Esc)' : 'Maximizar'" :aria-pressed="maximizado" @click="alternarMaximizado">
@@ -38,6 +42,10 @@
         <label class="flex cursor-pointer items-center gap-2">
           <ToggleSwitch v-model="mostrarNombres" input-id="nombres-tarifas" />
           <span>Nombres de enclaves</span>
+        </label>
+        <label class="flex cursor-pointer items-center gap-2">
+          <ToggleSwitch v-model="modoEnclave" input-id="enclave-tarifas" />
+          <span>Enclave tarifas</span>
         </label>
       </div>
     </section>
@@ -60,8 +68,8 @@ import type { Map as MapaLibre, Marker } from "maplibre-gl";
 import { fetchOpcionesRutas } from "@/core/ruta/api";
 import type { Lugar } from "@/core/ruta/types";
 import SelectorEntidad from "@/shared/entidad/SelectorEntidad.vue";
-import { fetchTarifasDeRuta, fetchTarifasDeTrayecto } from "@/core/tarifa/api";
-import { puntoMedio, tarifasDeEmpresas, trayectosConIndicador, type RutaTarifasMapa } from "@/core/tarifa/mapa";
+import { fetchTarifasDeEnclave, fetchTarifasDeRuta, fetchTarifasDeTrayecto } from "@/core/tarifa/api";
+import { fraccionesEnEnclave, otroExtremo, puntoMedio, tarifasDeEmpresas, trayectosConIndicador, type RutaTarifasMapa } from "@/core/tarifa/mapa";
 import { HttpError } from "@/core/http";
 import { notify } from "@/core/notify";
 import { BLANCO, Etiquetas, GRIS_LUGAR, alPulsar, asegurarCapas, colorPrimario, encuadrar, fijarDatos, globoAlPasar } from "@/shared/mapa/capas";
@@ -72,6 +80,8 @@ import TarifasTrayectoDialog from "./TarifasTrayectoDialog.vue";
 
 /** Relleno del enclave elegido como origen; el mismo ámbar del trayecto en la ruta. */
 const COLOR_ORIGEN = "#f59e0b";
+/** Modo «Enclave tarifas»: relleno de los enclaves con los que el elegido tiene tarifas. */
+const COLOR_ENLACE = "#14b8a6";
 
 const mapaEl = ref<HTMLElement | null>(null);
 let etiquetas: Etiquetas | null = null;
@@ -84,7 +94,7 @@ const { mapa, listo } = useMapa(
     etiquetas = new Etiquetas(m);
     prepararCapas(m);
     // Clic en un enclave o en una parada: lo elige como origen o destino.
-    alPulsar(m, "tarifas-lugares", (p) => elegirEnclave(Number(p.id)));
+    alPulsar(m, "tarifas-lugares", (p) => (modoEnclave.value ? alternarEnclave(Number(p.id)) : elegirEnclave(Number(p.id))));
     alPulsar(m, "tarifas-paradas", (p) => elegirEnclave(Number(p.enclaveId)));
     // Sin los chips, el nombre del enclave al pasar el cursor.
     globoAlPasar(m, "tarifas-lugares", (p) => (mostrarNombres.value ? null : escapar(String(p.nombre ?? ""))));
@@ -99,7 +109,17 @@ const rutaId = ref<number | null>(null);
 const origenId = ref<number | null>(null);
 const destinoId = ref<number | null>(null);
 const datos = ref<RutaTarifasMapa | null>(null);
+/** Modo «Enclave tarifas» y el enclave elegido en él. */
+const modoEnclave = ref(false);
+const enclaveId = ref<number | null>(null);
 const avisoTrayecto = computed(() => {
+  if (modoEnclave.value) {
+    if (enclaveId.value === null) return "Clic en un enclave para ver con cuáles tiene tarifas.";
+    if (!datos.value) return "";
+    const n = enlazados.value.size;
+    const nombre = datos.value.ruta.nombre;
+    return n === 0 ? `${nombre} no tiene tarifas con ningún enclave (de las empresas marcadas).` : `${nombre}: tarifas con ${n} ${n === 1 ? "enclave" : "enclaves"}. Clic en el número para verlas; otro clic en ${nombre} limpia el mapa.`;
+  }
   const ambos = origenId.value !== null && destinoId.value !== null;
   if (ambos && origenId.value === destinoId.value) return "El origen y el destino son el mismo enclave.";
   if (rutaId.value !== null) {
@@ -147,6 +167,12 @@ const trayectosIndicados = computed(() => {
   return trayectosConIndicador(filtrados, origenId.value !== null && destinoId.value !== null);
 });
 
+/** Modo «Enclave tarifas»: los enclaves (ids) con los que el elegido tiene tarifas a la vista. */
+const enlazados = computed(() => {
+  const paradas = datos.value?.ruta.paradas ?? [];
+  return new Set(modoEnclave.value ? trayectosIndicados.value.map((t) => paradas[otroExtremo(t)]!.enclaveId) : []);
+});
+
 /** Posición del enclave en la ruta cargada; -1 si no está. */
 function indiceParada(enclaveId: number): number {
   return datos.value?.ruta.paradas.findIndex((p) => p.enclaveId === enclaveId) ?? -1;
@@ -167,7 +193,7 @@ function prepararCapas(m: MapaLibre) {
       id: "tarifas-lugares",
       type: "circle",
       source: "tarifas-lugares",
-      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 16, 15], "circle-color": ["case", ["get", "origen"], COLOR_ORIGEN, BLANCO], "circle-stroke-color": GRIS_LUGAR, "circle-stroke-width": 2 },
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 16, 15], "circle-color": ["get", "relleno"], "circle-stroke-color": GRIS_LUGAR, "circle-stroke-width": 2 },
     },
     { id: "tarifas-linea", type: "line", source: "tarifas-linea", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 3, "line-opacity": 0.85 } },
     { id: "tarifas-tramo", type: "line", source: "tarifas-tramo", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLOR_ORIGEN, "line-width": 6, "line-opacity": 0.95 } },
@@ -197,13 +223,18 @@ function dibujarEnclaves() {
   if (!m || !listo.value) return;
   // Con una ruta se ocultan; con un trayecto siguen, para elegir otro destino (u origen) con clics.
   const ubicados = rutaId.value !== null ? [] : enMapa(lugares.value);
-  fijarDatos(m, "tarifas-lugares", coleccion(ubicados.map((l) => punto([l.latitud!, l.longitud!], { id: l.id, nombre: l.nombre, origen: l.id === origenId.value }))));
+  const elegido = modoEnclave.value ? enclaveId.value : origenId.value;
+  const relleno = (id: number) => (id === elegido ? COLOR_ORIGEN : enlazados.value.has(id) ? COLOR_ENLACE : BLANCO);
+  fijarDatos(m, "tarifas-lugares", coleccion(ubicados.map((l) => punto([l.latitud!, l.longitud!], { id: l.id, nombre: l.nombre, relleno: relleno(l.id) }))));
   etiquetarse();
 }
 
 /** Los chips con el nombre: de los enclaves sin ruta o de las paradas con ella. */
 function etiquetarse() {
   if (!etiquetas) return;
+  // En el modo «Enclave tarifas», con uno elegido, solo él y sus enlazados llevan nombre (aunque se muestren los de todos).
+  const conNombre = (id: number) => (modoEnclave.value && enclaveId.value !== null ? id === enclaveId.value || enlazados.value.has(id) : mostrarNombres.value);
+  if (rutaId.value === null) return etiquetas.fijar(enMapa(lugares.value).filter((l) => conNombre(l.id)).map((l) => ({ clave: `l${l.id}`, en: [l.latitud!, l.longitud!] as LatLng, texto: l.nombre })));
   if (!mostrarNombres.value) return etiquetas.limpiar();
   const lista = rutaId.value !== null ? enMapa(datos.value?.ruta.paradas ?? []).map((p) => ({ clave: `p${p.enclaveId}`, en: [p.latitud!, p.longitud!] as LatLng, texto: p.nombre })) : enMapa(lugares.value).map((l) => ({ clave: `l${l.id}`, en: [l.latitud!, l.longitud!] as LatLng, texto: l.nombre }));
   etiquetas.fijar(lista);
@@ -224,12 +255,18 @@ function elegirEnclave(id: number) {
   } else destinoId.value = id;
 }
 
+/** Modo «Enclave tarifas»: clic en un enclave lo elige; otro clic en el elegido limpia el mapa. */
+function alternarEnclave(id: number) {
+  enclaveId.value = enclaveId.value === id ? null : id;
+}
+
 /** Trazo de la ruta con sus paradas (las que tienen ubicación; el punto, solo de las activas). */
 function dibujarRuta() {
   const m = mapa.value;
   if (!m || !listo.value) return;
-  const paradas = (datos.value?.ruta.paradas ?? []).filter((p) => p.latitud !== null && p.longitud !== null);
   const color = colorPrimario(mapaEl.value);
+  if (modoEnclave.value) return dibujarEnlaces(color);
+  const paradas = (datos.value?.ruta.paradas ?? []).filter((p) => p.latitud !== null && p.longitud !== null);
   fijarDatos(m, "tarifas-linea", lineas([linea(paradas.map((p) => [p.latitud!, p.longitud!]), { color })]));
   // Con una ruta, el trayecto origen→destino va por su mismo trazo, en otro color.
   const io = indiceParada(origenId.value ?? -1);
@@ -246,6 +283,26 @@ function dibujarRuta() {
   etiquetarse();
 }
 
+/** Modo «Enclave tarifas»: una línea del elegido a cada enclave con el que tiene tarifas; sin paradas (los puntos son los enclaves). */
+function dibujarEnlaces(color: string) {
+  const m = mapa.value!;
+  const paradas = datos.value?.ruta.paradas ?? [];
+  const elegido = paradas[0];
+  const ubicada = (p: (typeof paradas)[number] | undefined) => p !== undefined && p.latitud !== null && p.longitud !== null;
+  const otros = ubicada(elegido) ? paradas.slice(1).filter((p) => ubicada(p) && enlazados.value.has(p.enclaveId)) : [];
+  fijarDatos(m, "tarifas-linea", lineas(otros.map((p) => linea([[elegido!.latitud!, elegido!.longitud!], [p.latitud!, p.longitud!]], { color }))));
+  fijarDatos(m, "tarifas-tramo", coleccion([]));
+  fijarDatos(m, "tarifas-paradas", coleccion([]));
+}
+
+/** Modo «Enclave tarifas»: el punto a `f` del camino entre el elegido (`paradas[0]`) y la parada `i`. */
+function puntoEnEnlace(paradas: RutaTarifasMapa["ruta"]["paradas"], i: number, f: number): LatLng | null {
+  const a = paradas[0];
+  const b = paradas[i];
+  if (!a || !b || a.latitud === null || a.longitud === null || b.latitud === null || b.longitud === null) return null;
+  return [a.latitud + (b.latitud - a.latitud) * f, a.longitud + (b.longitud - a.longitud) * f];
+}
+
 /** Un indicador por trayecto con tarifas (o el elegido), a medio camino de su tramo de la ruta. */
 function dibujarTarifas() {
   for (const i of indicadores) i.remove();
@@ -253,8 +310,9 @@ function dibujarTarifas() {
   const m = mapa.value;
   if (!m || !listo.value || !datos.value) return;
   const paradas = datos.value.ruta.paradas;
+  const fracciones = modoEnclave.value ? fraccionesEnEnclave(trayectosIndicados.value) : null;
   for (const t of trayectosIndicados.value) {
-    const en = puntoMedio(paradas, t.desde, t.hasta);
+    const en = fracciones ? puntoEnEnlace(paradas, otroExtremo(t), fracciones.get(t.id)!) : puntoMedio(paradas, t.desde, t.hasta);
     if (!en) continue;
     const n = t.tarifas.length;
     const etiqueta = `${t.origen} → ${t.destino}: ${n === 0 ? "sin tarifas" : `${n} ${n === 1 ? "tarifa" : "tarifas"}`}`;
@@ -289,13 +347,14 @@ function enfocar(animar = true, acercar = 0) {
   if (acercar) m.setZoom(m.getZoom() + acercar);
 }
 
-/** Lo que se ve: una ruta, un trayecto origen→destino o los enclaves. */
+/** Lo que se ve: una ruta, un trayecto origen→destino, un enclave con sus tarifas o los enclaves. */
 let vistaActual = "";
 async function cargarVista() {
   const origen = origenId.value;
   const destino = destinoId.value;
   let clave = "enclaves";
-  if (rutaId.value !== null) clave = `ruta:${rutaId.value}`;
+  if (modoEnclave.value) clave = enclaveId.value === null ? "enclaves" : `enclave:${enclaveId.value}`;
+  else if (rutaId.value !== null) clave = `ruta:${rutaId.value}`;
   else if (origen !== null && destino !== null && origen !== destino) clave = `trayecto:${origen}-${destino}`;
   if (clave === vistaActual) return;
   vistaActual = clave;
@@ -317,7 +376,7 @@ async function cargarVista() {
 }
 
 /** Las tarifas de lo que se ve: la ruta o el trayecto origen→destino. */
-const pedirVista = () => (rutaId.value !== null ? fetchTarifasDeRuta(rutaId.value) : fetchTarifasDeTrayecto(origenId.value!, destinoId.value!));
+const pedirVista = () => (modoEnclave.value ? fetchTarifasDeEnclave(enclaveId.value!) : rutaId.value !== null ? fetchTarifasDeRuta(rutaId.value) : fetchTarifasDeTrayecto(origenId.value!, destinoId.value!));
 
 const mensajeError = (e: unknown) => (e instanceof HttpError && e.status === 403 ? "No tiene permiso para ver las tarifas (salida.ver)." : e instanceof Error ? e.message : String(e));
 
@@ -348,7 +407,22 @@ watch([origenId, destinoId], () => {
   // Con una ruta, el trayecto sale de sus paradas: no hay nada que pedir al servidor.
   if (rutaId.value === null) void cargarVista();
 });
+/** Entrar o salir del modo «Enclave tarifas» limpia los selectores y el mapa; al entrar se muestran los nombres. */
+watch(modoEnclave, (activo) => {
+  rutaId.value = null;
+  origenId.value = null;
+  destinoId.value = null;
+  enclaveId.value = null;
+  if (activo) mostrarNombres.value = true;
+  void cargarVista();
+});
+watch(enclaveId, () => void cargarVista());
 watch(trayectosIndicados, dibujarTarifas);
+// Con otras empresas marcadas cambian los enclaves enlazados: sus colores, líneas y nombres.
+watch(enlazados, () => {
+  dibujarEnclaves();
+  dibujarRuta();
+});
 watch(mostrarNombres, dibujarTodo);
 
 onMounted(async () => {

@@ -140,3 +140,40 @@ test('tarifas de un trayecto: filtro por empresa, alta, cambio en línea y borra
   await expect(filas).toHaveCount(antes)
   await expect(indicador).toHaveText(String(antes))
 })
+
+/** El punto de un enclave: el chip con su nombre va 8 px a su derecha. */
+async function pulsarEnclave(page: Page, nombre: string) {
+  const caja = (await page.locator('.mapa-chip', { hasText: new RegExp(`^${nombre}$`) }).boundingBox())!
+  await page.mouse.click(caja.x - 8, caja.y + caja.height / 2)
+}
+
+test('Enclave tarifas: los enclaves con tarifas en común, sus números y otro clic que limpia', async ({ page }) => {
+  await entrar(page)
+  await page.goto('/tarifas/mapa')
+  await elegir(page, 'Origen', 'Guatemala', 'Guatemala')
+
+  await page.getByText('Enclave tarifas', { exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Origen', exact: true })).toHaveValue('')
+  await expect(page.locator('.mapa-chip', { hasText: /^San Luis$/ })).toBeVisible()
+  await capturar(page, '7-enclave-nombres')
+
+  await pulsarEnclave(page, 'San Luis')
+  await expect(page.getByText(/^San Luis: tarifas con \d+ enclaves?\./)).toBeVisible()
+  // Con Guatemala hay tarifas en los dos sentidos: dos números sobre la misma línea.
+  await expect(page.getByRole('button', { name: /^Guatemala → San Luis: \d+ tarifas?$/ })).toBeVisible()
+  const vuelta = page.getByRole('button', { name: /^San Luis → Guatemala: \d+ tarifas?$/ })
+  await expect(vuelta).toBeVisible()
+  // Solo llevan nombre el elegido y los enclaves con los que tiene tarifas.
+  await expect(page.locator('.mapa-chip', { hasText: /^Guatemala$/ })).toBeVisible()
+  await expect(page.locator('.mapa-chip', { hasText: /^Esquipulas$/ })).toHaveCount(0)
+  await capturar(page, '8-enclave-elegido')
+
+  await vuelta.click()
+  await expect(page.getByRole('dialog')).toContainText('San Luis → Guatemala')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await pulsarEnclave(page, 'San Luis')
+  await expect(page.locator('.tarifa-indicador__boton')).toHaveCount(0)
+  await expect(page.getByText('Clic en un enclave para ver con cuáles tiene tarifas.')).toBeVisible()
+})

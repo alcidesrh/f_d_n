@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   FILTRO_MAPA_VACIO,
   filtrarTarifas,
+  fraccionesEnEnclave,
+  otroExtremo,
   puntoMedio,
   tarifasDeEmpresas,
   trayectosConIndicador,
@@ -174,5 +176,23 @@ describe('puntoMedio', () => {
         0,
       ),
     ).toBeNull()
+  })
+})
+
+describe('modo Enclave tarifas', () => {
+  it('el otro extremo es el que no es el enclave elegido (0)', () => {
+    expect(otroExtremo({ desde: 0, hasta: 3 })).toBe(3)
+    expect(otroExtremo({ desde: 2, hasta: 0 })).toBe(2)
+  })
+
+  it('un sentido a la mitad; los dos sentidos, la salida antes y la llegada después', () => {
+    const f = fraccionesEnEnclave([
+      { id: 10, desde: 0, hasta: 1 },
+      { id: 11, desde: 1, hasta: 0 },
+      { id: 12, desde: 2, hasta: 0 },
+    ])
+    expect(f.get(10)).toBe(0.4)
+    expect(f.get(11)).toBe(0.6)
+    expect(f.get(12)).toBe(0.5)
   })
 })

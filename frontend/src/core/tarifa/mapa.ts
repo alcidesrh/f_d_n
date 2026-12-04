@@ -166,3 +166,21 @@ export function puntoMedio(
   const ultima = tramo[tramo.length - 1]!
   return [ultima.latitud, ultima.longitud]
 }
+
+/**
+ * Modo «Enclave tarifas»: el enclave elegido es `paradas[0]` y cada trayecto
+ * une a ese con otro (`desde` o `hasta` es 0). El otro extremo, como índice en `paradas`.
+ */
+export const otroExtremo = (t: Pick<TrayectoMapa, 'desde' | 'hasta'>): number => (t.desde === 0 ? t.hasta : t.desde)
+
+/**
+ * Dónde va el indicador de cada trayecto sobre la línea del enclave elegido
+ * al otro extremo (0 en el elegido, 1 en el otro), por id del trayecto. A la
+ * mitad; si con ese enclave hay tarifas en los dos sentidos, el que sale del
+ * elegido un poco antes y el que llega un poco después, para que no se tapen.
+ */
+export function fraccionesEnEnclave(trayectos: Array<Pick<TrayectoMapa, 'id' | 'desde' | 'hasta'>>): Map<number, number> {
+  const porOtro = new Map<number, number>()
+  for (const t of trayectos) porOtro.set(otroExtremo(t), (porOtro.get(otroExtremo(t)) ?? 0) + 1)
+  return new Map(trayectos.map((t) => [t.id, porOtro.get(otroExtremo(t))! > 1 ? (t.desde === 0 ? 0.4 : 0.6) : 0.5]))
+}
