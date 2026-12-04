@@ -6,8 +6,7 @@
   precio (si se vende la Clase B, el de cada planta: «Planta baja», «Planta alta»), los libres y
   ocupados y el botón. Es el encabezado del acordeón: al tocarla se abre el panel
   con el croquis (slot por defecto): el botón «Elegir asiento» se estira sobre toda
-  la cabecera. Debajo del recorrido, bajo el destino, «Hora en paradas» abre todas
-  las paradas con su hora (`ParadasSalida`), sin abrir la salida.
+  la cabecera.
 -->
 <template>
   <article
@@ -20,12 +19,11 @@
           : 'border-surface-200'
     "
   >
-    <!-- El botón (en «Elegir asiento») cubre toda la cabecera; «Hora en paradas» va encima, aparte. -->
+    <!-- El botón (en «Elegir asiento») cubre toda la cabecera. -->
     <div class="cabecera" :class="{ 'cabecera--agotada': agotada }">
-      <!-- Encima del botón (para los globos de las paradas): tocarlo también abre la salida, salvo «Hora en paradas». -->
+      <!-- Encima del botón (para los globos de las paradas): tocarlo también abre la salida. -->
       <div class="viaje" @click="alTocarViaje">
         <RecorridoSalida :id="`${idBase}-resumen`" :s="s" />
-        <ParadasSalida :s="s" class="pie" />
       </div>
 
       <span class="lado">
@@ -90,7 +88,6 @@ import { gsap } from "gsap";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Salida } from "@/tipos";
-import ParadasSalida from "./ParadasSalida.vue";
 import RecorridoSalida from "./RecorridoSalida.vue";
 
 const props = defineProps<{
@@ -132,8 +129,8 @@ function alSalir(el: Element, hecho: () => void) {
   });
 }
 
-function alTocarViaje(e: MouseEvent) {
-  if (!agotada.value && !(e.target as Element).closest(".pie")) emit("alternar");
+function alTocarViaje() {
+  if (!agotada.value) emit("alternar");
 }
 
 /** Precio de cada clase que se vende en línea (A antes que B). */
@@ -179,9 +176,6 @@ const pocos = computed(
   flex-direction: column;
   gap: 0.125rem;
   min-width: 0;
-}
-.pie {
-  cursor: default;
 }
 .accion-titulo {
   grid-area: accion;

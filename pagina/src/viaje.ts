@@ -10,7 +10,7 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import * as api from './api'
-import { alternarAsiento, diaISO, sumaCentavos, tomadosPorOtros, type AsientoElegido } from './modelo'
+import { alternarAsiento, sumaCentavos, tomadosPorOtros, type AsientoElegido } from './modelo'
 import type { Catalogos, Salida, SalidaPublico, ViajePedido } from './tipos'
 
 export type Sentido = 'ida' | 'regreso'
@@ -102,14 +102,6 @@ export const useViaje = defineStore('viaje', () => {
     { deep: true },
   )
 
-  // Ida y vuelta: el regreso empieza el día de la ida (se cambia sobre su lista).
-  watch(
-    () => busqueda.idaVuelta,
-    (idaVuelta) => {
-      if (idaVuelta && !busqueda.regreso) busqueda.regreso = busqueda.fecha
-    },
-  )
-
   /** Fecha de un sentido (`AAAA-MM-DD`): si la ida pasa del regreso, el regreso la sigue. */
   function ponerFecha(s: Sentido, dia: string) {
     if (s === 'regreso') {
@@ -127,10 +119,16 @@ export const useViaje = defineStore('viaje', () => {
     return busqueda.idaVuelta && busqueda.regreso ? { origen: busqueda.destino, destino: busqueda.origen, fecha: busqueda.regreso } : null
   }
 
+  /** Clave de la búsqueda de un sentido (la de su lista cuando ya cargó); vacía si falta algo. */
+  function claveDe(s: Sentido): string {
+    const p = parametros(s)
+    return p ? `${p.origen}-${p.destino}-${p.fecha}` : ''
+  }
+
   async function cargar(s: Sentido) {
     const p = parametros(s)
     const lista = listas[s]
-    const clave = p ? `${p.origen}-${p.destino}-${p.fecha}` : ''
+    const clave = claveDe(s)
     lista.clave = clave
     if (!p) {
       lista.salidas = []
@@ -224,9 +222,9 @@ export const useViaje = defineStore('viaje', () => {
     abierta.regreso = null
   }
 
-  /** Cancela la compra desde el inicio: búsqueda y elección vuelven a cero (la fecha, a hoy). */
+  /** Cancela la compra desde el inicio: búsqueda y elección vuelven a cero (sin fechas). */
   function cancelar() {
-    Object.assign(busqueda, { origen: null, destino: null, fecha: diaISO(new Date()), idaVuelta: false, regreso: null })
+    Object.assign(busqueda, { origen: null, destino: null, fecha: null, idaVuelta: false, regreso: null })
     limpiar()
     for (const s of SENTIDOS) {
       listas[s].clave = ''
@@ -263,6 +261,7 @@ export const useViaje = defineStore('viaje', () => {
     falta,
     buscar,
     cargar,
+    claveDe,
     ponerFecha,
     abrir,
     tocar,

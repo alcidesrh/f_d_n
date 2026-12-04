@@ -1,63 +1,98 @@
 <!--
-  Salidas de un sentido (ida o regreso) para la fecha elegida, como
-  acordeón: al tocar una se abre su croquis debajo. La fecha de cada sentido
-  se elige aquí, sobre su lista (el regreso, desde el día de la ida).
+  Un sentido (ida o regreso) dentro de la cuadrícula del buscador: el campo de
+  su fecha, con su etiqueta y del ancho de origen y destino (sin valor de
+  inicio, deshabilitado sin origen y destino; el regreso, desde el día de la
+  ida) y, debajo, una leyenda con los
+  asientos elegidos agrupados por la hora de su salida y «Editar asientos», que
+  vuelve a abrir el modal. Al elegir la fecha, el campo dice que busca y, con
+  las salidas ya cargadas, se abren en un modal (a pantalla completa en el
+  teléfono), como acordeón: al tocar una se abre su croquis. «Cancelar» (o cerrarlo) deja la fecha y los asientos
+  como estaban antes de abrirlo; «Continuar la compra» se queda con lo elegido.
 -->
 <template>
-  <section :aria-labelledby="`lista-${sentido}`" class="flex flex-col gap-3">
-    <header class="flex flex-wrap items-end justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <p
-          v-if="viaje.busqueda.idaVuelta"
-          class="mb-3 flex items-center gap-1.5 text-xl font-bold uppercase tracking-wide"
-          :class="sentido === 'ida' ? 'text-marca-700' : 'text-acento-700'"
-        >
-          <icon
-            :name="sentido === 'ida' ? 'arrow-right' : 'arrow-back-up'"
-            size="0.95rem"
-          />{{ t(`salidas.${sentido}`) }}
-        </p>
-        <h2
-          :id="`lista-${sentido}`"
-          class="m-0 text-lg font-bold leading-snug text-marca-900"
-        >
-          {{ t("salidas.titulo") }}
-        </h2>
-        <button
-          type="button"
-          class="fecha mt-2"
-          :aria-label="`${t(sentido === 'ida' ? 'buscador.fechaIda' : 'buscador.fechaRegreso')}: ${textoDia}`"
-          aria-haspopup="dialog"
-          :aria-expanded="calendarioAbierto"
-          @click="calendario?.toggle($event)"
-        >
-          <icon name="calendar" size="1.15rem" class="text-marca-700" />
-          <span class="min-w-0 truncate first-letter:uppercase">{{ textoDia }}</span>
-          <icon name="chevron-down" size="1.1rem" class="ml-auto text-muted-color" />
-        </button>
-        <Popover
-          ref="calendario"
-          @show="calendarioAbierto = true"
-          @hide="calendarioAbierto = false"
-        >
-          <DatePicker
-            :model-value="fecha"
-            inline
-            :min-date="minimo"
-            :max-date="limite"
-            @update:model-value="elegirDia"
-          />
-        </Popover>
-      </div>
-    </header>
-
-    <p
-      v-if="sentido === 'regreso' && !viaje.busqueda.regreso"
-      class="panel m-0 flex items-center gap-2 text-sm text-muted-color"
+  <div class="col-start-1 flex min-w-0 flex-col gap-1.5">
+    <label :for="idCampo" class="text-sm font-medium">{{ etiqueta }}</label>
+    <button
+      :id="idCampo"
+      type="button"
+      class="fecha"
+      :disabled="!conTramo || buscando"
+      :aria-busy="buscando"
+      :aria-label="dia ? `${etiqueta}: ${textoDia}` : etiqueta"
+      :aria-describedby="leyenda.length ? `${idCampo}-leyenda` : undefined"
+      aria-haspopup="dialog"
+      :aria-expanded="calendarioAbierto"
+      @click="calendario?.toggle($event)"
     >
-      <icon name="calendar-repeat" />{{ t("salidas.elijaRegreso") }}
-    </p>
-    <template v-else-if="lista.cargando && !lista.salidas.length">
+      <icon name="calendar" size="1.15rem" class="shrink-0 text-marca-700" />
+      <span class="min-w-0 truncate first-letter:uppercase">{{ textoDia }}</span>
+      <span
+        v-if="buscando"
+        class="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-color"
+        role="status"
+      >
+        {{ t("salidas.cargando") }}
+        <span class="block size-4 animate-spin rounded-full border-2 border-marca-700 border-t-transparent" />
+      </span>
+      <icon v-else name="chevron-down" size="1.1rem" class="ml-auto shrink-0 text-muted-color" />
+    </button>
+    <div
+      v-if="leyenda.length"
+      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-acento-100 border-l-4 border-l-acento-500 bg-acento-50 px-3 py-2"
+    >
+      <ul
+        :id="`${idCampo}-leyenda`"
+        class="m-0 flex list-none flex-col gap-0.5 p-0 text-sm font-semibold text-acento-700"
+      >
+        <li v-for="g in leyenda" :key="g.hora" class="flex items-center gap-1.5">
+          <icon name="armchair" size="1rem" />{{
+            t("salidas.leyenda", { hora: g.hora, numeros: g.numeros.join(", ") })
+          }}
+        </li>
+      </ul>
+      <button
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-medium text-primary hover:underline"
+        @click="editar"
+      >
+        <icon name="edit" size="1rem" />{{ t("salidas.editar") }}
+      </button>
+    </div>
+    <Popover
+      ref="calendario"
+      @show="calendarioAbierto = true"
+      @hide="calendarioAbierto = false"
+    >
+      <DatePicker
+        :model-value="fecha"
+        inline
+        :min-date="minimo"
+        :max-date="limite"
+        @update:model-value="elegirDia"
+      />
+    </Popover>
+  </div>
+
+  <Dialog
+    :visible="modal"
+    modal
+    :draggable="false"
+    class="w-[min(56rem,calc(100vw-1rem))] max-md:!m-0 max-md:!h-dvh max-md:!max-h-none max-md:!w-screen max-md:!rounded-none"
+    :pt="{ content: { class: 'flex flex-1 flex-col gap-3 bg-surface-50 !pt-3' }, footer: { class: 'border-t border-surface-200 !pt-4' } }"
+    @update:visible="(v: boolean) => !v && cancelar()"
+  >
+    <template #header>
+      <div class="min-w-0">
+        <p class="m-0 text-sm font-medium text-muted-color first-letter:uppercase">
+          {{ etiqueta }} · {{ textoDia }}
+        </p>
+        <h2 class="m-0 text-lg font-bold leading-snug text-marca-900">
+          {{ tramo }}
+        </h2>
+      </div>
+    </template>
+
+    <template v-if="lista.cargando && !lista.salidas.length">
       <Skeleton v-for="n in 3" :key="n" height="9rem" border-radius="1rem" />
     </template>
     <Message v-else-if="lista.error" severity="error" :closable="false">
@@ -93,24 +128,43 @@
         </TarjetaSalida>
       </li>
     </ul>
-  </section>
+
+    <template #footer>
+      <div class="flex w-full flex-wrap justify-end gap-2">
+        <Button
+          type="button"
+          severity="secondary"
+          outlined
+          :label="t('barra.cancelar')"
+          @click="cancelar"
+        />
+        <Button
+          type="button"
+          :label="t('salidas.continuar')"
+          :disabled="!viaje.elegida[sentido]?.asientos.length"
+          @click="continuar"
+        />
+      </div>
+    </template>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type Popover from "primevue/popover";
 import { mensajeDeError } from "@/errores";
 import { ErrorPublico } from "@/api";
 import { REGION, type Idioma } from "@/i18n";
-import { desdeISO, diaISO, diaLargo } from "@/modelo";
+import { asientosPorHora, desdeISO, diaISO, diaLargo, hora } from "@/modelo";
 import type { Salida } from "@/tipos";
-import { useViaje, type Sentido } from "@/viaje";
+import { useViaje, type Eleccion, type Sentido } from "@/viaje";
 import CroquisSalida from "./CroquisSalida.vue";
 import TarjetaSalida from "./TarjetaSalida.vue";
 
 const props = defineProps<{ sentido: Sentido }>();
 const { t, te, locale } = useI18n();
+const idCampo = `fecha-${props.sentido}-${useId()}`;
 const viaje = useViaje();
 
 const lista = computed(() => viaje.listas[props.sentido]);
@@ -119,8 +173,32 @@ const dia = computed(() =>
   props.sentido === "ida" ? viaje.busqueda.fecha : viaje.busqueda.regreso,
 );
 const textoDia = computed(() =>
-  dia.value ? diaLargo(dia.value, region.value) : t("buscador.fechaPlaceholder"),
+  dia.value ? diaLargo(dia.value, region.value) : "",
 );
+/** Con origen y destino se puede elegir la fecha (y buscar sus salidas). */
+const conTramo = computed(
+  () => !!(viaje.busqueda.origen && viaje.busqueda.destino),
+);
+const etiqueta = computed(() =>
+  t(props.sentido === "ida" ? "buscador.fechaIda" : "buscador.fechaRegreso"),
+);
+/** De dónde a dónde va este sentido (el regreso, al revés). */
+const tramo = computed(() => {
+  const { origen, destino } = viaje.busqueda;
+  const [de, a] = props.sentido === "ida" ? [origen, destino] : [destino, origen];
+  return `${(de && viaje.nombres[de]) ?? ""} → ${(a && viaje.nombres[a]) ?? ""}`;
+});
+
+/** Asientos elegidos en este sentido, por la hora de su salida («≈» si es estimada). */
+const leyenda = computed(() => {
+  const e = viaje.elegida[props.sentido];
+  if (!e) return [];
+  const s = e.salida;
+  const h = hora(s.salida ?? s.salidaInicio, region.value);
+  return asientosPorHora([
+    { hora: s.subeEnOrigen ? h : `≈${h}`, numeros: e.asientos.map((a) => a.numero) },
+  ]);
+});
 
 const calendario = ref<InstanceType<typeof Popover> | null>(null);
 const calendarioAbierto = ref(false);
@@ -135,11 +213,75 @@ const minimo = computed(() =>
     : hoy,
 );
 
+/** Las salidas en el modal, y cómo estaba todo al abrirlo (para «Cancelar»). */
+const modal = ref(false);
+/** Se eligió la fecha: se espera a que carguen sus salidas para abrir el modal. */
+const esperando = ref(false);
+const buscando = computed(
+  () =>
+    esperando.value &&
+    (lista.value.cargando || lista.value.clave !== viaje.claveDe(props.sentido)),
+);
+/** Con las salidas de la fecha ya cargadas, se abre el modal. */
+function abrirSiCargo() {
+  if (!esperando.value || buscando.value) return;
+  esperando.value = false;
+  modal.value = true;
+}
+watch(buscando, abrirSiCargo);
+let antes: {
+  fecha: string | null;
+  regreso: string | null;
+  elegida: Record<Sentido, Eleccion | null>;
+} | null = null;
+
+/** Guarda cómo está todo (para «Cancelar») antes de abrir el modal. */
+function recordar() {
+  const { fecha, regreso } = viaje.busqueda;
+  antes = { fecha, regreso, elegida: { ...viaje.elegida } };
+}
+
 function elegirDia(d: unknown) {
   if (!(d instanceof Date)) return;
-  viaje.ponerFecha(props.sentido, diaISO(d));
   calendario.value?.hide();
+  recordar();
+  viaje.ponerFecha(props.sentido, diaISO(d));
+  if (!conTramo.value) return;
+  esperando.value = true;
+  // La misma fecha (ya cargada): se abre ya.
+  abrirSiCargo();
 }
+
+/** Vuelve a abrir el modal con la salida elegida desplegada. */
+function editar() {
+  recordar();
+  const e = viaje.elegida[props.sentido];
+  if (e) viaje.abierta[props.sentido] = e.salida.id;
+  modal.value = true;
+}
+
+/** Descarta lo elegido en el modal: la fecha y los asientos vuelven a como estaban. */
+function cancelar() {
+  if (antes) {
+    Object.assign(viaje.busqueda, { fecha: antes.fecha, regreso: antes.regreso });
+    Object.assign(viaje.elegida, antes.elegida);
+    // Ya: así se descarta la respuesta de la fecha descartada si aún no llegó.
+    void viaje.buscar();
+  }
+  cerrar();
+}
+
+/** Se queda con los asientos elegidos (van a la compra). */
+function continuar() {
+  cerrar();
+}
+
+function cerrar() {
+  antes = null;
+  viaje.abierta[props.sentido] = null;
+  modal.value = false;
+}
+
 const mensajeError = computed(() => {
   const e = lista.value.error;
   return e
@@ -165,28 +307,36 @@ async function alternar(s: Salida) {
 </script>
 
 <style scoped>
-/* Fecha del sentido: se ve como un campo y abre el calendario. */
+/* Fecha del sentido: se ve como los demás campos del buscador y abre el calendario. */
 .fecha {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  max-width: 20rem;
-  border: 1px solid var(--p-surface-300);
-  border-radius: var(--p-form-field-border-radius, 0.5rem);
-  background: var(--p-content-background);
-  padding: 0.55rem 0.75rem;
-  color: var(--p-text-color);
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+  padding: var(--p-form-field-padding-y) var(--p-form-field-padding-x);
+  color: var(--p-form-field-color);
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  box-shadow: var(--p-form-field-shadow);
   transition: border-color 0.15s;
 }
-.fecha:hover {
-  border-color: var(--color-marca-700);
+.fecha:hover:not(:disabled) {
+  border-color: var(--p-form-field-hover-border-color);
+}
+.fecha:disabled {
+  background: var(--p-form-field-disabled-background);
+  color: var(--p-form-field-disabled-color);
+  cursor: default;
+}
+/* Mientras busca, el campo se sigue viendo normal (solo no se puede tocar). */
+.fecha[aria-busy="true"] {
+  background: var(--p-form-field-background);
+  color: var(--p-form-field-color);
+  cursor: progress;
 }
 .fecha:focus-visible {
   outline: 2px solid var(--color-acento-500);

@@ -5,8 +5,7 @@
  * en ningún lado cabe, se esconde hasta que el cliente acerque el mapa. Se acomodan
  * al soltar el mapa (mover, acercar) y al cambiar de tamaño. Las de en medio de un
  * viaje van con un chip claro, que no compite con el de las puntas. Esquivan los
- * botones del mapa y lo marcado con `data-obstaculo` encima de él. Al pasar el
- * puntero por una se avisa (`alPasar`) y con `solo` se ven únicamente las dadas.
+ * botones del mapa y lo marcado con `data-obstaculo` encima de él.
  * Con `ocultas`, nacen transparentes y quien las usa decide cuándo se ven (el ciclo de
  * rutas): ocultarlas después de creadas dejaría verlas un instante si el CSS anima la
  * opacidad («reducir movimiento» deja transiciones de 0.01 ms en todo).
@@ -40,12 +39,10 @@ interface Puesta {
 
 export class EtiquetasMapa {
   private puestas: Puesta[] = []
-  private visibles: ReadonlySet<string> | null = null
   private readonly alSoltar = () => this.acomodar()
 
   constructor(
     private readonly mapa: MapaLibre,
-    private readonly alPasar: (clave: string | null) => void = () => {},
     private readonly ocultas = false,
   ) {
     mapa.on('moveend', this.alSoltar)
@@ -71,12 +68,6 @@ export class EtiquetasMapa {
     this.acomodar()
   }
 
-  /** Solo esas etiquetas (por clave); null, todas. */
-  solo(claves: ReadonlySet<string> | null): void {
-    this.visibles = claves
-    this.acomodar()
-  }
-
   /** El chip de una etiqueta, para animarlo (dónde va lo decide `acomodar`). */
   chip(clave: string): HTMLElement | undefined {
     return this.puestas.find((p) => p.etiqueta.clave === clave)?.chip
@@ -90,10 +81,8 @@ export class EtiquetasMapa {
       const r = el.getBoundingClientRect()
       return [r.left - origen.left, r.top - origen.top, r.width, r.height]
     })
-    const fuera = (p: Puesta) => this.visibles !== null && !this.visibles.has(p.etiqueta.clave)
     const lugares = this.puestas.map((p): Caja[] => {
       const { etiqueta, ancho, alto } = p
-      if (fuera(p)) return []
       const { x, y } = this.mapa.project(aLngLat(etiqueta.en))
       return [
         [x + AL_LADO, y - alto / 2, ancho, alto],
@@ -116,10 +105,7 @@ export class EtiquetasMapa {
     const chip = document.createElement('div')
     if (this.ocultas) chip.style.opacity = '0'
     el.append(chip)
-    chip.addEventListener('mouseenter', () => this.alPasar(p.etiqueta.clave))
-    chip.addEventListener('mouseleave', () => this.alPasar(null))
     const marca = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(aLngLat(etiqueta.en)).addTo(this.mapa)
-    const p: Puesta = { etiqueta, marca, chip, ancho: 0, alto: 0 }
-    return p
+    return { etiqueta, marca, chip, ancho: 0, alto: 0 }
   }
 }

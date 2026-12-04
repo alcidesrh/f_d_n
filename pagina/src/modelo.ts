@@ -80,6 +80,21 @@ export interface AsientoElegido {
 }
 
 /**
+ * Asientos elegidos agrupados por la hora de su salida (la leyenda bajo cada fecha):
+ * una línea por hora, en el orden en que llegan, con los números de menor a mayor.
+ */
+export function asientosPorHora(
+  salidas: ReadonlyArray<{ hora: string; numeros: readonly number[] }>,
+): Array<{ hora: string; numeros: number[] }> {
+  const grupos = new Map<string, number[]>()
+  for (const s of salidas) {
+    if (!s.numeros.length) continue
+    grupos.set(s.hora, [...(grupos.get(s.hora) ?? []), ...s.numeros])
+  }
+  return [...grupos].map(([hora, numeros]) => ({ hora, numeros: [...new Set(numeros)].sort((a, b) => a - b) }))
+}
+
+/**
  * Elegidos que otro ocupó mientras el cliente miraba el croquis (aviso de
  * Mercure o recarga): hay que quitarlos de la selección.
  */

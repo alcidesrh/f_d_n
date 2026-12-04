@@ -4,9 +4,10 @@
   abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
   las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
   Si el viaje del cliente es un tramo, lo que queda fuera se ve más tenue, salvo
-  las puntas del bus. Las paradas de en medio dicen su nombre y hora en un globo
+  las puntas del bus. Sobre cada parada de en medio con su nombre a la vista, un
+  bus tenue entre la hora y la línea. Las paradas de en medio dicen su nombre y hora en un globo
   (`title`). El dibujo es solo para la vista; para los lectores de pantalla, un
-  resumen (describe el botón de la tarjeta). Todas las paradas, en `ParadasSalida`.
+  resumen (describe el botón de la tarjeta).
 -->
 <template>
   <span
@@ -31,7 +32,12 @@
         :style="{ left: `${disp?.x[i] ?? 0}px` }"
         :title="globo(i)"
       >
-        <svg v-if="i === 0 || i === ultima" class="bus" viewBox="0 0 24 18">
+        <svg
+          v-if="i === 0 || i === ultima || nombrada(i)"
+          class="bus"
+          :class="{ 'bus--tenue': i !== 0 && i !== ultima }"
+          viewBox="0 0 24 18"
+        >
           <path
             d="M2.6 2h14.9c.95 0 1.8.55 2.2 1.4l2.5 5.3c.17.37.26.77.26 1.18V13c0 .83-.67 1.5-1.5 1.5H2.6c-.88 0-1.6-.72-1.6-1.6V3.6C1 2.72 1.72 2 2.6 2Z"
             fill="currentColor"
@@ -40,10 +46,24 @@
             d="M3.2 4.2h2.9v3.3H3.2zM7.4 4.2h2.9v3.3H7.4zM11.6 4.2h2.9v3.3h-2.9zM16 4.2h1.4c.32 0 .6.18.73.47l1.33 2.83H16z"
             fill="#fff"
           />
-          <circle cx="6" cy="14.6" r="2.25" fill="currentColor" stroke="#fff" stroke-width="1.3" />
-          <circle cx="17.4" cy="14.6" r="2.25" fill="currentColor" stroke="#fff" stroke-width="1.3" />
+          <circle
+            cx="6"
+            cy="14.6"
+            r="2.25"
+            fill="currentColor"
+            stroke="#fff"
+            stroke-width="1.3"
+          />
+          <circle
+            cx="17.4"
+            cy="14.6"
+            r="2.25"
+            fill="currentColor"
+            stroke="#fff"
+            stroke-width="1.3"
+          />
         </svg>
-        <span v-else class="punto" />
+        <span v-if="i !== 0 && i !== ultima" class="punto" />
       </span>
       <span
         v-for="(p, i) in paradas"
@@ -55,21 +75,38 @@
       >
         <span v-if="horas[i]" class="hora"
           ><template v-if="horas[i]!.aprox">≈</template>{{ horas[i]!.hora
-          }}<small v-if="horas[i]!.periodo">{{ horas[i]!.periodo }}</small
-          ></span
+          }}<small v-if="horas[i]!.periodo">{{
+            horas[i]!.periodo
+          }}</small></span
         >
-        <span class="nombre" :style="recorte(i)">{{ nombreCorto(p.nombre) }}</span>
+        <span class="nombre" :style="recorte(i)">{{
+          nombreCorto(p.nombre)
+        }}</span>
       </span>
     </span>
   </span>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { REGION, type Idioma } from "@/i18n";
 import { hora } from "@/modelo";
-import { disponer, horaDeParada, nombreCorto, papel, type Disposicion } from "@/recorrido";
+import {
+  disponer,
+  horaDeParada,
+  nombreCorto,
+  papel,
+  type Disposicion,
+} from "@/recorrido";
 import type { Salida } from "@/tipos";
 
 const props = defineProps<{ s: Salida }>();
@@ -82,7 +119,9 @@ const sube = computed(() => props.s.sube ?? 0);
 const baja = computed(() => props.s.baja ?? ultima.value);
 /** El cliente no hace todo el recorrido del bus. */
 const tramo = computed(() => sube.value > 0 || baja.value < ultima.value);
-const papeles = computed(() => paradas.value.map((_, i) => papel(i, sube.value, baja.value, ultima.value)));
+const papeles = computed(() =>
+  paradas.value.map((_, i) => papel(i, sube.value, baja.value, ultima.value)),
+);
 const horas = computed(() => {
   const base = paradas.value[sube.value]?.hora ?? null;
   return paradas.value.map((p) => horaDeParada(p, base, region.value));
@@ -95,20 +134,39 @@ const disp = shallowRef<Disposicion | null>(null);
 const lineas = computed(() => {
   const x = disp.value?.x;
   if (!x) return [];
-  const tramos = [{ desde: x[sube.value]!, hasta: x[baja.value]!, tipo: "viaje" }];
-  if (sube.value > 0) tramos.unshift({ desde: x[0]!, hasta: x[sube.value]!, tipo: "fuera" });
-  if (baja.value < ultima.value) tramos.push({ desde: x[baja.value]!, hasta: x[ultima.value]!, tipo: "fuera" });
+  const tramos = [
+    { desde: x[sube.value]!, hasta: x[baja.value]!, tipo: "viaje" },
+  ];
+  if (sube.value > 0)
+    tramos.unshift({ desde: x[0]!, hasta: x[sube.value]!, tipo: "fuera" });
+  if (baja.value < ultima.value)
+    tramos.push({
+      desde: x[baja.value]!,
+      hasta: x[ultima.value]!,
+      tipo: "fuera",
+    });
   return tramos;
 });
 
 function claseRotulo(i: number) {
   const r = disp.value?.rotulos[i];
-  return [`rotulo--${papeles.value[i]}`, `ancla-${r?.ancla ?? "centro"}`, { "rotulo--oculto": !r?.visible, "rotulo--compacto": r?.compacto }];
+  return [
+    `rotulo--${papeles.value[i]}`,
+    `ancla-${r?.ancla ?? "centro"}`,
+    { "rotulo--oculto": !r?.visible, "rotulo--compacto": r?.compacto },
+  ];
+}
+/** Parada de en medio con su nombre a la vista (lleva el bus tenue encima). */
+function nombrada(i: number): boolean {
+  const r = disp.value?.rotulos[i];
+  return !!r?.visible && !r.compacto;
 }
 /** El nombre de una punta del bus que no cabe entero, cortado con «…». */
 function recorte(i: number) {
   const ancho = disp.value?.rotulos[i]?.recorte;
-  return ancho ? { maxWidth: `${ancho}px`, overflow: "hidden", textOverflow: "ellipsis" } : undefined;
+  return ancho
+    ? { maxWidth: `${ancho}px`, overflow: "hidden", textOverflow: "ellipsis" }
+    : undefined;
 }
 
 /** Para los lectores de pantalla: de dónde a dónde, a qué hora, cuántas paradas y, en un tramo, el bus. */
@@ -117,7 +175,9 @@ function globo(i: number): string | undefined {
   if (i === 0 || i === ultima.value) return undefined;
   const h = horas.value[i];
   const nombre = paradas.value[i]!.nombre ?? "";
-  return h ? `${nombre} · ${h.aprox ? "≈ " : ""}${h.hora}${h.periodo ? ` ${h.periodo}` : ""}` : nombre;
+  return h
+    ? `${nombre} · ${h.aprox ? "≈ " : ""}${h.hora}${h.periodo ? ` ${h.periodo}` : ""}`
+    : nombre;
 }
 
 const resumen = computed(() => {
@@ -126,14 +186,27 @@ const resumen = computed(() => {
   const horaEn = (i: number) => {
     const iso = p[i]?.hora;
     if (!iso) return t("salidas.sinHoraParada");
-    return p[i]!.aprox ? t("salidas.horaAprox", { hora: hora(iso, region.value) }) : hora(iso, region.value);
+    return p[i]!.aprox
+      ? t("salidas.horaAprox", { hora: hora(iso, region.value) })
+      : hora(iso, region.value);
   };
   const intermedias = Math.max(0, baja.value - sube.value - 1);
   const partes = [
-    t("salidas.resumen", { sube: p[sube.value]!.nombre ?? "", hora: horaEn(sube.value), baja: p[baja.value]!.nombre ?? "", llegada: horaEn(baja.value) }),
+    t("salidas.resumen", {
+      sube: p[sube.value]!.nombre ?? "",
+      hora: horaEn(sube.value),
+      baja: p[baja.value]!.nombre ?? "",
+      llegada: horaEn(baja.value),
+    }),
     t("salidas.paradas", { n: intermedias }, intermedias),
   ];
-  if (tramo.value) partes.push(t("salidas.busDe", { origen: p[0]!.nombre ?? "", destino: p[ultima.value]!.nombre ?? "" }));
+  if (tramo.value)
+    partes.push(
+      t("salidas.busDe", {
+        origen: p[0]!.nombre ?? "",
+        destino: p[ultima.value]!.nombre ?? "",
+      }),
+    );
   return `${partes.join(". ")}.`;
 });
 
@@ -145,9 +218,12 @@ function acomodar() {
   const el = caja.value;
   if (!el || paradas.value.length < 2) return;
   const rotulos = [...el.querySelectorAll<HTMLElement>(".rotulo")];
-  const ancho = (r: HTMLElement, clase: string) => r.querySelector<HTMLElement>(clase)?.scrollWidth ?? 0;
+  const ancho = (r: HTMLElement, clase: string) =>
+    r.querySelector<HTMLElement>(clase)?.scrollWidth ?? 0;
   const nombres = rotulos.map((r) => ancho(r, ".nombre"));
-  const bus = el.querySelector(".bus")?.getBoundingClientRect().width || 24;
+  const bus =
+    el.querySelector(".bus:not(.bus--tenue)")?.getBoundingClientRect().width ||
+    24;
   disp.value = disponer({
     ancho: el.clientWidth,
     bus,
@@ -249,6 +325,19 @@ onBeforeUnmount(() => observador?.disconnect());
   transform: translateY(-0.4rem);
 }
 .parada--punta .bus {
+  color: var(--p-slate-500);
+}
+/* Encima del punto de una parada con nombre, entre la hora y la línea. */
+.bus--tenue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 0.45rem);
+  width: 0.95rem;
+  height: 0.7rem;
+  opacity: 0.7;
+  transform: translateX(-50%);
+}
+.parada--fuera .bus--tenue {
   color: var(--p-slate-500);
 }
 

@@ -1,12 +1,13 @@
 <!--
   Origen, destino (agrupados por departamento) e ida y vuelta. Edita
-  `useViaje().busqueda`; la página busca al cambiar cualquier campo. Las
-  fechas se eligen sobre cada lista de salidas (la ida empieza hoy).
+  `useViaje().busqueda`; la página busca al cambiar cualquier campo. En la
+  misma cuadrícula (slot), la fecha de cada sentido con sus salidas
+  (`ListaSalidas`): la fecha, del ancho de origen y destino.
 -->
 <template>
   <form class="flex flex-col gap-3 py-2 md:py-4" @submit.prevent>
     <div
-      class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr_auto]"
+      class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-5 lg:grid-cols-[1fr_auto_1fr_auto]"
     >
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
         <SelectorEstacion
@@ -57,6 +58,8 @@
           t("buscador.idaVuelta")
         }}</span>
       </label>
+
+      <slot />
     </div>
   </form>
 </template>
@@ -88,9 +91,10 @@ const gruposDestino = computed(() =>
 );
 
 onMounted(async () => {
-  // La ida empieza hoy (también si lo guardado de otra visita ya pasó).
+  // Lo guardado de otra visita que ya pasó se vuelve a elegir.
   const hoy = diaISO(new Date());
-  if (!busqueda.fecha || busqueda.fecha < hoy) viaje.ponerFecha("ida", hoy);
+  if (busqueda.fecha && busqueda.fecha < hoy) busqueda.fecha = null;
+  if (busqueda.regreso && busqueda.regreso < hoy) busqueda.regreso = null;
   cargandoOrigenes.value = true;
   try {
     origenes.value = await api.estaciones();

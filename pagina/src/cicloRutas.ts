@@ -1,5 +1,6 @@
 /**
- * Las rutas de hoy en el mapa del inicio sin búsqueda, una por una y sin fin: aparece
+ * Las rutas en el mapa del inicio sin destino (las de hoy o, con origen, las que salen
+ * de ahí), una por una y sin fin: aparece
  * el origen con su nombre, la línea se dibuja hasta el destino en 0.3 a 1 segundo
  * según su largo (`trazo.ts`) y al pasar va develando las paradas; medio segundo
  * después de llegar se desvanece y, ya desvanecida, aparece el origen de la siguiente.
@@ -66,7 +67,7 @@ export class CicloRutas {
     // Encima del lienzo del mapa y debajo de las etiquetas (marcadores del mismo contenedor, después).
     mapa.getCanvas().after(this.svg)
     // Los nombres nacen ocultos: cada uno aparece cuando la línea llega a su parada.
-    this.etiquetas = new EtiquetasMapa(mapa, undefined, true)
+    this.etiquetas = new EtiquetasMapa(mapa, true)
     mapa.on('move', this.proyectar)
     this.observador = new IntersectionObserver(([e]) => this.ver(!!e?.isIntersecting))
     this.observador.observe(mapa.getContainer())

@@ -1,6 +1,7 @@
 <!--
   Mapa de rutas del inicio (ADR-055). Sin búsqueda, las rutas con salidas en lo
-  que queda del día (o, si ya no hay, la red como una sola línea discontinua); con
+  que queda del día una por una (o, si ya no hay, la red como una sola línea
+  discontinua); con origen, una por una las que salen de ahí; con
   origen y destino, la trayectoria del viaje una vez y sus paradas (o un aviso si
   ninguna ruta los une). Lo liviano vive aquí: el alto reservado (la página no
   salta) y cuándo cargar. MapLibre y el mapa base van en `MapaRutasLienzo`, un

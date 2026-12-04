@@ -1,6 +1,7 @@
 <!--
-  Inicio = compra (ADR-023): buscador; al cambiar cualquier campo (con
-  origen, destino y fecha) aparecen las salidas de ida (y de regreso). Cada
+  Inicio = compra (ADR-023): buscador y, debajo, la fecha de ida (y la de
+  regreso); al elegir cada fecha (con origen y destino) sus salidas se abren
+  en un modal y, al continuar, la fecha muestra los asientos elegidos. Cada
   salida se abre como acordeón con su croquis. "Pagar asientos" aparta
   todo junto y lleva al pago; si otro tomó algún asiento, se avisa aquí.
   La búsqueda queda en la URL (`?o=&d=&f=&r=`) para compartirla o volver.
@@ -60,25 +61,25 @@
         </div>
         <MapaRutas />
 
-        <BuscadorViaje />
-
-        <!-- Las salidas, en el mismo cajón que el mapa y el buscador. -->
-        <div
-          v-if="viaje.completa"
-          id="salidas"
-          class="mt-6 flex flex-col gap-8 border-t border-surface-200 pt-5"
-        >
-          <Message v-if="aviso" severity="warn" @close="aviso = ''">{{
-            aviso
-          }}</Message>
-          <Message v-if="error" severity="error" @close="error = null">
-            <div class="font-semibold">{{ error.titulo }}</div>
-            <div v-if="error.detalle" class="mt-1 text-sm">
-              {{ error.detalle }}
-            </div>
-          </Message>
+        <!-- La fecha de cada sentido (sus salidas, en un modal), en la cuadrícula del buscador. -->
+        <BuscadorViaje>
+          <div
+            v-if="aviso || error"
+            id="salidas"
+            class="col-span-full flex flex-col gap-3"
+          >
+            <Message v-if="aviso" severity="warn" @close="aviso = ''">{{
+              aviso
+            }}</Message>
+            <Message v-if="error" severity="error" @close="error = null">
+              <div class="font-semibold">{{ error.titulo }}</div>
+              <div v-if="error.detalle" class="mt-1 text-sm">
+                {{ error.detalle }}
+              </div>
+            </Message>
+          </div>
           <ListaSalidas v-for="s in viaje.sentidos" :key="s" :sentido="s" />
-        </div>
+        </BuscadorViaje>
       </div>
       <Message
         v-if="viaje.catalogos && !viaje.catalogos.ventaEnLinea"
@@ -186,7 +187,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { ErrorPublico } from "@/api";
@@ -306,6 +307,7 @@ async function pagar() {
         )
         .join("; ");
       aviso.value = t("barra.conflicto", { lista });
+      await nextTick();
       document
         .getElementById("salidas")
         ?.scrollIntoView({ behavior: "smooth" });

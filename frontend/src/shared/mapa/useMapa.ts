@@ -10,6 +10,7 @@
  */
 import type { Map as MapaLibre } from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
+import { plegarAtribucion } from './atribucion'
 import { ControlZoom } from './controlZoom'
 import { combinarEstilo, estiloBase, type ManifiestoMapa, type TemaMapa } from './estilo'
 import { LOCALE_ES } from './locale'
@@ -103,6 +104,7 @@ export function useMapa(contenedor: Ref<HTMLElement | null>, alListo: (mapa: Map
     mapa.value = m
     m.once('load', () => {
       if (!vivo) return
+      plegarAtribucion(m)
       listo.value = true
       alListo(m)
     })
