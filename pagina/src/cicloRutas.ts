@@ -3,6 +3,8 @@
  * el origen con su nombre, la línea se dibuja hasta el destino en 0.3 a 1.5 segundos
  * según su largo (`trazo.ts`) y al pasar va develando las paradas; medio segundo
  * después de llegar se desvanece y, ya desvanecida, aparece el origen de la siguiente.
+ * Si la siguiente sale del mismo origen, este no se mueve: no se desvanece, la que
+ * entra se pone antes de quitar la que sale y su nombre es el mismo chip.
  * Se dibuja en un SVG encima del mapa, con GSAP: MapLibre no repinta nada mientras
  * tanto. Los nombres son los de `EtiquetasMapa` (no se pisan). Se detiene fuera de la
  * pantalla (y con la pestaña oculta, como todo GSAP). Con «reducir movimiento» es igual:
@@ -40,6 +42,14 @@ const elemento = <K extends keyof SVGElementTagNameMap>(nombre: K, clase: string
   el.setAttribute('class', clase)
   return el
 }
+
+/** Lo dibujado de una ruta fuera: su animación y su SVG (los nombres los cambia o borra quien la quita). */
+const soltar = (t: Turno): void => {
+  t.tl.kill()
+  t.grupo.remove()
+}
+
+const origenDe = (r: RutaEnCiclo | undefined): number | undefined => r?.paradas[0]?.id
 
 export class CicloRutas {
   private readonly svg = elemento('svg', 'mapa-ciclo')
@@ -86,31 +96,35 @@ export class CicloRutas {
     this.svg.remove()
   }
 
-  /** La ruta que sigue, cuando la anterior ya se fue. */
+  /** La ruta que sigue, cuando la anterior ya se desvaneció: se pone antes de quitar la anterior. */
   private siguiente(): void {
-    this.quitar()
+    const anterior = this.turno
     const ruta = this.rutas[this.proxima++ % Math.max(1, this.rutas.length)]
-    if (!ruta) return
-    this.turno = this.dibujar(ruta)
+    if (!ruta) return this.quitar()
+    this.turno = this.dibujar(ruta, anterior !== null && origenDe(anterior.ruta) === origenDe(ruta))
+    if (anterior) soltar(anterior)
     if (!this.aLaVista) this.turno.tl.pause()
   }
 
-  private dibujar(ruta: RutaEnCiclo): Turno {
+  /** `origenALaVista`: la anterior salía del mismo origen y su punto y su nombre siguen a la vista. */
+  private dibujar(ruta: RutaEnCiclo, origenALaVista: boolean): Turno {
     const grupo = elemento('g', 'mapa-ciclo__ruta')
     const trazos = [elemento('path', 'mapa-ciclo__borde'), elemento('path', 'mapa-ciclo__linea')]
     grupo.append(...trazos)
     const ultima = ruta.paradas.length - 1
     const punta = (i: number) => i === 0 || i === ultima
     const estaciones = ruta.paradas.map((e, i) => ({ e, i })).filter(({ e }) => e.estacion)
+    const yaSeVe = (i: number) => i === 0 && origenALaVista
     const puntos = estaciones.map(({ i }) => {
       const el = elemento('circle', punta(i) ? 'mapa-ciclo__punta' : 'mapa-ciclo__parada')
       el.setAttribute('r', punta(i) ? '6' : '3.5')
-      el.style.opacity = '0'
+      if (!yaSeVe(i)) el.style.opacity = '0'
       grupo.append(el)
       return { i, el }
     })
     this.svg.append(grupo)
-    // Los nombres: primero las puntas y luego las paradas repartidas (si chocan, queda el que va antes).
+    // Los nombres: primero las puntas y luego las paradas repartidas (si chocan, queda el que va antes). Los
+    // que ya estaban siguen siendo el mismo chip: el del origen, si es el mismo, no se mueve ni parpadea.
     const nombre = (e: EnclaveMapa, parada: boolean) => ({ clave: String(e.id), en: [e.lat, e.lng] as [number, number], texto: nombreCorto(e.nombre), parada })
     const [puntas, paradas] = [estaciones.filter(({ i }) => punta(i)), estaciones.filter(({ i }) => !punta(i))]
     this.etiquetas.fijar([...puntas.map(({ e }) => nombre(e, false)), ...repartido(paradas).map(({ e }) => nombre(e, true))])
@@ -126,15 +140,19 @@ export class CicloRutas {
     const mayor = Math.max(0, ...this.rutas.map((r) => medir(this.enPantalla(r.paradas)).largo))
     const dibujo = duracionDibujo(medir(turno.pantalla).largo, mayor)
     const { tl } = turno
-    // El origen y su nombre; luego la línea, que devela cada parada (y el destino) al pasar.
+    // El origen y su nombre (si no estaban ya); luego la línea, que devela cada parada (y el destino) al pasar.
     for (const { i, el } of puntos) {
+      if (yaSeVe(i)) continue
       const chip = chips.get(i)
       const cuando = i === 0 ? 0 : APARECER + dibujo * (turno.en[i] ?? 1)
       tl.fromTo(chip ? [el, chip] : [el], { opacity: 0 }, { opacity: 1, duration: i === 0 ? APARECER : PARADA, ease: 'power1.out' }, cuando)
     }
     tl.to(turno.avance, { f: 1, duration: dibujo, ease: 'none', onUpdate: () => this.pintar(turno) }, APARECER)
-    // Medio segundo después de llegar, se desvanece; al terminar, la siguiente (`onComplete`).
-    tl.to([grupo, ...chips.values()], { opacity: 0, duration: DESVANECER, ease: 'power1.inOut' }, APARECER + dibujo + ESPERA)
+    // Medio segundo después de llegar, se desvanece (menos el origen, si la siguiente sale de él); al terminar, la siguiente (`onComplete`).
+    const quedaOrigen = origenDe(this.rutas[this.proxima % this.rutas.length]) === origenDe(ruta)
+    const sequeda = (i: number) => i === 0 && quedaOrigen
+    const salen = [...trazos, ...puntos.filter(({ i }) => !sequeda(i)).map(({ el }) => el), ...[...chips].filter(([i]) => !sequeda(i)).map(([, c]) => c)]
+    tl.to(salen, { opacity: 0, duration: DESVANECER, ease: 'power1.inOut' }, APARECER + dibujo + ESPERA)
     return turno
   }
 
@@ -166,10 +184,7 @@ export class CicloRutas {
   }
 
   private quitar(): void {
-    const t = this.turno
-    if (!t) return
-    t.tl.kill()
-    t.grupo.remove()
+    if (this.turno) soltar(this.turno)
     this.etiquetas.fijar([])
     this.turno = null
   }
