@@ -73,6 +73,7 @@ const it: typeof es = {
     ver: 'Mostra la mappa delle linee',
     acercar: 'Ingrandisci',
     alejar: 'Riduci',
+    norte: 'Orienta a nord',
     gestosMovil: 'Usi due dita per spostare la mappa',
     gestosWindows: 'Usi Ctrl + rotellina per ingrandire',
     gestosMac: 'Usi ⌘ + rotellina per ingrandire',
