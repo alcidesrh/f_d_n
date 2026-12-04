@@ -73,7 +73,6 @@ const fr: typeof es = {
     ver: 'Voir la carte des lignes',
     acercar: 'Zoom avant',
     alejar: 'Zoom arrière',
-    norte: 'Réorienter vers le nord',
     gestosMovil: 'Utilisez deux doigts pour déplacer la carte',
     gestosWindows: 'Utilisez Ctrl + molette pour zoomer',
     gestosMac: 'Utilisez ⌘ + molette pour zoomer',

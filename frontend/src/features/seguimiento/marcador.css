@@ -16,13 +16,11 @@
   border: 2px solid #fff;
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.45);
 }
-/* La punta del rumbo: un triángulo del color de la empresa sobre el borde, que gira alrededor del centro.
-   El rumbo es respecto al norte: con el mapa girado (`--giro-mapa`, de la brújula), se le resta el giro. */
+/* La punta del rumbo: un triángulo del color de la empresa sobre el borde, que gira alrededor del centro. */
 .bus-marker-rumbo {
   position: absolute;
   inset: -9px;
   pointer-events: none;
-  transform: rotate(calc(var(--rumbo, 0deg) - var(--giro-mapa, 0deg)));
 }
 .bus-marker-rumbo::before {
   content: "";

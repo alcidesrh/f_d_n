@@ -120,22 +120,25 @@ describe('sinChoques', () => {
 })
 
 describe('vista', () => {
-  it('sin búsqueda: las rutas de hoy (la ida y la vuelta una vez), todas azules, en su carril y con sus puntas', () => {
+  it('sin búsqueda: nada fijo, las rutas de hoy para el ciclo (la ida y la vuelta una vez) con todos sus enclaves', () => {
     const v = vista({ ...datos, hoy: [1, 2, 3] }, null, null)
     expect(v.hoy).toBe(true)
-    expect(v.red).toEqual([])
-    expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
-    expect(v.caminos[0]!.nombre).toBe('Uno ⇄ Cuatro')
-    expect(v.caminos[1]!.nombre).toBe('Uno → Seis')
-    expect(v.caminos.map((c) => c.color)).toEqual([AZUL, AZUL])
-    expect(v.caminos.map((c) => c.carril)).toEqual([0, 1])
-    expect(v.extremos.map((e) => e.id)).toEqual([1, 6]) // primero la que toca más rutas; 4 es inactivo
+    expect([v.red, v.caminos, v.puntos, v.extremos]).toEqual([[], [], [], []])
+    expect(v.ciclo.map((r) => r.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
+    expect(v.ciclo.map((r) => r.nombre)).toEqual(['Uno ⇄ Cuatro', 'Uno → Seis'])
+    expect(v.ciclo[0]!.paradas.map((e) => e.nombre)).toEqual(['Uno', 'Dos', 'Tres', 'Cuatro'])
   })
 
-  it('cada ruta de hoy sale del centro de la red: así comparten carril en el mismo sentido', () => {
+  it('cada ruta de hoy se dibuja desde el centro de la red hacia afuera', () => {
     const v = vista({ ...datos, rutas: [ruta(1, [3, 2, 1]), ruta(2, [1, 5, 6])], hoy: [1, 2] }, null, null)
-    expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3', '1-5-6'])
-    expect(v.caminos[0]!.nombre).toBe('Tres → Uno')
+    expect(v.ciclo.map((r) => r.clave)).toEqual(['1-2-3', '1-5-6'])
+    expect(v.ciclo[0]!.nombre).toBe('Tres → Uno')
+  })
+
+  it('con algo elegido no hay ciclo', () => {
+    const v = vista({ ...datos, hoy: [1, 2, 3] }, null, 3)
+    expect(v.hoy).toBe(false)
+    expect(v.ciclo).toEqual([])
   })
 
   it('sin búsqueda y sin salidas hoy: la red una sola vez y un punto donde empieza y termina cada ruta', () => {

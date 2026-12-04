@@ -136,8 +136,8 @@ import { DETENIDO_KMH, avanzar, enMarchaAcumulado, kmAcumulados, partirPorHuecos
 import type { PuntoGps, RespuestaTrayectorias, Trayectoria, TrayectoriaDeTelefono } from "@/core/seguimiento/types";
 import { aDia } from "@/core/salida/filtro";
 import { HttpError } from "@/core/http";
-import { BLANCO, GRIS_LUGAR, aLaVista, asegurarCapas, encuadrar, fijarDatos, globoAlPasar } from "@/shared/mapa/capas";
-import { aLngLat, coleccion, linea, lineas, punto, type LatLng } from "@/shared/mapa/geo";
+import { BLANCO, GRIS_LUGAR, asegurarCapas, encuadrar, fijarDatos, globoAlPasar } from "@/shared/mapa/capas";
+import { aLngLat, coleccion, dentroDe, linea, lineas, punto, type LatLng } from "@/shared/mapa/geo";
 import { maplibregl } from "@/shared/mapa/maplibre";
 import { useMapa } from "@/shared/mapa/useMapa";
 import { COLOR_TELEFONO, colorEmpresa, oscurecer } from "./colores";
@@ -369,7 +369,7 @@ function dibujarMovil(forzar = false) {
   else marcador.setLngLat(aLngLat([p.lat, p.lng]));
   pintarBus(marcador.getElement(), { color: color.value, rumbo: p.rumbo, activo: true, quieto: p.sinSenal || p.velocidadKmh < DETENIDO_KMH });
 
-  if (seguir.value && reproduciendo.value && !aLaVista(m, [p.lat, p.lng], 0.15)) m.panTo(aLngLat([p.lat, p.lng]), { duration: 400 });
+  if (seguir.value && reproduciendo.value && !dentroDe(m.getBounds().toArray() as [[number, number], [number, number]], [p.lat, p.lng], 0.15)) m.panTo(aLngLat([p.lat, p.lng]), { duration: 400 });
 }
 
 function enfocar(animar = true) {

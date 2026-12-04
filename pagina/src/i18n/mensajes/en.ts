@@ -73,7 +73,6 @@ const en: typeof es = {
     ver: 'Show the route map',
     acercar: 'Zoom in',
     alejar: 'Zoom out',
-    norte: 'Reset to north',
     gestosMovil: 'Use two fingers to move the map',
     gestosWindows: 'Use Ctrl + scroll to zoom the map',
     gestosMac: 'Use ⌘ + scroll to zoom the map',

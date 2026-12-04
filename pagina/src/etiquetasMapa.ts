@@ -73,6 +73,11 @@ export class EtiquetasMapa {
     this.acomodar()
   }
 
+  /** El chip de una etiqueta, para animarlo (dónde va lo decide `acomodar`). */
+  chip(clave: string): HTMLElement | undefined {
+    return this.puestas.find((p) => p.etiqueta.clave === clave)?.chip
+  }
+
   acomodar(): void {
     const contenedor = this.mapa.getContainer()
     const { clientWidth, clientHeight } = contenedor

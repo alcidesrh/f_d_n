@@ -72,7 +72,6 @@ export default {
     ver: 'Ver el mapa de rutas',
     acercar: 'Acercar',
     alejar: 'Alejar',
-    norte: 'Orientar al norte',
     gestosMovil: 'Use dos dedos para mover el mapa',
     gestosWindows: 'Use Ctrl + rueda para acercar el mapa',
     gestosMac: 'Use ⌘ + rueda para acercar el mapa',

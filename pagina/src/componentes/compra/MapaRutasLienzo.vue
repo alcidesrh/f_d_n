@@ -5,12 +5,10 @@
   carretera, para que se vean todos), los puntos y las etiquetas, que no se pisan
   (`EtiquetasMapa`). Al pasar el puntero por una ruta o un punto (o al tocarlo),
   su nombre y, si hay varias rutas, esa sola (las demás y sus etiquetas se
-  ocultan). Las rutas de hoy se encuadran con el mapa girado (hasta 45°) cuando
-  así se ven bastante más grandes (`encuadrar` de `@/shared/mapa`), con la
-  brújula para enderezarlo (`ControlBrujula`, la de los mapas del personal). Mapa
-  base propio en `/mapas/` (ADR-055) o fondo liso si no está preparado. Para no
-  pedir de más: zoom acotado al país, el cliente no lo rota ni inclina, y gestos
-  cooperativos (la rueda y un dedo siguen moviendo la página).
+  ocultan). Sin búsqueda, las rutas de hoy pasan una por una (`CicloRutas`) en un
+  encuadre que las abarca todas. Mapa base propio en `/mapas/` (ADR-055) o fondo
+  liso si no está preparado. Para no pedir de más: zoom acotado al país, sin rotar
+  ni inclinar, y gestos cooperativos (la rueda y un dedo siguen moviendo la página).
 -->
 <template>
   <!-- `h-full`: MapLibre le pone `position: relative` al contenedor (un `absolute inset-0` quedaría en 0). -->
@@ -21,12 +19,12 @@
 import type { AddLayerObject, Map as MapaLibre, MapMouseEvent } from "maplibre-gl";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { ControlBrujula } from "@/shared/mapa/brujula";
 import { asegurarCapas, encuadrar, fijarDatos } from "@/shared/mapa/capas";
 import { estiloBase } from "@/shared/mapa/estilo";
 import { coleccion, lineas, linea, punto, type LatLng } from "@/shared/mapa/geo";
 import { cargarManifiesto } from "@/shared/mapa/manifiesto";
 import { maplibregl } from "@/shared/mapa/maplibre";
+import { CicloRutas } from "@/cicloRutas";
 import { EtiquetasMapa } from "@/etiquetasMapa";
 import type { Vista } from "@/mapaRutas";
 import { nombreCorto } from "@/recorrido";
@@ -37,6 +35,7 @@ const { t } = useI18n();
 const contenedor = ref<HTMLElement | null>(null);
 let mapa: MapaLibre | null = null;
 let etiquetas: EtiquetasMapa | null = null;
+let ciclo: CicloRutas | null = null;
 let listo = false;
 let observador: ResizeObserver | undefined;
 
@@ -135,9 +134,17 @@ function dibujar(animar: boolean) {
 
   resaltar(null, true);
 
-  const encuadre: LatLng[] = v.caminos.length ? v.caminos.flatMap((c) => c.lineas.flat()) : v.extremos.length ? v.extremos.map((e) => [e.lat, e.lng] as LatLng) : v.red.flat();
-  // Las rutas de hoy, giradas si así se ven más grandes; el resto, con el norte arriba.
-  encuadrar(m, encuadre, { margen: 40, maxZoom: 10, animar, girar: v.hoy });
+  // Sin búsqueda, las rutas de hoy pasan una por una en un encuadre que las abarca todas; con búsqueda, se corta.
+  const encuadre: LatLng[] = v.hoy
+    ? v.ciclo.flatMap((r) => r.paradas.map((e) => [e.lat, e.lng] as LatLng))
+    : v.caminos.length
+      ? v.caminos.flatMap((c) => c.lineas.flat())
+      : v.extremos.length
+        ? v.extremos.map((e) => [e.lat, e.lng] as LatLng)
+        : v.red.flat();
+  encuadrar(m, encuadre, { margen: 40, maxZoom: 10, animar });
+  if (v.hoy) ciclo?.iniciar(v.ciclo);
+  else ciclo?.detener();
 }
 
 /** El nombre de lo que está bajo el puntero (un punto antes que una ruta), en un globo. */
@@ -215,8 +222,8 @@ onMounted(async () => {
   mapa.touchZoomRotate.disableRotation();
   mapa.keyboard.disableRotation();
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
-  mapa.addControl(new ControlBrujula(t("mapa.norte")), "top-left");
   etiquetas = new EtiquetasMapa(mapa, (clave) => resaltar(clave === null ? null : caminosDe(clave)));
+  ciclo = new CicloRutas(mapa);
   mapa.once("load", () => {
     listo = true;
     dibujar(false);
@@ -237,12 +244,49 @@ watch(
 
 onBeforeUnmount(() => {
   observador?.disconnect();
+  ciclo?.destruir();
+  ciclo = null;
   mapa?.remove();
   mapa = null;
 });
 </script>
 
 <style>
+/* La ruta en turno del ciclo (`CicloRutas`): un SVG encima del mapa y debajo de las etiquetas, con el
+   trazo de las rutas fijas (borde blanco continuo y la línea azul discontinua) y sus puntos. */
+.mapa-ciclo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.mapa-ciclo__borde,
+.mapa-ciclo__linea {
+  fill: none;
+  stroke-linejoin: round;
+}
+.mapa-ciclo__borde {
+  stroke: #ffffff;
+  stroke-opacity: 0.9;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+.mapa-ciclo__linea {
+  stroke: #1d4ed8;
+  stroke-width: 4;
+  stroke-dasharray: 8 6;
+}
+.mapa-ciclo__punta,
+.mapa-ciclo__parada {
+  fill: #ffffff;
+  stroke: #1d4ed8;
+  stroke-width: 2;
+}
+.mapa-ciclo__punta {
+  stroke-width: 3;
+}
 /* Etiquetas del mapa de rutas (`EtiquetasMapa`), DOM creado fuera de Vue: estilos globales. El chip va
    a la derecha de su punto o, con `--izquierda`, a la izquierda (la saeta cambia de lado); arriba o
    abajo, centrado y sin saeta. */

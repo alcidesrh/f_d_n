@@ -73,7 +73,6 @@ const de: typeof es = {
     ver: 'Streckenkarte anzeigen',
     acercar: 'Vergrößern',
     alejar: 'Verkleinern',
-    norte: 'Nach Norden ausrichten',
     gestosMovil: 'Verschieben Sie die Karte mit zwei Fingern',
     gestosWindows: 'Strg + Mausrad zum Zoomen',
     gestosMac: '⌘ + Mausrad zum Zoomen',

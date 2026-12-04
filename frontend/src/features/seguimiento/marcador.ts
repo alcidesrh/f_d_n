@@ -34,8 +34,7 @@ export function pintarBus(boton: HTMLElement, { color, rumbo, activo = false, qu
   cuerpo.style.setProperty("--c", color);
   cuerpo.classList.toggle("is-active", activo);
   cuerpo.classList.toggle("is-still", quieto);
-  // El CSS le resta el giro del mapa (`--giro-mapa`, de la brújula).
-  flecha.style.setProperty("--rumbo", `${rumbo.toFixed(0)}deg`);
+  flecha.style.transform = `rotate(${rumbo.toFixed(0)}deg)`;
   // El elegido, encima de los demás.
   boton.style.zIndex = activo ? "2" : "1";
 }
