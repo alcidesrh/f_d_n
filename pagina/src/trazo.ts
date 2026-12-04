@@ -31,5 +31,5 @@ export function trazoHasta(puntos: readonly Px[], en: readonly number[], f: numb
   return d
 }
 
-/** Segundos para dibujar una línea de `largo`: de 1 a 2.5, según lo que mide junto a la más larga (`mayor`). */
-export const duracionDibujo = (largo: number, mayor: number): number => 1 + 1.5 * (mayor > 0 ? Math.min(1, largo / mayor) : 0)
+/** Segundos para dibujar una línea de `largo`: de 0.3 a 1.5, según lo que mide junto a la más larga (`mayor`). */
+export const duracionDibujo = (largo: number, mayor: number): number => 0.3 + 1.2 * (mayor > 0 ? Math.min(1, largo / mayor) : 0)
