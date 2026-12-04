@@ -1,6 +1,6 @@
 /**
  * Las rutas de hoy en el mapa del inicio sin búsqueda, una por una y sin fin: aparece
- * el origen con su nombre, la línea se dibuja hasta el destino en 0.3 a 1.5 segundos
+ * el origen con su nombre, la línea se dibuja hasta el destino en 0.3 a 1 segundo
  * según su largo (`trazo.ts`) y al pasar va develando las paradas; medio segundo
  * después de llegar se desvanece y, ya desvanecida, aparece el origen de la siguiente.
  * Si la siguiente sale del mismo origen, este no se mueve: no se desvanece, la que
