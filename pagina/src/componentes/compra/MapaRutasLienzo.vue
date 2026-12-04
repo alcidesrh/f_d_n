@@ -6,8 +6,8 @@
   (`EtiquetasMapa`). Al pasar el puntero por una ruta o un punto (o al tocarlo),
   su nombre y, si hay varias rutas, esa sola (las demás y sus etiquetas se
   ocultan). Las rutas de hoy se encuadran con el mapa girado (hasta 45°) cuando
-  así se ven bastante más grandes (`mejorEncuadre`); la brújula sale solo entonces
-  y, al tocarla, el mapa vuelve al norte encuadrado y ya no se gira solo. Mapa
+  así se ven bastante más grandes (`encuadrar` de `@/shared/mapa`), con la
+  brújula para enderezarlo (`ControlBrujula`, la de los mapas del personal). Mapa
   base propio en `/mapas/` (ADR-055) o fondo liso si no está preparado. Para no
   pedir de más: zoom acotado al país, el cliente no lo rota ni inclina, y gestos
   cooperativos (la rueda y un dedo siguen moviendo la página).
@@ -21,13 +21,14 @@
 import type { AddLayerObject, Map as MapaLibre, MapMouseEvent } from "maplibre-gl";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { ControlBrujula } from "@/shared/mapa/brujula";
 import { asegurarCapas, encuadrar, fijarDatos } from "@/shared/mapa/capas";
 import { estiloBase } from "@/shared/mapa/estilo";
-import { aLngLat, coleccion, lineas, linea, punto, type LatLng } from "@/shared/mapa/geo";
+import { coleccion, lineas, linea, punto, type LatLng } from "@/shared/mapa/geo";
 import { cargarManifiesto } from "@/shared/mapa/manifiesto";
 import { maplibregl } from "@/shared/mapa/maplibre";
 import { EtiquetasMapa } from "@/etiquetasMapa";
-import { mejorEncuadre, type Vista } from "@/mapaRutas";
+import type { Vista } from "@/mapaRutas";
 import { nombreCorto } from "@/recorrido";
 
 const props = defineProps<{ vista: Vista }>();
@@ -38,8 +39,6 @@ let mapa: MapaLibre | null = null;
 let etiquetas: EtiquetasMapa | null = null;
 let listo = false;
 let observador: ResizeObserver | undefined;
-/** Las rutas de hoy se giran solas hasta que el cliente endereza el mapa con la brújula. */
-let girarSolo = true;
 
 const MARCA = "#1d4ed8";
 /** Borde del origen del viaje y de donde empiezan o terminan varias rutas: oscuro. */
@@ -135,23 +134,10 @@ function dibujar(animar: boolean) {
   ]);
 
   resaltar(null, true);
-  encuadrarVista(animar);
-}
 
-/** Las rutas de hoy, giradas si así se ven más grandes; el resto (o ya enderezado por el cliente), con el norte arriba. */
-function encuadrarVista(animar: boolean) {
-  const m = mapa;
-  if (!m || !listo) return;
-  const v = props.vista;
   const encuadre: LatLng[] = v.caminos.length ? v.caminos.flatMap((c) => c.lineas.flat()) : v.extremos.length ? v.extremos.map((e) => [e.lat, e.lng] as LatLng) : v.red.flat();
-  const { clientWidth: w, clientHeight: h } = m.getContainer();
-  const margen = Math.max(0, Math.min(40, Math.floor(w / 4), Math.floor(h / 4)));
-  const girado = v.hoy && girarSolo ? mejorEncuadre(encuadre, w, h, margen) : null;
-  if (girado && girado.giro !== 0) {
-    const camara = { center: aLngLat(girado.centro), zoom: girado.zoom, bearing: girado.giro };
-    if (animar) m.easeTo({ ...camara, duration: 500 });
-    else m.jumpTo(camara);
-  } else encuadrar(m, encuadre, { margen: 40, maxZoom: 10, animar });
+  // Las rutas de hoy, giradas si así se ven más grandes; el resto, con el norte arriba.
+  encuadrar(m, encuadre, { margen: 40, maxZoom: 10, animar, girar: v.hoy });
 }
 
 /** El nombre de lo que está bajo el puntero (un punto antes que una ruta), en un globo. */
@@ -184,32 +170,6 @@ function globoAlPasar(m: MapaLibre) {
   });
 }
 
-/**
- * La brújula de MapLibre, solo con el mapa girado (`mapa-girado`). Tocarla lo endereza
- * y lo encuadra con el norte arriba, ya para siempre; arrastrarla no lo gira (el
- * cliente no lo rota). Los eventos se toman en el grupo de botones, antes de que
- * lleguen a ella.
- */
-function brujula(m: MapaLibre) {
-  const el = m.getContainer();
-  const grupo = el.querySelector(".maplibregl-ctrl-compass")?.parentElement;
-  const enBrujula = (e: Event) => e.target instanceof Element && !!e.target.closest(".maplibregl-ctrl-compass");
-  for (const tipo of ["mousedown", "touchstart"]) grupo?.addEventListener(tipo, (e) => enBrujula(e) && e.stopPropagation(), { capture: true, passive: true });
-  grupo?.addEventListener(
-    "click",
-    (e) => {
-      if (!enBrujula(e)) return;
-      e.stopPropagation();
-      girarSolo = false;
-      encuadrarVista(true);
-    },
-    { capture: true },
-  );
-  const marcar = () => el.classList.toggle("mapa-girado", Math.abs(m.getBearing()) > 0.5);
-  m.on("rotate", marcar);
-  marcar();
-}
-
 onMounted(async () => {
   const manifiesto = await cargarManifiesto();
   const el = contenedor.value;
@@ -240,7 +200,6 @@ onMounted(async () => {
       locale: {
         "NavigationControl.ZoomIn": t("mapa.acercar"),
         "NavigationControl.ZoomOut": t("mapa.alejar"),
-        "NavigationControl.ResetBearing": t("mapa.norte"),
         "CooperativeGesturesHandler.MobileHelpText": t("mapa.gestosMovil"),
         "CooperativeGesturesHandler.WindowsHelpText": t("mapa.gestosWindows"),
         "CooperativeGesturesHandler.MacHelpText": t("mapa.gestosMac"),
@@ -255,8 +214,8 @@ onMounted(async () => {
   }
   mapa.touchZoomRotate.disableRotation();
   mapa.keyboard.disableRotation();
-  mapa.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "top-left");
-  brujula(mapa);
+  mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+  mapa.addControl(new ControlBrujula(t("mapa.norte")), "top-left");
   etiquetas = new EtiquetasMapa(mapa, (clave) => resaltar(clave === null ? null : caminosDe(clave)));
   mapa.once("load", () => {
     listo = true;
@@ -284,10 +243,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
-/* La brújula de MapLibre, solo con el mapa girado (`brujula`). */
-.maplibregl-map:not(.mapa-girado) .maplibregl-ctrl-compass {
-  display: none;
-}
 /* Etiquetas del mapa de rutas (`EtiquetasMapa`), DOM creado fuera de Vue: estilos globales. El chip va
    a la derecha de su punto o, con `--izquierda`, a la izquierda (la saeta cambia de lado); arriba o
    abajo, centrado y sin saeta. */

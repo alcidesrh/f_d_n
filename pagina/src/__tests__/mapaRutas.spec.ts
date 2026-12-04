@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLORES, colorear, encuadreGirado, AZUL, mejorEncuadre, maximos, sinAtajos, sinChoques, sinPicos, tramoDeRuta, tramosUnicos, trayectoria, vista, type DatosMapa, type RutaMapa } from '@/mapaRutas'
+import { COLORES, colorear, AZUL, maximos, sinAtajos, sinChoques, sinPicos, tramoDeRuta, tramosUnicos, trayectoria, vista, type DatosMapa, type RutaMapa } from '@/mapaRutas'
 
 const parada = (e: number, s = true, b = true) => ({ e, s, b })
 const ruta = (id: number, ids: number[]): RutaMapa => ({ id, nombre: `R${id}`, paradas: ids.map((e) => parada(e)) })
@@ -116,37 +116,6 @@ describe('sinChoques', () => {
 
   it('esquiva lo ocupado (los botones del mapa)', () => {
     expect(sinChoques([[[0, 0, 20, 12], [40, 0, 20, 12]]], mapa, 2, [[0, 0, 30, 30]])).toEqual([1])
-  })
-})
-
-describe('encuadre girado', () => {
-  // Una diagonal del suroeste al noreste: en un mapa ancho y bajo, girada cabe más grande.
-  const diagonal: Array<[number, number]> = [
-    [14, -92],
-    [15, -91],
-    [16, -90],
-    [17, -89],
-  ]
-
-  it('derecho, encuadra como fitBounds: los puntos al centro', () => {
-    const e = encuadreGirado(diagonal, 600, 300, 40, 0)!
-    expect(e.giro).toBe(0)
-    expect(e.centro[1]).toBeCloseTo(-90.5, 5)
-  })
-
-  it('el giro que más agranda, en el sentido del reloj para una diagonal así', () => {
-    const derecho = encuadreGirado(diagonal, 600, 300, 40, 0)!
-    const e = mejorEncuadre(diagonal, 600, 300, 40)!
-    expect(e.giro).toBeLessThan(-20)
-    expect(e.zoom).toBeGreaterThan(derecho.zoom + 0.5)
-  })
-
-  it('sin ganar lo bastante, queda derecho', () => {
-    const horizontal: Array<[number, number]> = [
-      [15, -92],
-      [15, -88],
-    ]
-    expect(mejorEncuadre(horizontal, 600, 300, 40)!.giro).toBe(0)
   })
 })
 

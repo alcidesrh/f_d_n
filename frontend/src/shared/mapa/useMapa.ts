@@ -2,7 +2,8 @@
  * Un mapa de MapLibre en el elemento dado (ADR-055), con lo que comparten todas
  * las pantallas: el mapa base propio (teselas en `/mapas/`, o fondo liso si no se
  * prepararon), el tema claro u oscuro de la app (cambia con ella sin perder lo
- * dibujado), controles en español, sin rotar ni inclinar, y el tamaño al día
+ * dibujado), controles en español, la brújula (`encuadrar` lo gira cuando así lo
+ * dibujado se ve más grande; el usuario no lo rota ni inclina) y el tamaño al día
  * cuando cambia el contenedor (sidebars, maximizar).
  *
  * `alListo` corre cuando el mapa puede recibir fuentes y capas; antes de eso
@@ -10,6 +11,7 @@
  */
 import type { Map as MapaLibre } from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
+import { ControlBrujula } from './brujula'
 import { ControlZoom } from './controlZoom'
 import { combinarEstilo, estiloBase, type ManifiestoMapa, type TemaMapa } from './estilo'
 import { LOCALE_ES } from './locale'
@@ -85,7 +87,7 @@ export function useMapa(contenedor: Ref<HTMLElement | null>, alListo: (mapa: Map
         locale: LOCALE_ES,
         keyboard: opciones.teclado ?? true,
         attributionControl: { compact: true },
-        // Mapa plano y con el norte arriba, como siempre: sin rotar ni inclinar.
+        // Mapa plano: el usuario no lo rota ni lo inclina (lo gira solo `encuadrar`, y la brújula lo endereza).
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -99,6 +101,7 @@ export function useMapa(contenedor: Ref<HTMLElement | null>, alListo: (mapa: Map
     m.touchZoomRotate.disableRotation()
     m.keyboard.disableRotation()
     m.addControl(new ControlZoom(opciones.pasoZoom), 'top-left')
+    m.addControl(new ControlBrujula(), 'top-left')
     if (!manifiesto) m.addControl(new AvisoSinFondo(), 'bottom-left')
     mapa.value = m
     m.once('load', () => {

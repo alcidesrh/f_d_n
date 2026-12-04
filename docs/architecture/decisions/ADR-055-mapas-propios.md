@@ -46,7 +46,10 @@ Tegucigalpa y Puerto Cortés.
   común: el estilo base (`estilo.ts`, capas de `@protomaps/basemaps` en español con prefijo `base-`, con la apariencia de `sabor.ts`), el
   tema claro u oscuro de la app (un `MutationObserver` sobre la clase de `<html>`; el cambio de tema
   reemplaza solo las capas `base-` y conserva lo dibujado, `combinarEstilo`), controles en español,
-  sin rotar ni inclinar y `resize()` cuando cambia el contenedor.
+  sin que el usuario lo rote ni incline y `resize()` cuando cambia el contenedor. `encuadrar` sí lo gira
+  (hasta 45°) cuando así lo dibujado se ve bastante más grande —lo que va en diagonal, como las rutas
+  del suroeste al noreste, deja vacías dos esquinas de un mapa ancho—, con una brújula (`brujula.ts`)
+  que solo se ve con el mapa girado y lo endereza.
 - Cada pantalla dibuja con fuentes GeoJSON y capas propias (`capas.ts`: `fijarDatos`, `asegurarCapas`,
   `encuadrar`, `alPulsar`, `globoAlPasar`), con los colores como propiedades de cada elemento. Lo que es
   HTML va como marcador del DOM: los chips con el nombre (`Etiquetas`, sin depender de las fuentes del
