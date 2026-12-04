@@ -1,8 +1,10 @@
 /**
  * Las rutas de hoy en el mapa del inicio sin búsqueda, una por una y sin fin: aparece
- * el origen con su nombre, la línea se dibuja hasta el destino en uno o dos segundos
- * (`trazo.ts`) y al pasar va develando las paradas; medio segundo después de llegar
- * se desvanece mientras aparece el origen de la siguiente. Se dibuja en un SVG encima
+ * el origen con su nombre, la línea se dibuja hasta el destino en 2.5 a 4 segundos
+ * según su largo (`trazo.ts`) y al pasar va develando las paradas; medio segundo
+ * después de llegar se desvanece mientras aparece el origen de la siguiente, cuya
+ * línea empieza cuando la anterior ya no está (muchas comparten carretera: se verían
+ * encimadas). Se dibuja en un SVG encima
  * del mapa, con GSAP: MapLibre no repinta nada mientras tanto. Los nombres son los de
  * `EtiquetasMapa` (no se pisan), uno de dos juegos que se turnan las rutas. Se detiene
  * fuera de la pantalla (y con la pestaña oculta, como todo GSAP); con «reducir
@@ -16,11 +18,15 @@ import { nombreCorto, repartido } from './recorrido'
 import { duracionDibujo, medir, trazoHasta, type Px } from './trazo'
 
 const SVG = 'http://www.w3.org/2000/svg'
-/** Segundos: aparecer el origen, cada parada, esperar al llegar, desvanecerse y, sin movimiento, cada ruta entera. */
+/**
+ * Segundos: aparecer el origen (mientras se desvanece la anterior), empezar la línea (ya
+ * sin la anterior), cada parada, esperar al llegar y, sin movimiento, cada ruta entera.
+ */
 const APARECER = 0.35
+const DESVANECER = 0.35
+const LINEA = 0.45
 const PARADA = 0.25
 const ESPERA = 0.5
-const DESVANECER = 0.6
 const QUIETA = 3
 
 /** La ruta en turno: lo dibujado, cuánto lleva y su animación. */
@@ -125,28 +131,33 @@ export class CicloRutas {
 
     const turno: Turno = { ruta, grupo, trazos, puntos, etiquetas, avance: { f: 0 }, pantalla: [], en: [], tl: gsap.timeline({ onComplete: () => this.quitar(turno) }) }
     this.ubicar(turno)
-    const dibujo = this.quieto ? 0 : duracionDibujo(medir(turno.pantalla).largo)
+    const mayor = Math.max(0, ...this.rutas.map((r) => medir(this.enPantalla(r.paradas)).largo))
+    const dibujo = this.quieto ? 0 : duracionDibujo(medir(turno.pantalla).largo, mayor)
     const { tl } = turno
     // El origen y su nombre; luego la línea, que devela cada parada (y el destino) al pasar.
     for (const { i, el } of puntos) {
       const chip = chips.get(i)
-      const cuando = i === 0 ? 0 : APARECER + dibujo * (turno.en[i] ?? 1)
+      const cuando = i === 0 ? 0 : LINEA + dibujo * (turno.en[i] ?? 1)
       tl.fromTo(chip ? [el, chip] : [el], { opacity: 0 }, { opacity: 1, duration: i === 0 ? APARECER : PARADA, ease: 'power1.out' }, cuando)
     }
-    tl.to(turno.avance, { f: 1, duration: dibujo, ease: 'none', onUpdate: () => this.pintar(turno) }, APARECER)
-    // Medio segundo después de llegar, se desvanece mientras aparece la siguiente.
-    const fin = APARECER + dibujo + (this.quieto ? QUIETA : ESPERA)
+    tl.to(turno.avance, { f: 1, duration: dibujo, ease: 'none', onUpdate: () => this.pintar(turno) }, LINEA)
+    // Medio segundo después de llegar, se desvanece (pronto: antes de que empiece la línea de la siguiente).
+    const fin = LINEA + dibujo + (this.quieto ? QUIETA : ESPERA)
     tl.call(this.siguiente, undefined, fin)
-    tl.to([grupo, ...chips.values()], { opacity: 0, duration: DESVANECER, ease: 'power1.in' }, fin)
+    tl.to([grupo, ...chips.values()], { opacity: 0, duration: DESVANECER, ease: 'power2.out' }, fin)
     return turno
+  }
+
+  private enPantalla(paradas: readonly EnclaveMapa[]): Px[] {
+    return paradas.map((e) => {
+      const { x, y } = this.mapa.project([e.lng, e.lat])
+      return [x, y] as const
+    })
   }
 
   /** Dónde queda cada parada en la pantalla (al empezar y cada vez que se mueve el mapa). */
   private ubicar(t: Turno): void {
-    t.pantalla = t.ruta.paradas.map((e) => {
-      const { x, y } = this.mapa.project([e.lng, e.lat])
-      return [x, y] as const
-    })
+    t.pantalla = this.enPantalla(t.ruta.paradas)
     t.en = medir(t.pantalla).en
     for (const { i, el } of t.puntos) {
       el.setAttribute('cx', t.pantalla[i]![0].toFixed(1))

@@ -252,8 +252,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
-/* La ruta en turno del ciclo (`CicloRutas`): un SVG encima del mapa y debajo de las etiquetas, con el
-   trazo de las rutas fijas (borde blanco continuo y la línea azul discontinua) y sus puntos. */
+/* La ruta en turno del ciclo (`CicloRutas`): un SVG encima del mapa y debajo de las etiquetas, con una
+   línea azul continua sobre un borde blanco, y sus puntos. */
 .mapa-ciclo {
   position: absolute;
   inset: 0;
@@ -265,18 +265,17 @@ onBeforeUnmount(() => {
 .mapa-ciclo__borde,
 .mapa-ciclo__linea {
   fill: none;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 .mapa-ciclo__borde {
   stroke: #ffffff;
   stroke-opacity: 0.9;
   stroke-width: 6.5;
-  stroke-linecap: round;
 }
 .mapa-ciclo__linea {
   stroke: #1d4ed8;
   stroke-width: 4;
-  stroke-dasharray: 8 6;
 }
 .mapa-ciclo__punta,
 .mapa-ciclo__parada {

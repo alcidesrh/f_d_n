@@ -22,9 +22,10 @@ describe('trazo', () => {
     expect(trazoHasta(ele, en, 0)).toBe('')
   })
 
-  it('se dibuja entre uno y dos segundos', () => {
-    expect(duracionDibujo(100)).toBe(1)
-    expect(duracionDibujo(375)).toBe(1.5)
-    expect(duracionDibujo(2000)).toBe(2)
+  it('se dibuja de 2.5 a 4 segundos, según lo que mide junto a la más larga', () => {
+    expect(duracionDibujo(400, 400)).toBe(4)
+    expect(duracionDibujo(100, 400)).toBe(2.875)
+    expect(duracionDibujo(0, 400)).toBe(2.5)
+    expect(duracionDibujo(50, 0)).toBe(2.5)
   })
 })
