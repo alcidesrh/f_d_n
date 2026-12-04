@@ -4,8 +4,9 @@
   abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
   las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
   Si el viaje del cliente es un tramo, lo que queda fuera se ve más tenue, salvo
-  las puntas del bus. Va dentro del botón de la tarjeta: solo texto y adornos, y
-  para los lectores de pantalla un resumen. Todas las paradas, en `ParadasSalida`.
+  las puntas del bus. Las paradas de en medio dicen su nombre y hora en un globo
+  (`title`). El dibujo es solo para la vista; para los lectores de pantalla, un
+  resumen (describe el botón de la tarjeta). Todas las paradas, en `ParadasSalida`.
 -->
 <template>
   <span
@@ -28,6 +29,7 @@
         class="parada"
         :class="`parada--${papeles[i]}`"
         :style="{ left: `${disp?.x[i] ?? 0}px` }"
+        :title="globo(i)"
       >
         <svg v-if="i === 0 || i === ultima" class="bus" viewBox="0 0 24 18">
           <path
@@ -49,12 +51,12 @@
         class="rotulo"
         :class="claseRotulo(i)"
         :style="{ left: `${disp?.rotulos[i]?.izquierda ?? 0}px` }"
-        :title="p.nombre ?? undefined"
+        :title="globo(i) ?? p.nombre ?? undefined"
       >
         <span v-if="horas[i]" class="hora"
           ><template v-if="horas[i]!.aprox">≈</template>{{ horas[i]!.hora
           }}<small v-if="horas[i]!.periodo">{{ horas[i]!.periodo }}</small
-          ><sup v-if="horas[i]!.dias">{{ horas[i]!.dias > 0 ? "+" : "−" }}{{ Math.abs(horas[i]!.dias) }}</sup></span
+          ></span
         >
         <span class="nombre" :style="recorte(i)">{{ nombreCorto(p.nombre) }}</span>
       </span>
@@ -110,6 +112,14 @@ function recorte(i: number) {
 }
 
 /** Para los lectores de pantalla: de dónde a dónde, a qué hora, cuántas paradas y, en un tramo, el bus. */
+/** El globo de una parada de en medio: su nombre y la hora, si se sabe. */
+function globo(i: number): string | undefined {
+  if (i === 0 || i === ultima.value) return undefined;
+  const h = horas.value[i];
+  const nombre = paradas.value[i]!.nombre ?? "";
+  return h ? `${nombre} · ${h.aprox ? "≈ " : ""}${h.hora}${h.periodo ? ` ${h.periodo}` : ""}` : nombre;
+}
+
 const resumen = computed(() => {
   const p = paradas.value;
   if (p.length < 2) return "";
@@ -203,6 +213,13 @@ onBeforeUnmount(() => observador?.disconnect());
   display: block;
   line-height: 0;
   transform: translate(-50%, -50%);
+}
+/* Las de en medio, con un poco de aire alrededor para apuntarles (el globo). */
+.parada--dentro,
+.parada--fuera,
+.parada--cliente {
+  padding: 0.375rem;
+  cursor: help;
 }
 .punto {
   display: block;

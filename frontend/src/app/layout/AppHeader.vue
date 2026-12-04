@@ -9,30 +9,31 @@
 
       <Divider v-if="sidebarStore.mode == 'close'" layout="vertical" class="mx-[0px]! hidden! lg:flex!" />
 
-      <div class="header-crumbs">
-        <nav class="crumbs" aria-label="Breadcrumb">
-          <router-link :to="'/'" class="crumb-link inline-flex items-center gap-1"> <icon name="home-outline" size=".8rem"></icon> Inicio </router-link>
-          <icon name="chevron-right" size=".8rem"></icon>
-          <template v-for="(crumb, i) in navigationHistory.entries" :key="crumb.path + i">
-            <icon v-if="i > 0" name="chevron-right" size=".8rem"></icon>
-            <icon v-if="crumb.icon" :name="crumb.icon" size=".8rem"></icon>
-            <router-link
-              :to="crumb.name ? { name: crumb.name, params: crumb.params } : crumb.path"
-              class="crumb-link"
-              :class="{
-                'crumb-current': i === navigationHistory.entries.length - 1,
-              }"
-            >
-              {{ crumb.label }}
-            </router-link>
-          </template>
-        </nav>
+      <!-- El reloj sobre la marca, a la izquierda; la ruta de navegación, al centro. -->
+      <div class="brand">
+        <div class="header-clock" v-html="currentTime"></div>
+        <div class="brand-name">FDN</div>
       </div>
     </div>
 
-    <div class="brand">
-      <div class="header-clock" v-html="currentTime"></div>
-      <div class="brand-name">FDN</div>
+    <div class="header-crumbs">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <router-link :to="'/'" class="crumb-link inline-flex items-center gap-1"> <icon name="home-outline" size=".8rem"></icon> Inicio </router-link>
+        <icon name="chevron-right" size=".8rem"></icon>
+        <template v-for="(crumb, i) in navigationHistory.entries" :key="crumb.path + i">
+          <icon v-if="i > 0" name="chevron-right" size=".8rem"></icon>
+          <icon v-if="crumb.icon" :name="crumb.icon" size=".8rem"></icon>
+          <router-link
+            :to="crumb.name ? { name: crumb.name, params: crumb.params } : crumb.path"
+            class="crumb-link"
+            :class="{
+              'crumb-current': i === navigationHistory.entries.length - 1,
+            }"
+          >
+            {{ crumb.label }}
+          </router-link>
+        </template>
+      </nav>
     </div>
 
     <div class="right-header">

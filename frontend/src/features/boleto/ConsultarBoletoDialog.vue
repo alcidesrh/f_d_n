@@ -21,8 +21,9 @@
 
       <section class="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
         <Dato titulo="Viaje">
-          <div><span class="text-muted-color">Sube en</span> <span class="font-medium">{{ b.subeAlias ?? b.sube }}</span></div>
-          <div><span class="text-muted-color">Baja en</span> <span class="font-medium">{{ b.bajaAlias ?? b.baja }}</span></div>
+          <div><span class="text-muted-color">Ruta</span> <span class="font-medium">{{ b.rutaPuntas ?? b.ruta }}</span></div>
+          <div><span class="text-muted-color">Sube en</span> <span class="font-medium">{{ b.sube ?? '—' }}</span></div>
+          <div><span class="text-muted-color">Baja en</span> <span class="font-medium">{{ b.baja ?? '—' }}</span></div>
         </Dato>
         <Dato titulo="Asiento y clase">
           <div class="font-medium">{{ b.asiento }} · clase {{ b.clase }}</div>
@@ -36,11 +37,11 @@
           <div v-if="b.clienteBoleto?.documento" class="text-xs text-muted-color">Doc. {{ b.clienteBoleto.documento }}</div>
         </Dato>
         <Dato titulo="Venta">
-          <div class="font-medium">#{{ b.venta.id }} · {{ CANALES[b.venta.canal] ?? b.venta.canal }}<template v-if="b.venta.agencia"> ({{ b.venta.agencia }})</template></div>
-          <div class="text-xs text-muted-color">
-            {{ b.creada ? `${fecha(b.creada)} ${hora(b.creada)}` : 'Sin fecha' }}<template v-if="b.usuario"> · {{ b.usuario }}</template><template v-if="b.estacion"> · {{ b.estacion }}</template>
-          </div>
-          <div class="text-xs text-muted-color">{{ b.tipoPago ?? 'Sin tipo de pago' }} · total {{ b.venta.total?.texto ?? '—' }}</div>
+          <div class="font-medium">#{{ b.venta.id }} · {{ b.creada ? `${fecha(b.creada)} ${hora(b.creada)}` : 'Sin fecha' }}</div>
+          <div v-if="b.usuario || b.username"><span class="text-muted-color">Usuario</span> {{ b.usuario ?? b.username }}<span v-if="b.username && b.username !== b.usuario" class="text-muted-color"> ({{ b.username }})</span></div>
+          <div v-if="b.estacion && b.venta.canal === 'estacion'"><span class="text-muted-color">Estación</span> {{ b.estacion }}</div>
+          <div v-if="b.venta.canal === 'web'"><span class="text-muted-color">Vendido en</span> Página web</div>
+          <div v-else-if="b.venta.agencia"><span class="text-muted-color">Agencia</span> {{ b.venta.agencia }}</div>
         </Dato>
         <Dato titulo="Documento">
           <div class="font-medium">{{ documentoTexto(b.documento) }}</div>
@@ -97,7 +98,6 @@ const emit = defineEmits<{
   bitacora: []
 }>()
 
-const CANALES: Record<string, string> = { estacion: 'Taquilla', agencia: 'Agencia', web: 'Página web' }
 
 /** Un dato con su título. */
 const Dato = defineComponent({

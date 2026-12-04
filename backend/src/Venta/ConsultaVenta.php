@@ -154,7 +154,7 @@ final class ConsultaVenta
             usort($precios, static fn($a, $b) => $a->compare($b));
             $ocupados = count(array_filter($estados, static fn(array $e) => $e["estado"] !== Ocupacion::PROPIO));
             $reservados = count(array_filter($estados, static fn(array $e) => $e["estado"] === Ocupacion::RESERVADO));
-            $recorrido = Recorrido::de($it, $tramo, $enclaves);
+            $recorrido = Recorrido::de($it, $tramo, $enclaves, $this->conTarifa($it));
 
             $resultado[] = [
                 "id" => $r->getId(),
@@ -377,10 +377,25 @@ final class ConsultaVenta
                                AND EXISTS (SELECT 1 FROM boleto_tarifa bt WHERE bt.trayecto_id = t.id))
               ORDER BY r.nombre, r.id, p.orden",
         );
+        // Solo las paradas con alguna tarifa hacia (o desde) otra parada de la misma ruta.
+        $conTarifa = [];
+        foreach ($this->em->getConnection()->fetchAllAssociative(
+            "SELECT po.ruta_id, po.enclave_id AS origen, pd.enclave_id AS destino
+               FROM parada po
+               JOIN parada pd ON pd.ruta_id = po.ruta_id AND pd.orden > po.orden AND pd.permite_bajar
+               JOIN trayecto t ON t.origen_id = po.enclave_id AND t.destino_id = pd.enclave_id AND t.activo
+              WHERE po.permite_subir AND EXISTS (SELECT 1 FROM boleto_tarifa bt WHERE bt.trayecto_id = t.id)",
+        ) as $par) {
+            $conTarifa[(int) $par["ruta_id"]][(int) $par["origen"]] = true;
+            $conTarifa[(int) $par["ruta_id"]][(int) $par["destino"]] = true;
+        }
         $enclaves = [];
         $rutas = [];
         foreach ($filas as $f) {
             $id = (int) $f["id"];
+            if (!isset($conTarifa[(int) $f["ruta"]][$id])) {
+                continue;
+            }
             $enclaves[$id] ??= ["id" => $id, "nombre" => $f["nombre"], "lat" => round((float) $f["latitud"], 5), "lng" => round((float) $f["longitud"], 5), "estacion" => (bool) $f["activo"]];
             $ruta = (int) $f["ruta"];
             $rutas[$ruta] ??= ["id" => $ruta, "nombre" => $f["ruta_nombre"], "paradas" => []];
@@ -545,6 +560,32 @@ final class ConsultaVenta
      *
      * @return array<int, array{nombre: string, activo: bool}> por id de enclave
      */
+    /**
+     * Paradas del itinerario con alguna tarifa hacia (o desde) otra de sus paradas.
+     *
+     * @return list<int>
+     */
+    private function conTarifa(Itinerario $it): array
+    {
+        $trayectos = $it->trayectos();
+        if ($trayectos === []) {
+            return [];
+        }
+        $tarifados = $this->em->getConnection()->fetchFirstColumn(
+            "SELECT DISTINCT trayecto_id FROM boleto_tarifa WHERE trayecto_id IN (:ids)",
+            ["ids" => array_keys($trayectos)],
+            ["ids" => ArrayParameterType::INTEGER],
+        );
+        $ids = [];
+        foreach ($tarifados as $id) {
+            $t = $trayectos[(int) $id];
+            $ids[$t["origen"]] = true;
+            $ids[$t["destino"]] = true;
+        }
+
+        return array_keys($ids);
+    }
+
     private function enclavesDeParadas(array $ids): array
     {
         $ids = array_values(array_unique($ids));

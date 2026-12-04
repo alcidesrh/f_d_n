@@ -1,6 +1,7 @@
 <!--
   Panel de control del calendario de salidas: la fecha (los días van de esa
-  fecha en adelante; el botón de al lado vuelve a hoy), cuántos días se ven
+  fecha en adelante; el botón de al lado vuelve a hoy; con `vaciable`, se
+  limpia y queda sin fecha: `v-model:sin-fecha`), cuántos días se ven
   (con - y + se pasa a los anteriores o siguientes; `dias` lo oculta), una hora exacta (solo
   las salidas a esa hora, en todos los días), ocupación en asientos o en
   porciento, la empresa y la selección de salidas para eliminarlas («Todas»
@@ -15,7 +16,7 @@
   <section class="controles" aria-label="Controles del calendario">
     <div class="controles__nav">
       <div class="flex items-center gap-1">
-        <DatePicker v-model="fecha" date-format="dd/mm/yy" show-icon icon-display="input" class="w-[9.5rem]" size="small" input-class="tabular-nums" aria-label="Fecha" />
+        <DatePicker v-model="fecha" date-format="dd/mm/yy" show-icon icon-display="input" :show-clear="vaciable" :placeholder="vaciable ? 'Cualquier fecha' : undefined" :class="vaciable ? 'w-[11rem]' : 'w-[9.5rem]'" size="small" input-class="tabular-nums" aria-label="Fecha" />
         <Button severity="secondary" outlined size="small" class="tap-target" aria-label="Volver a hoy" v-tooltip.bottom="'Hoy'" @click="emit('hoy')">
           <template #icon><icon name="refresh" /></template>
         </Button>
@@ -71,7 +72,9 @@ import { horaMinuto, tonoEmpresa } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
 import { useCalendarioSalidasStore } from "./store";
 
-const props = withDefaults(defineProps<{ dias?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean }>(), { dias: true, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false });
+const props = withDefaults(defineProps<{ dias?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean }>(), { dias: true, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false });
+/** Con `vaciable`, la fecha se puede limpiar (sin fecha: cualquier día). */
+const sinFecha = defineModel<boolean>("sinFecha", { default: false });
 const emit = defineEmits<{ hoy: []; eliminar: [] }>();
 
 const OPCIONES_DIAS = [
@@ -83,7 +86,15 @@ const OPCIONES_DIAS = [
 
 const store = useCalendarioSalidasStore();
 
-const fecha = computed<Date | null>({ get: () => deDia(store.fecha), set: (d) => d && store.irA(aDia(d)) });
+const fecha = computed<Date | null>({
+  get: () => (sinFecha.value ? null : deDia(store.fecha)),
+  set: (d) => {
+    if (d) {
+      sinFecha.value = false;
+      store.irA(aDia(d));
+    } else if (props.vaciable) sinFecha.value = true;
+  },
+});
 /** Las horas con salidas en los días cargados, con cuántas hay («06:30 · 4»). */
 const horas = computed(() => {
   const n = new Map<string, number>();

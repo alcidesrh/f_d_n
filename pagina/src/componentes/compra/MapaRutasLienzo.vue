@@ -4,9 +4,12 @@
   con su color y un borde blanco (corridos a uno y otro lado donde comparten
   carretera, para que se vean todos), los puntos y las etiquetas, que no se pisan
   (`EtiquetasMapa`). Al pasar el puntero por una ruta o un punto (o al tocarlo),
-  su nombre. Mapa base propio en `/mapas/` (ADR-055) o fondo liso si no está
-  preparado. Para no pedir de más: zoom acotado al país, sin rotar ni inclinar, y
-  gestos cooperativos (la rueda y un dedo siguen moviendo la página).
+  su nombre y, si hay varias rutas, esa sola (las demás y sus etiquetas se
+  ocultan). Las rutas de hoy se encuadran con el mapa girado (hasta 45°) cuando
+  así se ven bastante más grandes (`mejorEncuadre`), con la brújula para volver al
+  norte. Mapa base propio en `/mapas/` (ADR-055) o fondo liso si no está
+  preparado. Para no pedir de más: zoom acotado al país, el cliente no lo rota ni
+  inclina, y gestos cooperativos (la rueda y un dedo siguen moviendo la página).
 -->
 <template>
   <!-- `h-full`: MapLibre le pone `position: relative` al contenedor (un `absolute inset-0` quedaría en 0). -->
@@ -19,11 +22,11 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { asegurarCapas, encuadrar, fijarDatos } from "@/shared/mapa/capas";
 import { estiloBase } from "@/shared/mapa/estilo";
-import { coleccion, lineas, linea, punto, type LatLng } from "@/shared/mapa/geo";
+import { aLngLat, coleccion, lineas, linea, punto, type LatLng } from "@/shared/mapa/geo";
 import { cargarManifiesto } from "@/shared/mapa/manifiesto";
 import { maplibregl } from "@/shared/mapa/maplibre";
 import { EtiquetasMapa } from "@/etiquetasMapa";
-import type { Vista } from "@/mapaRutas";
+import { mejorEncuadre, type Vista } from "@/mapaRutas";
 import { nombreCorto } from "@/recorrido";
 
 const props = defineProps<{ vista: Vista }>();
@@ -76,6 +79,28 @@ const corrimiento = (carril: number) => (carril % 2 ? 1 : -1) * Math.ceil(carril
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Lo resaltado al pasar el puntero: las claves de sus caminos; null, nada. */
+let resaltado: string[] | null = null;
+
+/** Solo esos caminos, sus puntos y sus etiquetas (null: todo). */
+function resaltar(claves: string[] | null) {
+  const m = mapa;
+  const v = props.vista;
+  if (!m || !listo || v.caminos.length < 2) claves = null;
+  if (String(claves) === String(resaltado)) return;
+  resaltado = claves;
+  if (!m || !listo) return;
+  const filtro = claves ? ["in", ["get", "clave"], ["literal", claves]] : null;
+  m.setFilter("caminos", filtro as never);
+  m.setFilter("caminos-borde", filtro as never);
+  const enclaves = claves ? new Set(v.caminos.filter((c) => claves!.includes(c.clave)).flatMap((c) => c.enclaves.map(String))) : null;
+  m.setFilter("puntos", (enclaves ? ["in", ["get", "id"], ["literal", [...enclaves]]] : null) as never);
+  etiquetas?.solo(enclaves);
+}
+
+/** Los caminos que tocan un enclave (por la etiqueta o el punto). */
+const caminosDe = (id: string) => props.vista.caminos.filter((c) => c.enclaves.some((e) => String(e) === id)).map((c) => c.clave);
+
 function dibujar(animar: boolean) {
   const m = mapa;
   if (!m || !listo) return;
@@ -86,7 +111,7 @@ function dibujar(animar: boolean) {
   fijarDatos(
     m,
     "caminos",
-    lineas(v.caminos.flatMap((c) => c.lineas.map((l) => linea(l, { color: c.color, ancho, corrimiento: corrimiento(c.carril), nombre: c.nombre })))),
+    lineas(v.caminos.flatMap((c) => c.lineas.map((l) => linea(l, { clave: c.clave, color: c.color, ancho, corrimiento: corrimiento(c.carril), nombre: c.nombre })))),
   );
   // Cada punto con el color del único camino que lo toca; el origen del viaje y donde se juntan varios, oscuros.
   const tocan = new Map<number, string[]>();
@@ -97,21 +122,36 @@ function dibujar(animar: boolean) {
     const colores = tocan.get(id) ?? [];
     return id !== origen && colores.length === 1 ? colores[0]! : colores.length ? ORIGEN : MARCA;
   };
-  fijarDatos(m, "puntos", coleccion(v.puntos.map((e) => punto([e.lat, e.lng], { nombre: e.nombre, extremo: extremos.has(e.id), color: color(e.id) }))));
+  fijarDatos(m, "puntos", coleccion(v.puntos.map((e) => punto([e.lat, e.lng], { id: String(e.id), nombre: e.nombre, extremo: extremos.has(e.id), color: color(e.id) }))));
   asegurarCapas(m, CAPAS);
+  // Las rutas, discontinuas.
+  m.setPaintProperty("caminos", "line-dasharray", [2, 1.5]);
   etiquetas?.fijar([
     ...v.extremos.map((e) => ({ clave: String(e.id), en: [e.lat, e.lng] as LatLng, texto: nombreCorto(e.nombre) })),
     ...v.intermedios.map((e) => ({ clave: String(e.id), en: [e.lat, e.lng] as LatLng, texto: nombreCorto(e.nombre), parada: true })),
   ]);
 
+  resaltado = null;
+  resaltar(null);
+
   const encuadre: LatLng[] = v.caminos.length ? v.caminos.flatMap((c) => c.lineas.flat()) : v.extremos.length ? v.extremos.map((e) => [e.lat, e.lng] as LatLng) : v.red.flat();
-  encuadrar(m, encuadre, { margen: 40, maxZoom: 10, animar });
+  // Las rutas de hoy, giradas si así se ven más grandes (el resto, con el norte arriba).
+  const { clientWidth: w, clientHeight: h } = m.getContainer();
+  const margen = Math.max(0, Math.min(40, Math.floor(w / 4), Math.floor(h / 4)));
+  const girado = v.hoy ? mejorEncuadre(encuadre, w, h, margen) : null;
+  if (girado && girado.giro !== 0) {
+    const camara = { center: aLngLat(girado.centro), zoom: girado.zoom, bearing: girado.giro };
+    if (animar) m.easeTo({ ...camara, duration: 500 });
+    else m.jumpTo(camara);
+  } else encuadrar(m, encuadre, { margen: 40, maxZoom: 10, animar });
 }
 
 /** El nombre de lo que está bajo el puntero (un punto antes que una ruta), en un globo. */
 function globoAlPasar(m: MapaLibre) {
   const globo = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "mapa-globo", offset: 10, maxWidth: "18rem" });
   const mostrar = (e: MapMouseEvent) => {
+    // Sobre una etiqueta manda ella (`EtiquetasMapa`).
+    if ((e.originalEvent.target as Element | null)?.closest?.(".mapa-etiqueta")) return;
     const { x, y } = e.point;
     const f = m
       .queryRenderedFeatures(
@@ -123,13 +163,17 @@ function globoAlPasar(m: MapaLibre) {
       )
       .find((f) => f.properties?.nombre);
     m.getCanvas().style.cursor = f ? "pointer" : "";
+    resaltar(!f ? null : f.layer.id === "caminos" ? [String(f.properties.clave)] : caminosDe(String(f.properties.id)));
     if (!f) return void globo.remove();
     const en = f.geometry.type === "Point" ? (f.geometry.coordinates as [number, number]) : e.lngLat;
     globo.setLngLat(en).setHTML(escapar(String(f.properties.nombre))).addTo(m);
   };
   m.on("mousemove", mostrar);
   m.on("click", mostrar);
-  m.on("mouseout", () => globo.remove());
+  m.on("mouseout", () => {
+    globo.remove();
+    resaltar(null);
+  });
 }
 
 onMounted(async () => {
@@ -176,8 +220,8 @@ onMounted(async () => {
   }
   mapa.touchZoomRotate.disableRotation();
   mapa.keyboard.disableRotation();
-  mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
-  etiquetas = new EtiquetasMapa(mapa);
+  mapa.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "top-left");
+  etiquetas = new EtiquetasMapa(mapa, (clave) => resaltar(clave === null ? null : caminosDe(clave)));
   mapa.once("load", () => {
     listo = true;
     dibujar(false);
@@ -213,6 +257,9 @@ onBeforeUnmount(() => {
 }
 .mapa-etiqueta > .mapa-chip {
   position: absolute;
+  /* Al pasar por el nombre se resalta su ruta. */
+  pointer-events: auto;
+  cursor: pointer;
   top: 0;
   left: 9px;
   transform: translateY(-50%);

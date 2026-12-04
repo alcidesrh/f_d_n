@@ -42,7 +42,7 @@ function boleto(cambios: Partial<BoletoFila> = {}): BoletoFila {
 describe('listado de boletos', () => {
   it('arma la query sin los filtros vacíos', () => {
     const f = { ...filtroInicial('2026-10-01', '2026-10-31'), id: 7, estados: ['emitido', 'chequeado'] as const, serie: '  ', origen: 7, destino: 9 }
-    expect(aQuery({ ...f, estados: [...f.estados] }, paginaInicial())).toBe('desde=2026-10-01&hasta=2026-10-31&id=7&estado=emitido%2Cchequeado&origen=7&destino=9&pagina=1&porPagina=15&orden=id&dir=desc')
+    expect(aQuery({ ...f, estados: [...f.estados] }, paginaInicial())).toBe('desde=2026-10-01&hasta=2026-10-31&id=7&estado=emitido%2Cchequeado&origen=7&destino=9&pagina=1&porPagina=15&orden=creada&dir=desc')
   })
 
   it('manda la empresa y solo los boletos propios cuando se eligen', () => {
@@ -71,7 +71,7 @@ describe('listado de boletos', () => {
   })
 
   it('alterna el orden de una columna y vuelve a la primera página', () => {
-    const p = { ...paginaInicial(), pagina: 4 }
+    const p = { ...paginaInicial(), orden: 'id' as const, pagina: 4 }
     expect(alternarOrden(p, 'id')).toEqual({ pagina: 1, porPagina: 15, orden: 'id', dir: 'asc' })
     expect(alternarOrden({ ...p, dir: 'asc' }, 'id').dir).toBe('desc')
     expect(alternarOrden(p, 'fecha')).toMatchObject({ orden: 'fecha', dir: 'desc' })

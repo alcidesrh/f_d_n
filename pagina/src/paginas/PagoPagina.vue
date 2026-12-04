@@ -47,12 +47,12 @@
         v-else
         class="relative z-[30] grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6"
       >
-        <!-- Resumen: arriba en móvil, al lado en escritorio; sin cajón, dentro de un fieldset. -->
+        <!-- Resumen: arriba en móvil, al lado en escritorio; en su cajón blanco, con su encabezado. -->
         <aside
-          class="relative z-[30] lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
-          :aria-label="t('pago.resumen')"
+          class="relative z-[30] rounded-2xl border border-surface-200 bg-surface-0 p-4 shadow-tarjeta lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+          aria-labelledby="resumen-compra"
         >
-          <Fieldset :legend="t('pago.resumen')" class="!m-0">
+          <h2 id="resumen-compra" class="m-0 mb-3 text-lg font-bold text-marca-900">{{ t("pago.resumen") }}</h2>
             <ResumenCarrito v-model:moneda="moneda" :bloqueada="pagando" @vencio="vencio" />
             <p class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color">
               <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
@@ -85,7 +85,7 @@
                 </Button>
                 <Button
                   type="button"
-                  severity="secondary"
+                  severity="danger"
                   outlined
                   :disabled="pagando"
                   @click="cancelarCompra"
@@ -94,7 +94,6 @@
                 </Button>
               </div>
             </div>
-          </Fieldset>
         </aside>
 
         <FormKit
@@ -378,7 +377,7 @@
             </Button>
             <Button
               type="button"
-              severity="secondary"
+              severity="danger"
               outlined
               class="accion-barra"
               :disabled="pagando"

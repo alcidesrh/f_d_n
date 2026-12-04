@@ -40,6 +40,13 @@
             >{{ l.texto }}
           </li>
         </ul>
+        <span
+          class="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+        >
+          <span class="size-1.5 animate-pulse rounded-full bg-emerald-500" />{{
+            t("croquis.enVivo")
+          }}
+        </span>
       </div>
 
       <Message v-if="aviso" severity="warn" class="!m-0" @close="aviso = ''">{{
@@ -50,31 +57,11 @@
         <BusMap
           :elementos="detalle.croquis"
           :estado="estado"
-          etiquetas
+          :etiquetas="false"
           interactivo
           class="mx-auto justify-center"
           @asiento="tocar"
         >
-          <template #planta-cabecera="{ planta }">
-            <span class="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span class="text-sm font-medium"
-                >{{ etiquetaPlanta(planta) }}
-                <span
-                  v-if="precioPlanta(planta)"
-                  class="text-acento-700"
-                  >{{ precioPlanta(planta) }}</span
-                ></span
-              >
-              <span
-                v-if="planta === primeraPlanta"
-                class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
-              >
-                <span class="size-1.5 animate-pulse rounded-full bg-emerald-500" />{{
-                  t("croquis.enVivo")
-                }}
-              </span>
-            </span>
-          </template>
         </BusMap>
       </div>
 
@@ -115,7 +102,6 @@ import { mensajeDeError } from "@/errores";
 import { REGION, type Idioma } from "@/i18n";
 import {
   estadoEnMapa,
-  preciosDePlanta,
   quetzales,
   type AsientoElegido,
 } from "@/modelo";
@@ -151,9 +137,6 @@ const estado = computed(() =>
     new Set(precios.value.keys()),
   ),
 );
-const plantas = computed(
-  () => new Set((detalle.value?.croquis ?? []).map((e) => e.planta)),
-);
 
 const leyenda = computed(
   (): Array<{ estado: EstadoAsiento; clase: ClaseAsiento; texto: string }> => [
@@ -161,27 +144,6 @@ const leyenda = computed(
     { estado: "ocupado", clase: "A", texto: t("croquis.ocupado") },
   ],
 );
-
-function nombrePlanta(planta: number) {
-  if (plantas.value.size <= 1) return t("croquis.plantaUnica");
-  return planta === 1 ? t("croquis.plantaBaja") : t("croquis.plantaAlta");
-}
-/** La cabecera de cada planta nombra sus clases («Clase A», «Clase A y B»). */
-function etiquetaPlanta(planta: number) {
-  const clases = [
-    ...new Set(
-      (detalle.value?.croquis ?? [])
-        .filter((e): e is AsientoCroquis => e.tipo === "asiento" && e.planta === planta)
-        .map((e) => e.clase),
-    ),
-  ].sort();
-  return clases.length ? t("salidas.clase", { clase: clases.join(" y ") }) : nombrePlanta(planta);
-}
-const primeraPlanta = computed(() => Math.min(...plantas.value));
-const precioPlanta = (planta: number) =>
-  preciosDePlanta(detalle.value?.croquis ?? [], planta, precios.value)
-    .map((c) => quetzales(c, region.value))
-    .join(" · ");
 
 async function cargar() {
   try {

@@ -100,7 +100,7 @@ export function filtroInicial(desde: string | null = null, hasta: string | null 
   }
 }
 
-export const paginaInicial = (): Pagina => ({ pagina: 1, porPagina: 15, orden: 'id', dir: 'desc' })
+export const paginaInicial = (): Pagina => ({ pagina: 1, porPagina: 15, orden: 'creada', dir: 'desc' })
 
 /** Query string para `GET /api/boletos`; sin los valores vacíos. */
 export function aQuery(f: FiltroBoletos, p: Pagina): string {

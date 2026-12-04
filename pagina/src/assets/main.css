@@ -12,18 +12,22 @@
   --breakpoint-lg: 64rem;
   --breakpoint-xl: 80rem;
 
-  /* Marca: azul profundo de la flota y naranja para comprar (como la página anterior). */
+  /* Marca: azul profundo de la flota; el acento (comprar, lo elegido) es el azul más oscuro de la marca. */
   --color-marca-50: #eff6ff;
   --color-marca-100: #dbeafe;
   --color-marca-700: #1d4ed8;
   --color-marca-800: #1e40af;
   --color-marca-900: #0f2f5c;
   --color-marca-950: #0a2142;
-  --color-acento-50: #fff7ed;
-  --color-acento-100: #ffedd5;
-  --color-acento-500: #f97316;
-  --color-acento-600: #ea580c;
-  --color-acento-700: #c2410c;
+  --color-acento-50: #eef3fa;
+  --color-acento-100: #d8e3f1;
+  --color-acento-500: #0f2f5c;
+  --color-acento-600: #0a2142;
+  --color-acento-700: #0f2f5c;
+  /* El botón de compra, naranja (como la página anterior). */
+  --color-compra-500: #f97316;
+  --color-compra-600: #ea580c;
+  --color-compra-700: #c2410c;
 
   --font-sans:
     "Roboto Flex Variable", "Roboto Flex", ui-sans-serif, system-ui,
@@ -72,12 +76,12 @@ body {
   }
   /* Botón de compra (naranja): "Pagar asientos", "Pagar". */
   .p-button.boton-compra {
-    --p-button-primary-background: var(--color-acento-500);
-    --p-button-primary-border-color: var(--color-acento-500);
-    --p-button-primary-hover-background: var(--color-acento-600);
-    --p-button-primary-hover-border-color: var(--color-acento-600);
-    --p-button-primary-active-background: var(--color-acento-700);
-    --p-button-primary-active-border-color: var(--color-acento-700);
+    --p-button-primary-background: var(--color-compra-500);
+    --p-button-primary-border-color: var(--color-compra-500);
+    --p-button-primary-hover-background: var(--color-compra-600);
+    --p-button-primary-hover-border-color: var(--color-compra-600);
+    --p-button-primary-active-background: var(--color-compra-700);
+    --p-button-primary-active-border-color: var(--color-compra-700);
     --p-button-primary-color: var(--p-primary-contrast-color);
     --p-button-primary-hover-color: var(--p-primary-contrast-color);
     --p-button-primary-active-color: var(--p-primary-contrast-color);

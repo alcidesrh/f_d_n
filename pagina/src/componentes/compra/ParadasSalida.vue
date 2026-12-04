@@ -1,14 +1,15 @@
 <!--
-  Todas las paradas del bus con su hora, plegadas en el panel de la salida abierta:
-  en la lista, la línea del recorrido solo nombra las que caben (en un teléfono,
-  pocas). Lo del viaje del cliente resaltado y dónde sube y baja, señalado.
+  Todas las paradas del bus con su hora, plegadas bajo la línea del recorrido de
+  cada salida («Hora en paradas · ver», al lado del destino): esa línea solo nombra
+  las que caben (en un teléfono, pocas). Lo del viaje del cliente resaltado y
+  dónde sube y baja, señalado.
 -->
 <template>
-  <details v-if="paradas.length > 2" class="paradas">
+  <details v-if="paradas.length > 2" class="paradas" @toggle="abierto = ($event.target as HTMLDetailsElement).open">
     <summary>
-      <icon name="route" size="1.05rem" class="text-marca-700" />
-      {{ t("salidas.recorrido", { n: paradas.length }) }}
-      <icon name="chevron-down" size="1.1rem" class="flecha ml-auto text-muted-color" />
+      {{ t("salidas.recorrido") }}
+      <span class="ver">{{ abierto ? t("salidas.ocultarParadas") : t("salidas.verParadas") }}</span>
+      <icon name="chevron-down" size="0.95rem" class="flecha" />
     </summary>
     <ol>
       <li
@@ -19,7 +20,7 @@
         <span class="hora">
           <template v-if="horas[i]"
             >{{ horas[i]!.aprox ? "≈" : "" }}{{ horas[i]!.hora }} {{ horas[i]!.periodo
-            }}<sup v-if="horas[i]!.dias">{{ horas[i]!.dias > 0 ? "+" : "−" }}{{ Math.abs(horas[i]!.dias) }}</sup></template
+            }}</template
           >
           <template v-else>—</template>
         </span>
@@ -35,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { REGION, type Idioma } from "@/i18n";
 import { horaDeParada, papel } from "@/recorrido";
@@ -44,6 +45,7 @@ import type { Salida } from "@/tipos";
 const props = defineProps<{ s: Salida }>();
 const { t, locale } = useI18n();
 
+const abierto = ref(false);
 const paradas = computed(() => props.s.recorrido ?? []);
 const sube = computed(() => props.s.sube ?? 0);
 const baja = computed(() => props.s.baja ?? paradas.value.length - 1);
@@ -55,20 +57,33 @@ const horas = computed(() => {
 </script>
 
 <style scoped>
-.paradas {
-  border: 1px solid var(--p-surface-200);
-  border-radius: 0.75rem;
-  background: var(--p-surface-0);
-}
+/* Cerrado, una línea chica a la derecha (bajo el destino); abierto, la lista debajo. */
 summary {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  padding: 0.125rem 0;
+  font-size: 0.8125rem;
+  color: var(--p-slate-500);
   cursor: pointer;
   list-style: none;
+}
+.ver {
+  font-weight: 600;
+  color: var(--color-marca-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+summary:hover .ver {
+  color: var(--color-marca-800);
+}
+ol {
+  margin-top: 0.375rem !important;
+  border: 1px solid var(--p-surface-200);
+  border-radius: 0.75rem;
+  background: var(--p-surface-0);
+  padding-top: 0.5rem !important;
 }
 summary::-webkit-details-marker {
   display: none;

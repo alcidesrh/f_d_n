@@ -17,7 +17,7 @@
 <template>
   <div ref="raiz" class="flex flex-col gap-3">
     <div ref="cabecera" class="flex flex-col gap-3">
-      <ControlesCalendario :dias="dias" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" @hoy="irAHoy" @eliminar="emit('eliminar')"
+      <ControlesCalendario :dias="dias" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
         ><slot /><template v-if="$slots.abajo" #abajo><slot name="abajo" /></template
       ></ControlesCalendario>
       <LeyendaRutas />
@@ -38,8 +38,10 @@ import GrillaCalendario from './GrillaCalendario.vue'
 import LeyendaRutas from './LeyendaRutas.vue'
 import { useCalendarioSalidasStore } from './store'
 
-const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; activa?: number | null; maxAlto?: string }>(), { grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, activa: null, maxAlto: undefined })
+const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; vaciable?: boolean; activa?: number | null; maxAlto?: string }>(), { vaciable: false, grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, activa: null, maxAlto: undefined })
 const emit = defineEmits<{ abrir: [evento: MouseEvent, salida: SalidaCalendario]; eliminar: [] }>()
+/** Sin fecha (con `vaciable`): cualquier día. */
+const sinFecha = defineModel<boolean>('sinFecha', { default: false })
 
 const route = useRoute()
 const router = useRouter()
@@ -58,6 +60,7 @@ function medir() {
 
 /** Vuelve a hoy (con los días elegidos) y a la hora actual a la vista. */
 function irAHoy() {
+  sinFecha.value = false
   const mismoDia = store.fecha === aDia(new Date())
   store.hoy()
   if (mismoDia) grillaRef.value?.centrar({ suave: true })

@@ -19,9 +19,9 @@
         </p>
         <h2
           :id="`lista-${sentido}`"
-          class="m-0 text-sm font-semibold text-surface-600 leading-snug"
+          class="m-0 text-lg font-bold leading-snug text-marca-900"
         >
-          <template v-if="nombres">{{ t("salidas.titulo", nombres) }}</template>
+          {{ t("salidas.titulo") }}
         </h2>
         <button
           type="button"
@@ -109,10 +109,7 @@ import { useViaje, type Sentido } from "@/viaje";
 import CroquisSalida from "./CroquisSalida.vue";
 import TarjetaSalida from "./TarjetaSalida.vue";
 
-const props = defineProps<{
-  sentido: Sentido;
-  nombres: { origen: string; destino: string } | null;
-}>();
+const props = defineProps<{ sentido: Sentido }>();
 const { t, te, locale } = useI18n();
 const viaje = useViaje();
 

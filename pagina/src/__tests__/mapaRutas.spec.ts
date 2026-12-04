@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLOR_VIAJE, COLORES, colorear, maximos, sinAtajos, sinChoques, sinPicos, tramoDeRuta, tramosUnicos, trayectoria, vista, type DatosMapa, type RutaMapa } from '@/mapaRutas'
+import { COLORES, colorear, encuadreGirado, AZUL, mejorEncuadre, maximos, sinAtajos, sinChoques, sinPicos, tramoDeRuta, tramosUnicos, trayectoria, vista, type DatosMapa, type RutaMapa } from '@/mapaRutas'
 
 const parada = (e: number, s = true, b = true) => ({ e, s, b })
 const ruta = (id: number, ids: number[]): RutaMapa => ({ id, nombre: `R${id}`, paradas: ids.map((e) => parada(e)) })
@@ -113,17 +113,52 @@ describe('sinChoques', () => {
       ),
     ).toEqual([0, 1, 1, -1])
   })
+
+  it('esquiva lo ocupado (los botones del mapa)', () => {
+    expect(sinChoques([[[0, 0, 20, 12], [40, 0, 20, 12]]], mapa, 2, [[0, 0, 30, 30]])).toEqual([1])
+  })
+})
+
+describe('encuadre girado', () => {
+  // Una diagonal del suroeste al noreste: en un mapa ancho y bajo, girada cabe más grande.
+  const diagonal: Array<[number, number]> = [
+    [14, -92],
+    [15, -91],
+    [16, -90],
+    [17, -89],
+  ]
+
+  it('derecho, encuadra como fitBounds: los puntos al centro', () => {
+    const e = encuadreGirado(diagonal, 600, 300, 40, 0)!
+    expect(e.giro).toBe(0)
+    expect(e.centro[1]).toBeCloseTo(-90.5, 5)
+  })
+
+  it('el giro que más agranda, en el sentido del reloj para una diagonal así', () => {
+    const derecho = encuadreGirado(diagonal, 600, 300, 40, 0)!
+    const e = mejorEncuadre(diagonal, 600, 300, 40)!
+    expect(e.giro).toBeLessThan(-20)
+    expect(e.zoom).toBeGreaterThan(derecho.zoom + 0.5)
+  })
+
+  it('sin ganar lo bastante, queda derecho', () => {
+    const horizontal: Array<[number, number]> = [
+      [15, -92],
+      [15, -88],
+    ]
+    expect(mejorEncuadre(horizontal, 600, 300, 40)!.giro).toBe(0)
+  })
 })
 
 describe('vista', () => {
-  it('sin búsqueda: las rutas de hoy (la ida y la vuelta una vez), cada una con su color y sus puntas', () => {
+  it('sin búsqueda: las rutas de hoy (la ida y la vuelta una vez), todas azules, en su carril y con sus puntas', () => {
     const v = vista({ ...datos, hoy: [1, 2, 3] }, null, null)
     expect(v.hoy).toBe(true)
     expect(v.red).toEqual([])
     expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
     expect(v.caminos[0]!.nombre).toBe('Uno ⇄ Cuatro')
     expect(v.caminos[1]!.nombre).toBe('Uno → Seis')
-    expect(new Set(v.caminos.map((c) => c.color)).size).toBe(2)
+    expect(v.caminos.map((c) => c.color)).toEqual([AZUL, AZUL])
     expect(v.caminos.map((c) => c.carril)).toEqual([0, 1])
     expect(v.extremos.map((e) => e.id)).toEqual([1, 6]) // primero la que toca más rutas; 4 es inactivo
   })
@@ -147,7 +182,7 @@ describe('vista', () => {
     const v = vista(datos, 1, 3)
     expect(v.caminos).toHaveLength(1) // las rutas 1 y 4 hacen el mismo camino
     expect(v.caminos[0]!.lineas).toEqual([[[14, -90], [14.5, -90], [15, -90]]])
-    expect(v.caminos[0]!.color).toBe(COLOR_VIAJE)
+    expect(v.caminos[0]!.color).toBe(AZUL)
     expect(v.puntos.map((e) => e.id)).toEqual([1, 2, 3])
     expect(v.extremos.map((e) => e.nombre)).toEqual(['Uno', 'Tres'])
     expect(v.intermedios.map((e) => e.nombre)).toEqual(['Dos'])
@@ -172,11 +207,11 @@ describe('vista', () => {
     expect(v.puntos.map((e) => e.id)).toEqual([6, 1])
   })
 
-  it('solo con origen: un camino de color por destino final, con el origen y los finales', () => {
+  it('solo con origen: un camino azul por destino final, con el origen y los finales', () => {
     const v = vista(datos, 1, null)
     // Rutas 1 (1-2-3-4) y 4 (1-2-3, principio de la 1) y 3 (1-2-5-6): quedan dos caminos.
     expect(v.caminos.map((c) => c.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
-    expect(new Set(v.caminos.map((c) => c.color)).size).toBe(2)
+    expect(v.caminos.map((c) => c.color)).toEqual([AZUL, AZUL])
     expect(v.caminos.map((c) => c.carril)).toEqual([0, 1])
     expect(v.puntos.map((e) => e.id)).toEqual([1, 6]) // 4 es inactivo
   })

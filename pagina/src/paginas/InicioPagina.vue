@@ -42,12 +42,14 @@
           v-if="viaje.enCompra"
           class="-mt-1 mb-3 flex items-center justify-between gap-2 border-b border-surface-200 pb-2 md:hidden"
         >
-          <h2 class="m-0 flex items-center gap-2 text-base font-bold text-marca-900">
+          <h2
+            class="m-0 flex items-center gap-2 text-base font-bold text-marca-900"
+          >
             <icon name="bus" size="1.25rem" />{{ t("nav.comprar") }}
           </h2>
           <Button
             type="button"
-            severity="secondary"
+            severity="danger"
             text
             size="small"
             :disabled="carrito.ocupado"
@@ -56,8 +58,27 @@
             <icon name="x" size="1rem" /><span>{{ t("barra.cancelar") }}</span>
           </Button>
         </div>
+        <MapaRutas class="my-5" />
+
         <BuscadorViaje />
-        <MapaRutas class="mt-1" />
+
+        <!-- Las salidas, en el mismo cajón que el mapa y el buscador. -->
+        <div
+          v-if="viaje.completa"
+          id="salidas"
+          class="mt-6 flex flex-col gap-8 border-t border-surface-200 pt-5"
+        >
+          <Message v-if="aviso" severity="warn" @close="aviso = ''">{{
+            aviso
+          }}</Message>
+          <Message v-if="error" severity="error" @close="error = null">
+            <div class="font-semibold">{{ error.titulo }}</div>
+            <div v-if="error.detalle" class="mt-1 text-sm">
+              {{ error.detalle }}
+            </div>
+          </Message>
+          <ListaSalidas v-for="s in viaje.sentidos" :key="s" :sentido="s" />
+        </div>
       </div>
       <Message
         v-if="viaje.catalogos && !viaje.catalogos.ventaEnLinea"
@@ -75,32 +96,7 @@
       :class="{ 'max-md:hidden': viaje.enCompra }"
     />
 
-    <section
-      v-if="viaje.completa"
-      id="salidas"
-      class="contenedor relative z-[30] mt-4 max-md:px-0 md:mt-5"
-    >
-      <div
-        class="flex flex-col gap-8 bg-surface-50 p-3 shadow-xl max-md:px-2 md:rounded-2xl md:p-5"
-      >
-        <Message v-if="aviso" severity="warn" @close="aviso = ''">{{
-          aviso
-        }}</Message>
-        <Message v-if="error" severity="error" @close="error = null">
-          <div class="font-semibold">{{ error.titulo }}</div>
-          <div v-if="error.detalle" class="mt-1 text-sm">
-            {{ error.detalle }}
-          </div>
-        </Message>
-        <ListaSalidas
-          v-for="s in viaje.sentidos"
-          :key="s"
-          :sentido="s"
-          :nombres="nombres(s)"
-        />
-      </div>
-    </section>
-    <p v-else class="contenedor mt-6 text-center text-sm text-muted-color">
+    <p v-if="!viaje.completa" class="contenedor mt-6 text-center text-sm text-muted-color">
       {{ t("buscador.ayuda") }}
     </p>
 
@@ -186,7 +182,7 @@ import { mensajeDeError, type MensajeError } from "@/errores";
 import type { Idioma } from "@/i18n";
 import { contenido } from "@/i18n/contenido";
 import type { Conflicto } from "@/tipos";
-import { useViaje, type Sentido } from "@/viaje";
+import { useViaje } from "@/viaje";
 
 const { t, te, locale } = useI18n();
 const route = useRoute();
@@ -216,15 +212,6 @@ const beneficios = [
     texto: "inicio.beneficios.boletoTexto",
   },
 ];
-
-function nombres(s: Sentido) {
-  const { origen, destino } = viaje.busqueda;
-  if (!origen || !destino) return null;
-  const [o, d] = s === "ida" ? [origen, destino] : [destino, origen];
-  return viaje.nombres[o] && viaje.nombres[d]
-    ? { origen: viaje.nombres[o], destino: viaje.nombres[d] }
-    : null;
-}
 
 // URL → búsqueda (al entrar con un enlace compartido o al volver).
 function desdeUrl() {

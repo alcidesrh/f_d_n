@@ -21,7 +21,7 @@
           <template v-else>{{ t('barra.elijaAsientos') }}</template>
         </p>
       </div>
-      <Button type="button" severity="secondary" outlined class="shrink-0 whitespace-nowrap" :disabled="ocupado" @click="emit('cancelar')">
+      <Button type="button" severity="danger" outlined class="shrink-0 whitespace-nowrap" :disabled="ocupado" @click="emit('cancelar')">
         <icon name="x" size="1rem" />
         <span>{{ t('barra.cancelar') }}</span>
       </Button>

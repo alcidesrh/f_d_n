@@ -9,18 +9,19 @@ use App\Entity\Enum\PrecisionHora;
 /**
  * Las paradas de una salida como las ve el cliente en la página web
  * (ADR-030): el nombre y la hora en cada una (nula si no se conoce; `aprox`
- * si es estimada) y en cuál sube y en cuál baja él. Los enclaves inactivos de
- * en medio solo dan forma al horario y no aparecen; las puntas de la salida y
- * las del cliente, siempre. Puro.
+ * si es estimada) y en cuál sube y en cuál baja él. Los enclaves de en medio
+ * inactivos o sin tarifa con otra parada (con `$conTarifa`) solo dan forma al
+ * horario y no aparecen; las puntas de la salida y las del cliente, siempre. Puro.
  */
 final class Recorrido
 {
     /**
-     * @param array<int, array{nombre: string, activo: bool}> $enclaves por id
+     * @param array<int, array{nombre: string, activo: bool}> $enclaves   por id
+     * @param list<int>|null                                 $conTarifa paradas con tarifa hacia o desde otra; null = todas
      *
      * @return array{paradas: list<array{id: int, nombre: ?string, hora: ?string, aprox: bool}>, sube: int, baja: int} `sube` y `baja`: posiciones en `paradas`
      */
-    public static function de(Itinerario $it, Tramo $tramo, array $enclaves): array
+    public static function de(Itinerario $it, Tramo $tramo, array $enclaves, ?array $conTarifa = null): array
     {
         $ultima = count($it->paradas) - 1;
         $paradas = [];
@@ -28,7 +29,7 @@ final class Recorrido
         $baja = 0;
         foreach ($it->paradas as $posicion => $id) {
             $punta = in_array($posicion, [0, $tramo->desde, $tramo->hasta, $ultima], true);
-            if (!$punta && !($enclaves[$id]["activo"] ?? false)) {
+            if (!$punta && (!($enclaves[$id]["activo"] ?? false) || ($conTarifa !== null && !in_array($id, $conTarifa, true)))) {
                 continue;
             }
             if ($posicion === $tramo->desde) {

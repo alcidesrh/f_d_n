@@ -34,6 +34,8 @@ export interface BoletoFila {
   ruta: string
   /** Las puntas de la ruta con el alias de cada estación (`12 - GUA → SEP`). */
   rutaCorta?: string
+  /** Las puntas de la ruta con el nombre de cada estación (`Santa Elena, Flores, Peten → Guatemala`). */
+  rutaPuntas?: string
   sube: string | null
   baja: string | null
   /** Alias de las estaciones (el nombre si no tiene). */

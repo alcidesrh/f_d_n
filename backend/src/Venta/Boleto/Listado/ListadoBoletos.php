@@ -389,6 +389,8 @@ final class ListadoBoletos
             "ruta" => trim(sprintf("%s - %s", $ruta->getLegacyId() ?? "", $ruta->getNombre()), " -"),
             // Las puntas con el alias de cada estación («GUA → SEP»); el nombre completo queda en `ruta`.
             "rutaCorta" => trim(sprintf("%s - %s → %s", $ruta->getLegacyId() ?? "", self::alias($ruta->getOrigen()), self::alias($ruta->getDestino())), " -"),
+            // Las puntas con el nombre de cada estación («Santa Elena, Flores, Peten → Guatemala»).
+            "rutaPuntas" => sprintf("%s → %s", $ruta->getOrigen()?->getNombre() ?? "", $ruta->getDestino()?->getNombre() ?? ""),
             "sube" => $b->getTrayecto()->getOrigen()?->getNombre(),
             "baja" => $b->getTrayecto()->getDestino()?->getNombre(),
             "subeAlias" => self::alias($b->getTrayecto()->getOrigen()),

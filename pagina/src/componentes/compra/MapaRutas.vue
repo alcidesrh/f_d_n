@@ -17,7 +17,10 @@
       role="region"
       :aria-label="t('mapa.titulo')"
     >
-      <MapaRutasLienzo v-if="lienzo && datos && vistaActual" :vista="vistaActual" />
+      <MapaRutasLienzo
+        v-if="lienzo && datos && vistaActual"
+        :vista="vistaActual"
+      />
       <Button
         v-else-if="esperaClic"
         type="button"
@@ -29,26 +32,46 @@
       </Button>
       <p
         v-if="vistaActual && titulo"
+        data-obstaculo
         class="pointer-events-none absolute right-2 top-2 m-0 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-marca-900 shadow-sm"
       >
         {{ titulo }}
       </p>
     </div>
 
-    <Message v-if="vistaActual?.sinRutas" severity="info" size="small" :closable="false">
-      {{ t("mapa.sinRutas", { origen: nombre(busqueda.origen), destino: nombre(busqueda.destino) }) }}
+    <Message
+      v-if="vistaActual?.sinRutas"
+      severity="info"
+      size="small"
+      :closable="false"
+    >
+      {{
+        t("mapa.sinRutas", {
+          origen: nombre(busqueda.origen),
+          destino: nombre(busqueda.destino),
+        })
+      }}
     </Message>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import * as api from "@/api";
 import { vista, type DatosMapa } from "@/mapaRutas";
 import { useViaje } from "@/viaje";
 
-const MapaRutasLienzo = defineAsyncComponent(() => import("./MapaRutasLienzo.vue"));
+const MapaRutasLienzo = defineAsyncComponent(
+  () => import("./MapaRutasLienzo.vue"),
+);
 
 const { t } = useI18n();
 const busqueda = useViaje().busqueda;
@@ -59,12 +82,15 @@ const lienzo = ref(false);
 const esperaClic = ref(false);
 const fallo = ref(false);
 
-const vistaActual = computed(() => (datos.value ? vista(datos.value, busqueda.origen, busqueda.destino) : null));
+const vistaActual = computed(() =>
+  datos.value ? vista(datos.value, busqueda.origen, busqueda.destino) : null,
+);
 const hayViaje = computed(() => !!busqueda.origen && !!busqueda.destino);
 /** Qué muestra el mapa (con el viaje elegido lo dice la lista de salidas). */
 const titulo = computed(() => {
   if (hayViaje.value) return "";
-  if (busqueda.origen) return t("mapa.desde", { origen: nombre(busqueda.origen) });
+  if (busqueda.origen)
+    return t("mapa.desde", { origen: nombre(busqueda.origen) });
   return vistaActual.value?.hoy ? t("mapa.hoy") : t("mapa.cobertura");
 });
 
@@ -93,15 +119,20 @@ async function cargar() {
 
 /** Ahorro de datos del navegador (Chrome/Android): el mapa base son varios cientos de KB. */
 function ahorraDatos(): boolean {
-  const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  const conexion = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection;
   return !!conexion?.saveData;
 }
 
 onMounted(() => {
   if (ahorraDatos()) return void (esperaClic.value = true);
   const enCuantoPueda = () =>
-    typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(() => void cargar(), { timeout: 2000 }) : setTimeout(() => void cargar(), 200);
-  if (!("IntersectionObserver" in window) || !caja.value) return void enCuantoPueda();
+    typeof window.requestIdleCallback === "function"
+      ? window.requestIdleCallback(() => void cargar(), { timeout: 2000 })
+      : setTimeout(() => void cargar(), 200);
+  if (!("IntersectionObserver" in window) || !caja.value)
+    return void enCuantoPueda();
   observador = new IntersectionObserver(
     (entradas) => {
       if (!entradas.some((e) => e.isIntersecting)) return;

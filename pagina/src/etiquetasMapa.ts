@@ -4,7 +4,9 @@
  * de su punto o, si ahí choca con otra o se sale, a la izquierda, arriba o abajo; si
  * en ningún lado cabe, se esconde hasta que el cliente acerque el mapa. Se acomodan
  * al soltar el mapa (mover, acercar) y al cambiar de tamaño. Las de en medio de un
- * viaje van con un chip claro, que no compite con el de las puntas.
+ * viaje van con un chip claro, que no compite con el de las puntas. Esquivan los
+ * botones del mapa y lo marcado con `data-obstaculo` encima de él. Al pasar el
+ * puntero por una se avisa (`alPasar`) y con `solo` se ven únicamente las dadas.
  */
 import type { Map as MapaLibre, Marker } from 'maplibre-gl'
 import { aLngLat, type LatLng } from '@/shared/mapa/geo'
@@ -35,9 +37,13 @@ interface Puesta {
 
 export class EtiquetasMapa {
   private puestas: Puesta[] = []
+  private visibles: ReadonlySet<string> | null = null
   private readonly alSoltar = () => this.acomodar()
 
-  constructor(private readonly mapa: MapaLibre) {
+  constructor(
+    private readonly mapa: MapaLibre,
+    private readonly alPasar: (clave: string | null) => void = () => {},
+  ) {
     mapa.on('moveend', this.alSoltar)
     mapa.on('resize', this.alSoltar)
   }
@@ -61,9 +67,24 @@ export class EtiquetasMapa {
     this.acomodar()
   }
 
+  /** Solo esas etiquetas (por clave); null, todas. */
+  solo(claves: ReadonlySet<string> | null): void {
+    this.visibles = claves
+    this.acomodar()
+  }
+
   acomodar(): void {
-    const { clientWidth, clientHeight } = this.mapa.getContainer()
-    const lugares = this.puestas.map(({ etiqueta, ancho, alto }): Caja[] => {
+    const contenedor = this.mapa.getContainer()
+    const { clientWidth, clientHeight } = contenedor
+    const origen = contenedor.getBoundingClientRect()
+    const ocupadas = [...contenedor.querySelectorAll('.maplibregl-ctrl'), ...(contenedor.parentElement?.querySelectorAll('[data-obstaculo]') ?? [])].map((el): Caja => {
+      const r = el.getBoundingClientRect()
+      return [r.left - origen.left, r.top - origen.top, r.width, r.height]
+    })
+    const fuera = (p: Puesta) => this.visibles !== null && !this.visibles.has(p.etiqueta.clave)
+    const lugares = this.puestas.map((p): Caja[] => {
+      const { etiqueta, ancho, alto } = p
+      if (fuera(p)) return []
       const { x, y } = this.mapa.project(aLngLat(etiqueta.en))
       return [
         [x + AL_LADO, y - alto / 2, ancho, alto],
@@ -72,7 +93,7 @@ export class EtiquetasMapa {
         [x - ancho / 2, y + ENCIMA, ancho, alto],
       ]
     })
-    sinChoques(lugares, [0, 0, clientWidth, clientHeight]).forEach((lugar, i) => {
+    sinChoques(lugares, [0, 0, clientWidth, clientHeight], 2, ocupadas).forEach((lugar, i) => {
       const { chip } = this.puestas[i]!
       LADOS.forEach((clase, k) => clase && chip.classList.toggle(clase, k === lugar))
       chip.style.visibility = lugar < 0 ? 'hidden' : ''
@@ -85,7 +106,10 @@ export class EtiquetasMapa {
     el.setAttribute('aria-hidden', 'true')
     const chip = document.createElement('div')
     el.append(chip)
+    chip.addEventListener('mouseenter', () => this.alPasar(p.etiqueta.clave))
+    chip.addEventListener('mouseleave', () => this.alPasar(null))
     const marca = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(aLngLat(etiqueta.en)).addTo(this.mapa)
-    return { etiqueta, marca, chip, ancho: 0, alto: 0 }
+    const p: Puesta = { etiqueta, marca, chip, ancho: 0, alto: 0 }
+    return p
   }
 }

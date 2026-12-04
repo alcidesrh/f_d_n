@@ -65,4 +65,12 @@ final class RecorridoTest extends TestCase
 
         $this->assertSame([0, 3], [$r["sube"], $r["baja"]]);
     }
+
+    public function testSinTarifaConOtraParadaNoAparecenLasDeEnMedio(): void
+    {
+        $r = Recorrido::de(self::abcde(), new Tramo(0, 4), self::enclaves(), [1, 3, 5]);
+
+        $this->assertSame(["A", "C", "E"], array_column($r["paradas"], "nombre"), "D no tiene tarifa con ninguna");
+        $this->assertSame([0, 2], [$r["sube"], $r["baja"]]);
+    }
 }

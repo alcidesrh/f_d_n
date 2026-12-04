@@ -1,7 +1,7 @@
 <!--
   Resumen de la compra en el pago: cuánto tiempo queda para pagar, cada viaje
   (ida y regreso) como una tarjeta con la ruta, la fecha y hora de subida y
-  los asientos con su precio, y el total. Debajo del total, la moneda en que
+  los asientos con su precio (el total va en el botón de pagar). La moneda en que
   se cobra la tarjeta (`v-model:moneda`): quetzales por defecto o dólares con
   la tasa de la configuración; la factura sale siempre en quetzales.
 -->
@@ -150,40 +150,13 @@
       </div>
     </div>
 
-    <!-- Total (en móvil no: ya va en el botón de pagar; queda solo el aviso de la factura). -->
+    <!-- El total va en el botón de pagar; aquí solo el aviso de la factura si se cobra en dólares. -->
     <p
       v-if="enDolares"
-      class="m-0 flex items-start gap-1 text-xs leading-relaxed text-muted-color lg:hidden"
+      class="m-0 flex items-start gap-1 text-xs leading-relaxed text-muted-color"
     >
       <icon name="info" size="0.9rem" class="mt-px" />{{ t("pago.facturaQuetzales") }}
     </p>
-    <div class="rounded-xl bg-marca-900 px-4 py-3 text-white max-lg:hidden">
-      <div class="flex items-baseline justify-between gap-2">
-        <span class="font-medium">{{ t("pago.total") }}</span>
-        <span class="text-2xl font-bold tabular-nums">{{
-          totalCobro?.texto ?? "—"
-        }}</span>
-      </div>
-      <p class="m-0 mt-0.5 text-right text-xs opacity-80">
-        {{
-          t(
-            "pago.totalDetalle",
-            { asientos: carrito.asientos },
-            carrito.asientos,
-          )
-        }}
-      </p>
-      <div
-        v-if="enDolares"
-        class="mt-2 border-t border-white/20 pt-2 text-xs leading-relaxed opacity-90"
-      >
-        <p class="m-0 flex items-start gap-1">
-          <icon name="info" size="0.9rem" class="mt-px" />{{
-            t("pago.facturaQuetzales")
-          }}
-        </p>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -252,9 +225,6 @@ const monedas = [
 ];
 const dolares = computed(() => carrito.carrito?.totalDolares ?? null);
 const enDolares = computed(() => moneda.value === "USD" && !!dolares.value);
-const totalCobro = computed(
-  () => (enDolares.value ? dolares.value : carrito.carrito?.total) ?? null,
-);
 </script>
 
 <style scoped>

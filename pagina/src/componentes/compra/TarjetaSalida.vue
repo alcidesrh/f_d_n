@@ -1,11 +1,13 @@
 <!--
   Una salida de la lista. El recorrido del bus (`RecorridoSalida`) con las horas
-  del viaje del cliente (ADR-030: «≈» las estimadas, «+1» si llega otro día) y, si
+  del viaje del cliente (ADR-030: «≈» las estimadas) y, si
   hace un tramo, el resto del recorrido tenue. Al lado, en una tarjeta ancha, o
   debajo, en una angosta (container queries sobre la tarjeta, no la ventana): el
-  precio (si se vende la Clase B, el de cada clase con su nombre), los libres y
+  precio (si se vende la Clase B, el de cada planta: «Planta baja», «Planta alta»), los libres y
   ocupados y el botón. Es el encabezado del acordeón: al tocarla se abre el panel
-  con todas las paradas (`ParadasSalida`) y el croquis (slot por defecto).
+  con el croquis (slot por defecto): el botón «Elegir asiento» se estira sobre toda
+  la cabecera. Debajo del recorrido, bajo el destino, «Hora en paradas» abre todas
+  las paradas con su hora (`ParadasSalida`), sin abrir la salida.
 -->
 <template>
   <article
@@ -18,24 +20,20 @@
           : 'border-surface-200'
     "
   >
-    <h3 class="m-0">
-      <button
-        :id="`${idBase}-cab`"
-        type="button"
-        class="cabecera"
-        :aria-expanded="abierta"
-        :aria-controls="`${idBase}-panel`"
-        :disabled="agotada"
-        @click="emit('alternar')"
-      >
-        <RecorridoSalida :s="s" />
+    <!-- El botón (en «Elegir asiento») cubre toda la cabecera; «Hora en paradas» va encima, aparte. -->
+    <div class="cabecera" :class="{ 'cabecera--agotada': agotada }">
+      <!-- Encima del botón (para los globos de las paradas): tocarlo también abre la salida, salvo «Hora en paradas». -->
+      <div class="viaje" @click="alTocarViaje">
+        <RecorridoSalida :id="`${idBase}-resumen`" :s="s" />
+        <ParadasSalida :s="s" class="pie" />
+      </div>
 
-        <span class="lado">
-          <!-- Con Clase B, el precio de cada clase con su nombre. -->
+      <span class="lado">
+          <!-- Con Clase B, el precio de cada planta (B, la baja; A, la alta). -->
           <span class="precios">
             <template v-if="conClaseB">
               <span v-for="c in precios" :key="c.clase" class="precio precio--clase">
-                <span class="precio__clase">{{ t("salidas.clase", { clase: c.clase }) }}</span>
+                <span class="precio__clase">{{ c.clase === "B" ? t("croquis.plantaBaja") : t("croquis.plantaAlta") }}</span>
                 <span class="precio__importe">{{ c.precio.texto }}</span>
               </span>
             </template>
@@ -54,13 +52,23 @@
             </template>
           </span>
 
-          <span class="accion"
-            ><icon name="armchair" size="1rem" />{{ abierta ? t("salidas.ocultar") : t("salidas.elegir")
-            }}<icon :name="abierta ? 'chevron-up' : 'chevron-down'" size="1rem"
-          /></span>
+          <h3 class="accion-titulo">
+            <button
+              :id="`${idBase}-cab`"
+              type="button"
+              class="accion"
+              :aria-expanded="abierta"
+              :aria-controls="`${idBase}-panel`"
+              :aria-describedby="`${idBase}-resumen`"
+              :disabled="agotada"
+              @click="emit('alternar')"
+            >
+              <icon name="armchair" size="1rem" />{{ abierta ? t("salidas.ocultar") : t("salidas.elegir")
+              }}<icon :name="abierta ? 'chevron-up' : 'chevron-down'" size="1rem" />
+            </button>
+          </h3>
         </span>
-      </button>
-    </h3>
+    </div>
 
     <Transition :css="false" @enter="alEntrar" @leave="alSalir">
       <div v-if="abierta" class="overflow-hidden">
@@ -70,7 +78,6 @@
           :aria-labelledby="`${idBase}-cab`"
           class="border-t border-t-surface-200 bg-surface-50/60"
         >
-          <ParadasSalida :s="s" class="mx-3 mt-3 md:mx-4 md:mt-4" />
           <slot />
         </div>
       </div>
@@ -125,6 +132,10 @@ function alSalir(el: Element, hecho: () => void) {
   });
 }
 
+function alTocarViaje(e: MouseEvent) {
+  if (!agotada.value && !(e.target as Element).closest(".pie")) emit("alternar");
+}
+
 /** Precio de cada clase que se vende en línea (A antes que B). */
 const precios = computed(() =>
   [...props.s.clases].sort((a, b) => a.clase.localeCompare(b.clase)),
@@ -149,26 +160,51 @@ const pocos = computed(
   container: salida / inline-size;
 }
 .cabecera {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0.625rem;
-  width: 100%;
   padding: 0.75rem 0.875rem;
-  border: 0;
-  background: transparent;
   color: var(--p-text-color);
-  font: inherit;
-  text-align: left;
   cursor: pointer;
 }
-.cabecera:disabled {
+.cabecera--agotada {
   cursor: not-allowed;
   opacity: 0.6;
 }
-.cabecera:focus-visible {
+.viaje {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.pie {
+  cursor: default;
+}
+.accion-titulo {
+  grid-area: accion;
+  justify-self: end;
+  margin: 0;
+  font: inherit;
+}
+/* El botón cubre toda la cabecera (se toca en cualquier parte). */
+.accion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+}
+.accion:focus-visible {
+  outline: none;
+}
+.accion:focus-visible::after {
   outline: 2px solid var(--color-acento-500);
   outline-offset: -3px;
-  border-radius: 1rem;
+}
+.accion:disabled {
+  cursor: not-allowed;
 }
 
 /* Angosta: debajo del recorrido, el precio a la izquierda y el botón a la derecha; los libres, abajo. */
@@ -221,8 +257,6 @@ const pocos = computed(
   color: var(--p-slate-600);
 }
 .accion {
-  grid-area: accion;
-  justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -234,6 +268,8 @@ const pocos = computed(
   font-weight: 500;
   color: var(--p-slate-800);
   white-space: nowrap;
+  font-family: inherit;
+  cursor: inherit;
 }
 
 @container salida (width >= 28rem) {
@@ -270,7 +306,7 @@ const pocos = computed(
   .cupo {
     justify-content: flex-end;
   }
-  .accion {
+  .accion-titulo {
     margin-top: 0.375rem;
   }
 }

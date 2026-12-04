@@ -155,9 +155,10 @@ watch([() => props.elementos, () => props.elegidos.join()], () => void nextTick(
 <style scoped>
 /*
  * Algo más grande que `xs`, para que el azul del asiento elegido se distinga. Con dos plantas
- * lado a lado, entre ellas caben las etiquetas de ambas.
+ * lado a lado (siempre, aunque el resumen sea angosto), entre ellas caben las etiquetas de ambas.
  */
 .croquis-elegidos :deep(.bm) {
+  flex-wrap: nowrap;
   --bm-cell: 1rem;
   --bm-gap: 0.14rem;
   column-gap: 4.75rem;

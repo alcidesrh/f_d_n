@@ -22,8 +22,8 @@
         ><template #icon><icon name="filter-alt-off-outline" class="mr-1" /></template
       ></Button>
     </div>
-    <!-- Filtros: el calendario sin días (la fecha es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
-    <CalendarioSalidas :grilla="false" :empresas="false" :dias="false" extra-en-linea>
+    <!-- Filtros: el calendario sin días (la fecha, vacía al entrar, es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
+    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="false" :empresas="false" :dias="false" extra-en-linea vaciable>
       <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3" role="group" aria-label="Id, asiento y clase">
         <label class="filtro-campo">
@@ -311,6 +311,8 @@ const soloAnulados = computed(() => borrador.estados.length === 1 && borrador.es
 
 // La empresa sale de los controles del calendario (también acota las salidas del buscador).
 const calendario = useCalendarioSalidasStore();
+/** Al entrar, sin fecha: los boletos de cualquier día, los últimos creados primero. */
+const sinFecha = ref(true);
 watch(
   () => calendario.empresa,
   (e) => (borrador.empresa = e),
@@ -327,7 +329,7 @@ watch(
   { immediate: true },
 );
 /** Las salidas de la ruta fijada que se ven, por hora. */
-const horarios = computed<SalidaCalendario[]>(() => (calendario.fijada === null ? [] : calendario.visibles.filter((s) => s.rutaId === calendario.fijada).sort((a, b) => a.fecha.localeCompare(b.fecha))));
+const horarios = computed<SalidaCalendario[]>(() => (calendario.fijada === null || sinFecha.value ? [] : calendario.visibles.filter((s) => s.rutaId === calendario.fijada).sort((a, b) => a.fecha.localeCompare(b.fecha))));
 const etiquetaHorario = (s: SalidaCalendario) => {
   const bus = s.busId !== null ? calendario.busPorId.get(s.busId)?.codigo : null;
   return [horaMinuto(s.fecha), bus ? `bus ${bus}` : null].filter(Boolean).join(" · ");
@@ -395,7 +397,7 @@ watch(
 );
 // Otro día: la lista vuelve a la primera página y la salida elegida, si era de otro día, se suelta.
 watch(
-  () => calendario.fecha,
+  () => [calendario.fecha, sinFecha.value],
   () => {
     pagina.value = { ...pagina.value, pagina: 1 };
     // Los horarios son del día visto: al cambiarlo, la salida elegida se suelta.
@@ -409,8 +411,8 @@ function paginar(e: { page: number; rows: number }) {
 }
 
 // —— Datos ——
-/** La fecha del calendario es el día de las salidas (sus boletos en cualquier fecha de venta). */
-const consulta = computed(() => aQuery({ ...aplicado.value, fecha: calendario.fecha }, pagina.value));
+/** La fecha del calendario es el día de las salidas (sus boletos en cualquier fecha de venta); sin ella, cualquier día. */
+const consulta = computed(() => aQuery({ ...aplicado.value, fecha: sinFecha.value ? null : calendario.fecha }, pagina.value));
 let pedido = 0;
 async function cargar() {
   const n = ++pedido;
@@ -598,11 +600,11 @@ onMounted(async () => {
     display: flex;
   }
 }
-/* Separa los grupos de acciones (un trazo vertical entre ellos). */
+/* Separa los grupos de acciones: un trazo vertical con aire a cada lado. */
 .acciones-separador {
   align-self: stretch;
   width: 1px;
-  margin: 0 0.25rem;
+  margin: 0.25rem 1rem;
   background: var(--p-surface-300);
 }
 .acciones-botones :deep(.p-button) {

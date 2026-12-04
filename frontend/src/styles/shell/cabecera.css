@@ -57,6 +57,7 @@
 .brand {
   display: none;
   flex: 0 0 auto;
+  margin-left: 1rem;
   place-items: center;
   position: relative;
   & > * {
@@ -135,16 +136,16 @@
 /* Historial de navegación: secundario (la página ya muestra su título y el
    navegador tiene "atrás"); hasta `lg` no cabe junto a las acciones. Junto
    al botón del menú, y en su lugar cuando el sidebar izquierdo está visible. */
+/* La ruta de navegación, al centro de la cabecera. */
 .header-crumbs {
-  flex: 1;
+  flex: 0 1 auto;
   display: none;
   @variant lg {
     display: flex;
-    transform: translateX(calc(-50px * (1 - var(--sb-left-h, 0))));
   }
+  justify-content: center;
   align-items: center;
   min-width: 0;
-  margin-left: 1rem;
 }
 /* Si no caben, se recortan por el principio: lo último visitado queda a la vista. */
 .crumbs {

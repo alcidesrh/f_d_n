@@ -42,8 +42,8 @@ export interface DatosMapa {
 /** Colores de los caminos (se repiten si hay más): distintos entre sí y legibles sobre el mapa claro. */
 export const COLORES = ['#ea580c', '#2563eb', '#16a34a', '#9333ea', '#db2777', '#0d9488', '#ca8a04', '#dc2626', '#4f46e5', '#0891b2']
 
-/** La trayectoria del viaje elegido: el azul de la marca, el mismo de la línea del cliente en la lista de salidas. */
-export const COLOR_VIAJE = '#1d4ed8'
+/** Las rutas, siempre del azul de la marca y discontinuas; al pasar por una, se ve sola. */
+export const AZUL = '#1d4ed8'
 
 /** Un camino por enclaves (ids en orden) con su color, su carril y sus líneas. */
 export interface Camino {
@@ -322,7 +322,7 @@ export function vista(datos: DatosMapa, origen: number | null, destino: number |
   if (origen === null || !porId.has(origen)) {
     const deHoy = rutasDeHoy(datos, caminoDe, porId)
     if (deHoy.length) {
-      const caminos = coloreados(deHoy)
+      const caminos = coloreados(deHoy).map((c) => ({ ...c, color: AZUL }))
       const puntas = puntasDe(caminos)
       return { ...nada, red: [], caminos, puntos: puntas, extremos: puntas, hoy: true }
     }
@@ -343,11 +343,12 @@ export function vista(datos: DatosMapa, origen: number | null, destino: number |
 
   if (destinoUbicado === null) {
     // Solo con origen: un camino por destino final (los que llegan a medio camino de otro ya se ven en él).
-    const caminos = coloreados(
+    const lista = coloreados(
       maximos(tramos)
         .sort((a, b) => b.length - a.length)
         .map((c) => ({ enclaves: c, nombre: `${salida.nombre} → ${porId.get(c.at(-1)!)!.nombre}` })),
     )
+    const caminos = lista.map((c) => ({ ...c, color: AZUL }))
     const extremos = [salida, ...estaciones(caminos.map((c) => c.enclaves.at(-1)!))]
     return { ...nada, red: red(), caminos, puntos: extremos, extremos }
   }
@@ -358,7 +359,7 @@ export function vista(datos: DatosMapa, origen: number | null, destino: number |
   return {
     ...nada,
     red: red(),
-    caminos: [{ clave: elegido.join('-'), enclaves: elegido, color: COLOR_VIAJE, carril: 0, nombre: null, lineas: lineas(elegido) }],
+    caminos: [{ clave: elegido.join('-'), enclaves: elegido, color: AZUL, carril: 0, nombre: null, lineas: lineas(elegido) }],
     puntos: estaciones(elegido),
     extremos: [salida, llegada],
     intermedios: repartido(estaciones(elegido.slice(1, -1))),
@@ -371,10 +372,10 @@ export type Caja = readonly [number, number, number, number]
 /**
  * Dónde va cada etiqueta del mapa para que no se pisen: en orden de prioridad, en el
  * primero de sus lugares posibles (a la derecha del punto, a la izquierda…) que no
- * toque a las ya puestas ni se salga del mapa. -1: no cabe en ninguno (se esconde).
+ * toque a las ya puestas (ni a las `ocupadas`: los botones del mapa) ni se salga del mapa. -1: no cabe en ninguno (se esconde).
  */
-export function sinChoques(lugares: ReadonlyArray<readonly Caja[]>, mapa: Caja, margen = 2): number[] {
-  const puestas: Caja[] = []
+export function sinChoques(lugares: ReadonlyArray<readonly Caja[]>, mapa: Caja, margen = 2, ocupadas: readonly Caja[] = []): number[] {
+  const puestas: Caja[] = [...ocupadas]
   const dentro = ([x, y, w, h]: Caja) => x >= mapa[0] && y >= mapa[1] && x + w <= mapa[0] + mapa[2] && y + h <= mapa[1] + mapa[3]
   const choca = ([x, y, w, h]: Caja) => puestas.some(([a, b, c, d]) => x < a + c + margen && a < x + w + margen && y < b + d + margen && b < y + h + margen)
   return lugares.map((opciones) => {
@@ -382,4 +383,52 @@ export function sinChoques(lugares: ReadonlyArray<readonly Caja[]>, mapa: Caja, 
     if (k >= 0) puestas.push(opciones[k]!)
     return k
   })
+}
+
+/** Web Mercator en unidades del mundo a zoom 0 (512 px de lado, como MapLibre). */
+const MUNDO = 512
+const aMercator = ([lat, lng]: LatLng): [number, number] => [((lng + 180) / 360) * MUNDO, ((180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360) * MUNDO]
+const deMercator = ([x, y]: [number, number]): LatLng => [(360 / Math.PI) * Math.atan(Math.exp(((180 - (y / MUNDO) * 360) * Math.PI) / 180)) - 90, (x / MUNDO) * 360 - 180]
+
+export interface Encuadre {
+  centro: LatLng
+  zoom: number
+  /** Grados como el `bearing` de MapLibre: negativo, el mapa girado en el sentido del reloj. */
+  giro: number
+}
+
+/**
+ * Centro y zoom para que los puntos quepan con el mapa girado `giro` grados (con
+ * `margen` px). `fitBounds` de MapLibre gira la caja de latitud y longitud, no los
+ * puntos: girado encuadra peor que derecho.
+ */
+export function encuadreGirado(puntos: readonly LatLng[], ancho: number, alto: number, margen: number, giro: number, maxZoom = 10): Encuadre | null {
+  if (!puntos.length) return null
+  const a = (-giro * Math.PI) / 180
+  const [c, s] = [Math.cos(a), Math.sin(a)]
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
+  for (const p of puntos) {
+    const [x, y] = aMercator(p)
+    const [gx, gy] = [x * c - y * s, x * s + y * c]
+    ;[x0, x1, y0, y1] = [Math.min(x0, gx), Math.max(x1, gx), Math.min(y0, gy), Math.max(y1, gy)]
+  }
+  const escala = Math.min((ancho - 2 * margen) / Math.max(x1 - x0, 1e-9), (alto - 2 * margen) / Math.max(y1 - y0, 1e-9))
+  // El centro de la caja girada, de vuelta sin girar.
+  const [gx, gy] = [(x0 + x1) / 2, (y0 + y1) / 2]
+  return { centro: deMercator([gx * c + gy * s, -gx * s + gy * c]), zoom: Math.min(maxZoom, Math.log2(escala)), giro }
+}
+
+/**
+ * El encuadre con el giro (hasta `maximo` grados a cada lado) en que los puntos
+ * se ven más grandes; derecho si girado no ganan al menos `ganancia` niveles de zoom.
+ */
+export function mejorEncuadre(puntos: readonly LatLng[], ancho: number, alto: number, margen: number, { maximo = 45, ganancia = 0.15 } = {}): Encuadre | null {
+  const derecho = encuadreGirado(puntos, ancho, alto, margen, 0)
+  if (!derecho) return null
+  let mejor = derecho
+  for (let giro = -maximo; giro <= maximo; giro++) {
+    const e = encuadreGirado(puntos, ancho, alto, margen, giro)!
+    if (e.zoom > mejor.zoom + 1e-6 || (Math.abs(e.zoom - mejor.zoom) < 1e-6 && Math.abs(giro) < Math.abs(mejor.giro))) mejor = e
+  }
+  return mejor.zoom - derecho.zoom >= ganancia ? mejor : derecho
 }
