@@ -5,7 +5,9 @@
 -->
 <template>
   <form class="flex flex-col gap-3 py-2 md:py-4" @submit.prevent>
-    <div class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr_auto]">
+    <div
+      class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-3 lg:grid-cols-[1fr_auto_1fr_auto]"
+    >
       <label class="col-start-1 flex min-w-0 flex-col gap-1.5">
         <SelectorEstacion
           v-model="busqueda.origen"
@@ -17,7 +19,7 @@
           @abrir="empezar"
         />
       </label>
-
+      <!--
       <Button
         type="button"
         severity="secondary"
@@ -30,9 +32,11 @@
         @click="invertir"
       >
         <icon name="arrows-exchange" class="rotate-90 lg:rotate-0" />
-      </Button>
+      </Button> -->
 
-      <label class="col-start-1 flex min-w-0 flex-col gap-1.5 lg:col-start-3 lg:row-start-1">
+      <label
+        class="col-start-1 flex min-w-0 flex-col gap-1.5 lg:col-start-3 lg:row-start-1"
+      >
         <SelectorEstacion
           v-model="busqueda.destino"
           :grupos="gruposDestino"
@@ -45,74 +49,82 @@
       </label>
 
       <!-- Debajo de origen y destino en móvil; en escritorio, al final de la misma fila. -->
-      <label class="col-span-2 flex cursor-pointer select-none items-center gap-2 justify-self-start lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:pb-2.5 lg:pl-2">
+      <label
+        class="col-span-2 flex cursor-pointer select-none items-center gap-2 justify-self-start lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:pb-2.5 lg:pl-2"
+      >
         <ToggleSwitch v-model="busqueda.idaVuelta" :input-id="`${id}-iv`" />
-        <span class="whitespace-nowrap text-sm font-medium">{{ t('buscador.idaVuelta') }}</span>
+        <span class="whitespace-nowrap text-sm font-medium">{{
+          t("buscador.idaVuelta")
+        }}</span>
       </label>
     </div>
   </form>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import * as api from '@/api'
-import { diaISO, porDepartamento } from '@/modelo'
-import type { Estacion } from '@/tipos'
-import { useViaje } from '@/viaje'
-import SelectorEstacion from './SelectorEstacion.vue'
+import { computed, onMounted, ref, useId, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import * as api from "@/api";
+import { diaISO, porDepartamento } from "@/modelo";
+import type { Estacion } from "@/tipos";
+import { useViaje } from "@/viaje";
+import SelectorEstacion from "./SelectorEstacion.vue";
 
-const { t, locale } = useI18n()
-const id = useId()
-const viaje = useViaje()
-const busqueda = viaje.busqueda
+const { t, locale } = useI18n();
+const id = useId();
+const viaje = useViaje();
+const busqueda = viaje.busqueda;
 
-const origenes = ref<Estacion[]>([])
-const destinos = ref<Estacion[]>([])
-const cargandoOrigenes = ref(false)
-const cargandoDestinos = ref(false)
+const origenes = ref<Estacion[]>([]);
+const destinos = ref<Estacion[]>([]);
+const cargandoOrigenes = ref(false);
+const cargandoDestinos = ref(false);
 
-const gruposOrigen = computed(() => porDepartamento(origenes.value, t('buscador.otros'), locale.value))
-const gruposDestino = computed(() => porDepartamento(destinos.value, t('buscador.otros'), locale.value))
+const gruposOrigen = computed(() =>
+  porDepartamento(origenes.value, t("buscador.otros"), locale.value),
+);
+const gruposDestino = computed(() =>
+  porDepartamento(destinos.value, t("buscador.otros"), locale.value),
+);
 
 onMounted(async () => {
   // La ida empieza hoy (también si lo guardado de otra visita ya pasó).
-  const hoy = diaISO(new Date())
-  if (!busqueda.fecha || busqueda.fecha < hoy) viaje.ponerFecha('ida', hoy)
-  cargandoOrigenes.value = true
+  const hoy = diaISO(new Date());
+  if (!busqueda.fecha || busqueda.fecha < hoy) viaje.ponerFecha("ida", hoy);
+  cargandoOrigenes.value = true;
   try {
-    origenes.value = await api.estaciones()
-    viaje.recordarNombres(origenes.value)
-    if (busqueda.origen) await cargarDestinos(busqueda.origen)
+    origenes.value = await api.estaciones();
+    viaje.recordarNombres(origenes.value);
+    if (busqueda.origen) await cargarDestinos(busqueda.origen);
   } catch {
-    origenes.value = []
+    origenes.value = [];
   } finally {
-    cargandoOrigenes.value = false
+    cargandoOrigenes.value = false;
   }
-})
+});
 
 async function cargarDestinos(origen: number | null) {
   if (!origen) {
-    destinos.value = []
-    return
+    destinos.value = [];
+    return;
   }
-  cargandoDestinos.value = true
+  cargandoDestinos.value = true;
   try {
-    destinos.value = await api.destinos(origen)
-    viaje.recordarNombres(destinos.value)
+    destinos.value = await api.destinos(origen);
+    viaje.recordarNombres(destinos.value);
   } catch {
-    destinos.value = []
+    destinos.value = [];
   } finally {
-    cargandoDestinos.value = false
+    cargandoDestinos.value = false;
   }
 }
 
 watch(
   () => busqueda.origen,
   (o) => {
-    if (!o) destinos.value = []
+    if (!o) destinos.value = [];
   },
-)
+);
 
 /**
  * Desplegar el origen empieza la compra: en móvil pasa a ocupar toda la pantalla (sin
@@ -120,19 +132,21 @@ watch(
  * bajo el campo ya en su nuevo lugar.
  */
 function empezar() {
-  if (!viaje.enCompra && window.matchMedia('(max-width: 767.98px)').matches) window.scrollTo({ top: 0 })
-  viaje.empezar()
+  if (!viaje.enCompra && window.matchMedia("(max-width: 767.98px)").matches)
+    window.scrollTo({ top: 0 });
+  viaje.empezar();
 }
 
 async function cambioOrigen(origen: number | null) {
-  await cargarDestinos(origen)
-  if (!destinos.value.some((d) => d.id === busqueda.destino)) busqueda.destino = null
+  await cargarDestinos(origen);
+  if (!destinos.value.some((d) => d.id === busqueda.destino))
+    busqueda.destino = null;
 }
 
 async function invertir() {
-  const [o, d] = [busqueda.destino, busqueda.origen]
-  busqueda.origen = o
-  await cargarDestinos(o)
-  busqueda.destino = destinos.value.some((x) => x.id === d) ? d : null
+  const [o, d] = [busqueda.destino, busqueda.origen];
+  busqueda.origen = o;
+  await cargarDestinos(o);
+  busqueda.destino = destinos.value.some((x) => x.id === d) ? d : null;
 }
 </script>

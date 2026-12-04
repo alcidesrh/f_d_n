@@ -18,7 +18,7 @@
 
     <!-- En móvil, con la compra en curso, la compra ocupa toda la pantalla: sin portada ni contenido informativo. -->
     <section
-      class="bg-gradient-to-br from-marca-950 via-marca-900 to-marca-800 text-white"
+      class="hidden md:block bg-gradient-to-br from-marca-950 via-marca-900 to-marca-800 text-white"
       :class="{ 'max-md:hidden': viaje.enCompra }"
     >
       <div class="contenedor pb-20 pt-6 md:pb-28 md:pt-12">
@@ -34,7 +34,7 @@
     </section>
 
     <section
-      class="contenedor relative -mt-16 max-md:px-0 md:-mt-20"
+      class="contenedor relative mt-0 md:-mt-16 max-md:px-0 md:-mt-20"
       :class="{ 'z-[30]': viaje.completa, 'max-md:mt-0': viaje.enCompra }"
     >
       <div class="panel shadow-lg max-md:rounded-none max-md:border-x-0">
@@ -88,6 +88,21 @@
       >
         {{ t("barra.ventaSuspendida") }}
       </Message>
+    </section>
+    <section
+      class="sm:block md:block bg-gradient-to-br from-marca-950 via-marca-900 to-marca-800 text-white"
+      :class="{ 'max-md:hidden': viaje.enCompra }"
+    >
+      <div class="contenedor pb-20 pt-6 md:pb-28 md:pt-12">
+        <h1
+          class="m-0 max-w-3xl text-2xl font-bold leading-tight tracking-tight md:text-4xl lg:text-5xl"
+        >
+          {{ t("inicio.titulo") }}
+        </h1>
+        <p class="m-0 mt-2 max-w-2xl text-sm text-blue-100 md:mt-3 md:text-lg">
+          {{ t("inicio.subtitulo") }}
+        </p>
+      </div>
     </section>
 
     <ProximosViajes
