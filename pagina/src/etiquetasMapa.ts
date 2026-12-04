@@ -7,6 +7,9 @@
  * viaje van con un chip claro, que no compite con el de las puntas. Esquivan los
  * botones del mapa y lo marcado con `data-obstaculo` encima de él. Al pasar el
  * puntero por una se avisa (`alPasar`) y con `solo` se ven únicamente las dadas.
+ * Con `ocultas`, nacen transparentes y quien las usa decide cuándo se ven (el ciclo de
+ * rutas): ocultarlas después de creadas dejaría verlas un instante si el CSS anima la
+ * opacidad («reducir movimiento» deja transiciones de 0.01 ms en todo).
  */
 import type { Map as MapaLibre, Marker } from 'maplibre-gl'
 import { aLngLat, type LatLng } from '@/shared/mapa/geo'
@@ -43,6 +46,7 @@ export class EtiquetasMapa {
   constructor(
     private readonly mapa: MapaLibre,
     private readonly alPasar: (clave: string | null) => void = () => {},
+    private readonly ocultas = false,
   ) {
     mapa.on('moveend', this.alSoltar)
     mapa.on('resize', this.alSoltar)
@@ -110,6 +114,7 @@ export class EtiquetasMapa {
     el.className = 'mapa-etiqueta'
     el.setAttribute('aria-hidden', 'true')
     const chip = document.createElement('div')
+    if (this.ocultas) chip.style.opacity = '0'
     el.append(chip)
     chip.addEventListener('mouseenter', () => this.alPasar(p.etiqueta.clave))
     chip.addEventListener('mouseleave', () => this.alPasar(null))

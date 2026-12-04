@@ -1,6 +1,6 @@
 /**
  * Las rutas de hoy en el mapa del inicio sin búsqueda, una por una y sin fin: aparece
- * el origen con su nombre, la línea se dibuja hasta el destino en 2.5 a 4 segundos
+ * el origen con su nombre, la línea se dibuja hasta el destino en 1 a 2.5 segundos
  * según su largo (`trazo.ts`) y al pasar va develando las paradas; medio segundo
  * después de llegar se desvanece y, ya desvanecida, aparece el origen de la siguiente.
  * Se dibuja en un SVG encima del mapa, con GSAP: MapLibre no repinta nada mientras
@@ -55,7 +55,8 @@ export class CicloRutas {
     this.svg.setAttribute('aria-hidden', 'true')
     // Encima del lienzo del mapa y debajo de las etiquetas (marcadores del mismo contenedor, después).
     mapa.getCanvas().after(this.svg)
-    this.etiquetas = new EtiquetasMapa(mapa)
+    // Los nombres nacen ocultos: cada uno aparece cuando la línea llega a su parada.
+    this.etiquetas = new EtiquetasMapa(mapa, undefined, true)
     mapa.on('move', this.proyectar)
     this.observador = new IntersectionObserver(([e]) => this.ver(!!e?.isIntersecting))
     this.observador.observe(mapa.getContainer())
@@ -119,7 +120,6 @@ export class CicloRutas {
         return c ? [[i, c] as const] : []
       }),
     )
-    for (const c of chips.values()) c.style.opacity = '0'
 
     const turno: Turno = { ruta, grupo, trazos, puntos, avance: { f: 0 }, pantalla: [], en: [], tl: gsap.timeline({ onComplete: () => this.siguiente() }) }
     this.ubicar(turno)
