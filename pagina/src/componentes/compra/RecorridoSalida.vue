@@ -1,6 +1,6 @@
 <!--
   El recorrido de una salida en la lista (ADR-030): una línea con un bus en cada
-  punta y un punto por parada; arriba de cada una su hora («≈» si es estimada) y
+  punta y un punto por parada (las de en medio, solo si su nombre cabe); arriba de cada una su hora («≈» si es estimada) y
   abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
   las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
   Si el viaje del cliente es un tramo, lo que queda fuera se ve más tenue, salvo
@@ -63,7 +63,7 @@
             stroke-width="1.3"
           />
         </svg>
-        <span v-if="i !== 0 && i !== ultima" class="punto" />
+        <span v-if="i !== 0 && i !== ultima && nombrada(i)" class="punto" />
       </span>
       <span
         v-for="(p, i) in paradas"
@@ -73,13 +73,14 @@
         :style="{ left: `${disp?.rotulos[i]?.izquierda ?? 0}px` }"
         :title="globo(i) ?? p.nombre ?? undefined"
       >
-        <span v-if="horas[i]" class="hora"
-          ><template v-if="horas[i]!.aprox">≈</template>{{ horas[i]!.hora
+        <span v-if="horas[i]" class="hora">
+          <!-- <template v-if="horas[i]!.aprox">≈</template> -->
+          {{ horas[i]!.hora
           }}<small v-if="horas[i]!.periodo">{{
             horas[i]!.periodo
           }}</small></span
         >
-        <span class="nombre" :style="recorte(i)">{{
+        <span class="nombre text-md! mt-1" :style="recorte(i)">{{
           nombreCorto(p.nombre)
         }}</span>
       </span>
@@ -393,13 +394,13 @@ onBeforeUnmount(() => observador?.disconnect());
 /* Donde sube y baja el cliente: lo que manda. */
 .rotulo--cliente .hora {
   font-size: 1rem;
-  font-weight: 700;
-  color: var(--p-slate-800);
+  font-weight: 600;
+  color: var(--p-slate-600);
 }
 .rotulo--cliente .nombre {
-  font-size: 0.8125rem;
+  font-size: 0.9825rem;
   font-weight: 600;
-  color: var(--p-slate-800);
+  color: var(--p-slate-600);
 }
 .recorrido--tramo .rotulo--cliente .nombre {
   color: var(--color-marca-800);

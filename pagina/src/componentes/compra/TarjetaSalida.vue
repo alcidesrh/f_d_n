@@ -10,7 +10,7 @@
 -->
 <template>
   <article
-    class="tarjeta overflow-hidden rounded-2xl border bg-surface-0 shadow-tarjeta transition-colors"
+    class="tarjeta overflow-hidden rounded-none md:rounded-2xl border bg-surface-0 shadow-tarjeta transition-colors"
     :class="
       elegida
         ? 'border-2 border-acento-500 bg-acento-50 shadow-md ring-2 ring-acento-500/40'
@@ -27,45 +27,69 @@
       </div>
 
       <span class="lado">
-          <!-- Con Clase B, el precio de cada planta (B, la baja; A, la alta). -->
-          <span class="precios">
-            <template v-if="conClaseB">
-              <span v-for="c in precios" :key="c.clase" class="precio precio--clase">
-                <span class="precio__clase">{{ c.clase === "B" ? t("croquis.plantaBaja") : t("croquis.plantaAlta") }}</span>
-                <span class="precio__importe">{{ c.precio.texto }}</span>
-              </span>
-            </template>
-            <span v-else class="precio"><span class="precio__importe">{{ s.desde.texto }}</span></span>
-          </span>
-
-          <!-- Libres y ocupados (o lo elegido aquí). -->
-          <span class="cupo">
-            <span v-if="elegida" class="inline-flex items-center gap-1 font-semibold text-acento-700">
-              <icon name="armchair" size="0.95rem" />{{ t("salidas.elegida") }} · {{ elegida }}
-            </span>
-            <span v-else-if="agotada" class="font-semibold text-red-700">{{ t("salidas.agotado") }}</span>
-            <template v-else>
-              <span class="tabular-nums">{{ t("salidas.libresOcupados", { libres, ocupados }) }}</span>
-              <span v-if="pocos" class="font-semibold text-acento-700">{{ t("salidas.ultimos") }}</span>
-            </template>
-          </span>
-
-          <h3 class="accion-titulo">
-            <button
-              :id="`${idBase}-cab`"
-              type="button"
-              class="accion"
-              :aria-expanded="abierta"
-              :aria-controls="`${idBase}-panel`"
-              :aria-describedby="`${idBase}-resumen`"
-              :disabled="agotada"
-              @click="emit('alternar')"
+        <!-- Con Clase B, el precio de cada planta (B, la baja; A, la alta). -->
+        <span class="precios">
+          <template v-if="conClaseB">
+            <span
+              v-for="c in precios"
+              :key="c.clase"
+              class="precio precio--clase"
             >
-              <icon name="armchair" size="1rem" />{{ abierta ? t("salidas.ocultar") : t("salidas.elegir")
-              }}<icon :name="abierta ? 'chevron-up' : 'chevron-down'" size="1rem" />
-            </button>
-          </h3>
+              <span class="precio__clase">{{
+                c.clase === "B"
+                  ? t("croquis.plantaBaja")
+                  : t("croquis.plantaAlta")
+              }}</span>
+              <span class="precio__importe">{{ c.precio.texto }}</span>
+            </span>
+          </template>
+          <span v-else class="precio"
+            ><span class="precio__importe">{{ s.desde.texto }}</span></span
+          >
         </span>
+
+        <!-- Libres y ocupados (o lo elegido aquí). -->
+        <span class="cupo">
+          <span
+            v-if="elegida"
+            class="inline-flex items-center gap-1 font-semibold text-acento-700"
+          >
+            <icon name="armchair" size="0.95rem" />{{ t("salidas.elegida") }} ·
+            {{ elegida }}
+          </span>
+          <span v-else-if="agotada" class="font-semibold text-red-700">{{
+            t("salidas.agotado")
+          }}</span>
+          <template v-else>
+            <span class="tabular-nums">{{
+              t("salidas.libresOcupados", { libres, ocupados })
+            }}</span>
+            <span v-if="pocos" class="font-semibold text-acento-700">{{
+              t("salidas.ultimos")
+            }}</span>
+          </template>
+        </span>
+
+        <h3 class="accion-titulo">
+          <button
+            :id="`${idBase}-cab`"
+            type="button"
+            class="accion"
+            :aria-expanded="abierta"
+            :aria-controls="`${idBase}-panel`"
+            :aria-describedby="`${idBase}-resumen`"
+            :disabled="agotada"
+            @click="emit('alternar')"
+          >
+            <icon name="armchair" size="1rem" />{{
+              abierta ? t("salidas.ocultar") : t("salidas.elegir")
+            }}<icon
+              :name="abierta ? 'chevron-up' : 'chevron-down'"
+              size="1rem"
+            />
+          </button>
+        </h3>
+      </span>
     </div>
 
     <Transition :css="false" @enter="alEntrar" @leave="alSalir">
@@ -228,14 +252,14 @@ const pocos = computed(
   white-space: nowrap;
 }
 .precio__importe {
-  font-size: 1.25rem;
-  font-weight: 600;
+  /*font-size: 1.25rem;*/
+  font-weight: 700;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-  color: var(--p-slate-800);
+  color: var(--p-slate-600);
 }
 .precio--clase .precio__importe {
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 .precio__clase {
   font-size: 0.75rem;

@@ -5,7 +5,7 @@
   (`ListaSalidas`): la fecha, del ancho de origen y destino.
 -->
 <template>
-  <form class="flex flex-col gap-3 py-2 md:py-4" @submit.prevent>
+  <form class="flex flex-col gap-3 py-2 pt-5 md:py-4" @submit.prevent>
     <div
       class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-5 lg:grid-cols-[1fr_auto_1fr_auto]"
     >

@@ -25,16 +25,25 @@
       @click="calendario?.toggle($event)"
     >
       <icon name="calendar" size="1.15rem" class="shrink-0 text-marca-700" />
-      <span class="min-w-0 truncate first-letter:uppercase">{{ textoDia }}</span>
+      <span class="min-w-0 truncate first-letter:uppercase">{{
+        textoDia
+      }}</span>
       <span
         v-if="buscando"
         class="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-color"
         role="status"
       >
         {{ t("salidas.cargando") }}
-        <span class="block size-4 animate-spin rounded-full border-2 border-marca-700 border-t-transparent" />
+        <span
+          class="block size-4 animate-spin rounded-full border-2 border-marca-700 border-t-transparent"
+        />
       </span>
-      <icon v-else name="chevron-down" size="1.1rem" class="ml-auto shrink-0 text-muted-color" />
+      <icon
+        v-else
+        name="chevron-down"
+        size="1.1rem"
+        class="ml-auto shrink-0 text-muted-color"
+      />
     </button>
     <div
       v-if="leyenda.length"
@@ -44,9 +53,16 @@
         :id="`${idCampo}-leyenda`"
         class="m-0 flex list-none flex-col gap-0.5 p-0 text-sm font-semibold text-acento-700"
       >
-        <li v-for="g in leyenda" :key="g.hora" class="flex items-center gap-1.5">
+        <li
+          v-for="g in leyenda"
+          :key="g.hora"
+          class="flex items-center gap-1.5"
+        >
           <icon name="armchair" size="1rem" />{{
-            t("salidas.leyenda", { hora: g.hora, numeros: g.numeros.join(", ") })
+            t("salidas.leyenda", {
+              hora: g.hora,
+              numeros: g.numeros.join(", "),
+            })
           }}
         </li>
       </ul>
@@ -78,12 +94,19 @@
     modal
     :draggable="false"
     class="w-[min(56rem,calc(100vw-1rem))] max-md:!m-0 max-md:!h-dvh max-md:!max-h-none max-md:!w-screen max-md:!rounded-none"
-    :pt="{ content: { class: 'flex flex-1 flex-col gap-3 bg-surface-50 !pt-3' }, footer: { class: 'border-t border-surface-200 !pt-4' } }"
+    :pt="{
+      content: {
+        class: 'flex flex-1 flex-col gap-0 md:gap-3 bg-surface-50 !pt-3',
+      },
+      footer: { class: 'border-t border-surface-200 !pt-4' },
+    }"
     @update:visible="(v: boolean) => !v && cancelar()"
   >
     <template #header>
       <div class="min-w-0">
-        <p class="m-0 text-sm font-medium text-muted-color first-letter:uppercase">
+        <p
+          class="m-0 text-sm font-medium text-muted-color first-letter:uppercase"
+        >
           {{ etiqueta }} · {{ textoDia }}
         </p>
         <h2 class="m-0 text-lg font-bold leading-snug text-marca-900">
@@ -110,7 +133,10 @@
       class="panel m-0 flex items-center gap-3 !border-amber-300 !bg-amber-50 text-[0.95rem] font-medium text-amber-950"
       role="status"
     >
-      <span class="grid size-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-700"><icon name="calendar-off" size="1.3rem" /></span>{{ t("salidas.ninguna") }}
+      <span
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-700"
+        ><icon name="calendar-off" size="1.3rem" /></span
+      >{{ t("salidas.ninguna") }}
     </p>
     <ul
       v-else
@@ -185,7 +211,8 @@ const etiqueta = computed(() =>
 /** De dónde a dónde va este sentido (el regreso, al revés). */
 const tramo = computed(() => {
   const { origen, destino } = viaje.busqueda;
-  const [de, a] = props.sentido === "ida" ? [origen, destino] : [destino, origen];
+  const [de, a] =
+    props.sentido === "ida" ? [origen, destino] : [destino, origen];
   return `${(de && viaje.nombres[de]) ?? ""} → ${(a && viaje.nombres[a]) ?? ""}`;
 });
 
@@ -196,7 +223,10 @@ const leyenda = computed(() => {
   const s = e.salida;
   const h = hora(s.salida ?? s.salidaInicio, region.value);
   return asientosPorHora([
-    { hora: s.subeEnOrigen ? h : `≈${h}`, numeros: e.asientos.map((a) => a.numero) },
+    {
+      hora: s.subeEnOrigen ? h : `≈${h}`,
+      numeros: e.asientos.map((a) => a.numero),
+    },
   ]);
 });
 
@@ -220,7 +250,8 @@ const esperando = ref(false);
 const buscando = computed(
   () =>
     esperando.value &&
-    (lista.value.cargando || lista.value.clave !== viaje.claveDe(props.sentido)),
+    (lista.value.cargando ||
+      lista.value.clave !== viaje.claveDe(props.sentido)),
 );
 /** Con las salidas de la fecha ya cargadas, se abre el modal. */
 function abrirSiCargo() {
@@ -263,7 +294,10 @@ function editar() {
 /** Descarta lo elegido en el modal: la fecha y los asientos vuelven a como estaban. */
 function cancelar() {
   if (antes) {
-    Object.assign(viaje.busqueda, { fecha: antes.fecha, regreso: antes.regreso });
+    Object.assign(viaje.busqueda, {
+      fecha: antes.fecha,
+      regreso: antes.regreso,
+    });
     Object.assign(viaje.elegida, antes.elegida);
     // Ya: así se descarta la respuesta de la fecha descartada si aún no llegó.
     void viaje.buscar();
