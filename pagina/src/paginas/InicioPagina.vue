@@ -22,9 +22,9 @@
       class="hidden md:block bg-gradient-to-br from-marca-950 via-marca-900 to-marca-800 text-white"
       :class="{ 'max-md:hidden': viaje.enCompra }"
     >
-      <div class="contenedor pb-20 pt-6 md:pb-28 md:pt-12">
+      <div class="contenedor pb-20 pt-3 md:pb-28 md:pt-6">
         <h1
-          class="m-0 max-w-3xl text-2xl font-bold leading-tight tracking-tight md:text-4xl lg:text-5xl"
+          class="m-0 max-w-3xl text-xl font-bold leading-tight tracking-tight md:text-2xl lg:text-2xl"
         >
           {{ t("inicio.titulo") }}
         </h1>
