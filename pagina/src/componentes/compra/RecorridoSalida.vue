@@ -371,7 +371,7 @@ onBeforeUnmount(() => observador?.disconnect());
   align-self: end;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: var(--p-slate-500);
+  color: var(--p-slate-600);
 }
 .hora small {
   margin-left: 0.15em;
@@ -388,19 +388,19 @@ onBeforeUnmount(() => observador?.disconnect());
   grid-row: 3;
   align-self: start;
   font-size: 0.75rem;
-  color: var(--p-slate-500);
+  color: var(--p-slate-600);
 }
 
 /* Donde sube y baja el cliente: lo que manda. */
 .rotulo--cliente .hora {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--p-slate-600);
+  color: var(--p-slate-700);
 }
 .rotulo--cliente .nombre {
-  font-size: 0.9825rem;
-  font-weight: 600;
-  color: var(--p-slate-600);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--p-slate-700);
 }
 .recorrido--tramo .rotulo--cliente .nombre {
   color: var(--color-marca-800);

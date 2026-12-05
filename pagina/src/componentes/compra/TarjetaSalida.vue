@@ -83,10 +83,11 @@
           >
             <icon name="armchair" size="1rem" />{{
               abierta ? t("salidas.ocultar") : t("salidas.elegir")
-            }}<icon
+            }}
+            <!-- <icon
               :name="abierta ? 'chevron-up' : 'chevron-down'"
               size="1rem"
-            />
+            /> -->
           </button>
         </h3>
       </span>
@@ -253,10 +254,10 @@ const pocos = computed(
 }
 .precio__importe {
   /*font-size: 1.25rem;*/
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-  color: var(--p-slate-600);
+  color: var(--p-slate-700);
 }
 .precio--clase .precio__importe {
   font-size: 1rem;
@@ -279,12 +280,14 @@ const pocos = computed(
   align-items: center;
   gap: 0.375rem;
   padding: 0.375rem 0.75rem;
-  border: 1px solid var(--p-slate-700);
+  border: 1px solid var(--p-slate-400);
   border-radius: 0.5rem;
-  background: #fff;
+  background-color: var(--p-surface-100);
+  /*background: #fff;*/
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--p-slate-800);
+  /*color: var(--p-surface-0);*/
+  color: var(--p-slate-700);
   white-space: nowrap;
   font-family: inherit;
   cursor: inherit;
