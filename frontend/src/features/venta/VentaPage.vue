@@ -68,17 +68,9 @@
               <button v-for="e in store.empresas.length > 1 ? store.empresas : []" :key="e.id" type="button" class="rounded-full border px-2 py-[0.1rem] text-[0.6875rem] font-semibold" :class="store.empresaIds.includes(e.id) ? 'border-primary bg-primary text-primary-contrast' : 'border-surface-300 bg-transparent text-color'" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">
                 {{ e.nombre }}
               </button>
-              <!-- Presentación de las salidas: lista o tarjetas. -->
-              <div class="vista ml-auto" role="group" aria-label="Presentación de las salidas">
-                <button v-for="v in VISTAS" :key="v.valor" type="button" class="vista__boton" :class="{ 'vista__boton--activa': vista === v.valor }" :aria-pressed="vista === v.valor" :title="v.titulo" @click="vista = v.valor">
-                  <icon :name="v.icono" size="0.9rem" />
-                  <span class="hidden @md:inline">{{ v.etiqueta }}</span>
-                </button>
-              </div>
             </div>
-            <div class="relative" :class="{ 'pt-10': vista === 'tarjetas' && anteriores.length }">
-              <SalidasTarjetas v-if="vista === 'tarjetas'" :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" @elegir="elegirSalida" @crear-tarifa="crearTarifa" />
-              <SalidasLista v-else :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" @elegir="elegirSalida" @crear-tarifa="crearTarifa" />
+            <div class="relative">
+              <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" @elegir="elegirSalida" @crear-tarifa="crearTarifa" />
               <!-- Flota en el borde entre la cabecera de la tabla y las salidas. -->
               <Button v-if="anteriores.length" :label="verAnteriores ? 'Ocultar anteriores' : `Ver anteriores (${anteriores.length})`" size="small" rounded severity="secondary" class="anteriores shadow-md hover:bg-surface-50!" @click="verAnteriores = !verAnteriores" />
             </div>
@@ -237,7 +229,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import BusMap from "@/shared/bus-map/BusMap.vue";
 import CroquisPlaceholder from "@/shared/bus-map/CroquisPlaceholder.vue";
 import type { AsientoCroquis } from "@/core/croquis/types";
@@ -250,9 +242,6 @@ import ClienteBuscador from "@/shared/cliente/ClienteBuscador.vue";
 import CobroDialog from "./CobroDialog.vue";
 import FacturacionFallidaDialog from "@/shared/facturacion/FacturacionFallidaDialog.vue";
 import SalidasLista from "./SalidasLista.vue";
-// La lista (tabla) es la de siempre; las tarjetas se cargan al elegirlas.
-const SalidasTarjetas = defineAsyncComponent(() => import("./SalidasTarjetas.vue"));
-import { claveDeUsuario } from "@/core/auth/alcanceSesion";
 import { useAccesoStore } from "@/core/acceso/store";
 import VentaExitosaDialog from "./VentaExitosaDialog.vue";
 import AsientosElegidos from "./AsientosElegidos.vue";
@@ -313,40 +302,6 @@ function alMostrarCroquis() {
   const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   void nextTick(() => croquis.value?.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" }));
 }
-
-/** Lista de la estación o tarjetas (como la página web); se recuerda por usuario en este navegador. */
-type Vista = "lista" | "tarjetas";
-const VISTAS: { valor: Vista; icono: string; etiqueta: string; titulo: string }[] = [
-  {
-    valor: "lista",
-    icono: "view-list-outline",
-    etiqueta: "Lista",
-    titulo: "Salidas del día en lista",
-  },
-  {
-    valor: "tarjetas",
-    icono: "view-agenda-outline",
-    etiqueta: "Tarjetas",
-    titulo: "Salidas del día en tarjetas, como en la página web",
-  },
-];
-const PREFERENCIA_VISTA = "venta.vista-salidas";
-function leerVista(): Vista {
-  try {
-    const v = localStorage.getItem(claveDeUsuario(PREFERENCIA_VISTA));
-    return v === "tarjetas" ? v : "lista";
-  } catch {
-    return "lista";
-  }
-}
-const vista = ref<Vista>(leerVista());
-watch(vista, (v) => {
-  try {
-    localStorage.setItem(claveDeUsuario(PREFERENCIA_VISTA), v);
-  } catch {
-    // Sin almacenamiento: solo dura la visita.
-  }
-});
 
 function alternarEmpresa(id: number) {
   store.empresaIds = store.empresaIds.includes(id) ? store.empresaIds.filter((x) => x !== id) : [...store.empresaIds, id];
@@ -593,43 +548,6 @@ const consecuenciaFallo = computed(() => {
   color: var(--p-text-muted-color);
 }
 
-/* Selector de presentación: dos botones unidos, el activo en relieve. */
-.vista {
-  display: inline-flex;
-  padding: 1px;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--p-surface-500) 6%, transparent);
-}
-.vista__boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.1rem 0.5rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--p-text-muted-color);
-  font: inherit;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.vista__boton:hover {
-  color: var(--p-text-color);
-}
-.vista__boton:focus-visible {
-  outline: 2px solid var(--p-primary-color);
-  outline-offset: 1px;
-}
-.vista__boton--activa {
-  background: var(--p-content-background);
-  color: var(--p-text-color);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--p-surface-900) 18%, transparent);
-}
 .filtro {
   position: relative;
 }
