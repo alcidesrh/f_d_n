@@ -32,7 +32,7 @@ export default {
   inicio: {
     titulo: "Viaje por Guatemala con su asiento asegurado",
     subtitulo:
-      "Elija origen, destino y fecha; escoja su asiento y pague con tarjeta. Nosotros haremos el resto.",
+      "Escoja origen, destino y fecha. El asiento que prefiera y pague con tarjeta. Nosotros haremos el resto.",
     beneficios: {
       asientoTitulo: "Usted elige el asiento",
       asientoTexto: "Vea en vivo los asientos libres y ocupados de cada bus.",
@@ -104,7 +104,7 @@ export default {
     claseB: "Clase B (preferencial)",
     desde: "desde",
     libres: "{libres} de {total} libres",
-    libresOcupados: "{libres} libres · {ocupados} ocupados",
+    libresCupo: "Sin asientos libres | 1 asiento libre | {n} asientos libres",
     agotado: "Agotado",
     ultimos: "¡Últimos asientos!",
     ocupacion: "Ocupación",
@@ -155,6 +155,7 @@ export default {
     titulo: "Pago",
     volver: "Volver a los asientos",
     resumen: "Resumen de su compra",
+    verifique: "Verifique los datos",
     tiempo: "Sus asientos quedan apartados {tiempo} min.",
     vencido: "El tiempo para pagar venció y sus asientos se liberaron.",
     elegirDeNuevo: "Elegir asientos de nuevo",
@@ -235,7 +236,8 @@ export default {
   },
   compra: {
     posponerTitulo: "¿Necesita posponer su viaje o cambiar la fecha?",
-    posponerTexto: "Para posponer el viaje o cambiar de fecha puede visitar el link «Mis compras» que aparece en el menú de nuestra página web. Ahí podrá ver la lista de sus boletos y las diferentes opciones. Si accede con un dispositivo diferente al que usó en la compra necesitará insertar el ID del boleto. El ID aparece en el boleto PDF que se le envió al correo. Lo puede ver arriba a la derecha con el formato: ID XXXXXXXX, donde el número formado por las X es el ID.",
+    posponerTexto:
+      "Para posponer el viaje o cambiar de fecha puede visitar el link «Mis compras» que aparece en el menú de nuestra página web. Ahí podrá ver la lista de sus boletos y las diferentes opciones. Si accede con un dispositivo diferente al que usó en la compra necesitará insertar el ID del boleto. El ID aparece en el boleto PDF que se le envió al correo. Lo puede ver arriba a la derecha con el formato: ID XXXXXXXX, donde el número formado por las X es el ID.",
     posponerId: "ID de su boleto: {ids}",
     listo: "¡Compra realizada!",
     enviado:
@@ -314,22 +316,27 @@ export default {
     otroMedio: "También puede llamarnos o escribirnos por WhatsApp.",
   },
   misCompras: {
-    accesoId: "Para ver sus compras en línea no necesita contraseña. Escriba el correo con el que compró y el ID de su boleto.",
+    accesoId:
+      "Para ver sus compras en línea no necesita contraseña. Escriba el correo con el que compró y el ID de su boleto.",
     idBoleto: "ID del boleto",
-    idAyuda: "Está en el boleto PDF que le enviamos al correo, arriba a la derecha (ID 00012345).",
+    idAyuda:
+      "Está en el boleto PDF que le enviamos al correo, arriba a la derecha (ID 00012345).",
     entrar: "Ver mis compras",
     sinId: "¿No tiene el ID? Le enviamos un enlace a su correo",
     conId: "Tengo el ID del boleto",
     pendientes: "Pendientes de agendar",
-    pendientesTexto: "Pospuso estos asientos. Elija la nueva fecha y el asiento con «Agendar»: debe ser un asiento del mismo precio.",
+    pendientesTexto:
+      "Pospuso estos asientos. Elija la nueva fecha y el asiento con «Agendar»: debe ser un asiento del mismo precio.",
     pendiente: "Pendiente",
     original: "Viaje original: {fecha}",
     posponer: "Posponer",
     agendar: "Agendar",
     posponerHasta: "Puede posponerlo hasta el {fecha}",
-    politicaPosponer: "Puede posponer un viaje hasta {minutos} minutos antes de su salida y agendarlo después.",
+    politicaPosponer:
+      "Puede posponer un viaje hasta {minutos} minutos antes de su salida y agendarlo después.",
     posponerTitulo: "Posponer viaje",
-    posponerAviso: "¿Confirma que quiere posponer su viaje? Tenga en cuenta que el asiento quedará libre y será vendido a otro pasajero.",
+    posponerAviso:
+      "¿Confirma que quiere posponer su viaje? Tenga en cuenta que el asiento quedará libre y será vendido a otro pasajero.",
     posponerElija: "Marque los asientos que quiere posponer (al menos uno):",
     posponerNinguno: "Marque al menos un asiento.",
     cancelar: "Cancelar",
@@ -370,16 +377,19 @@ export default {
   },
   agendar: {
     titulo: "Agendar viaje",
-    texto: "Elija la nueva fecha, la salida y el asiento de cada boleto pendiente. El asiento debe costar lo mismo que pagó. La factura y el cobro no cambian.",
+    texto:
+      "Elija la nueva fecha, la salida y el asiento de cada boleto pendiente. El asiento debe costar lo mismo que pagó. La factura y el cobro no cambian.",
     elegir: "Elegir asiento",
     cambiar: "Cambiar",
     pagado: "Pagado: {precio}",
     mismoPrecio: "Solo puede elegir asientos de {precio}.",
-    sinMismoPrecio: "Esta salida no tiene asientos de {precio}. Pruebe otra hora o fecha.",
+    sinMismoPrecio:
+      "Esta salida no tiene asientos de {precio}. Pruebe otra hora o fecha.",
     elegirAsiento: "Nuevo asiento para el asiento {numero}",
     confirmar: "Confirmar",
     listo: "¡Viaje agendado!",
-    listoTexto: "Le enviamos por correo su boleto con la nueva fecha. La factura y el cobro no cambian.",
+    listoTexto:
+      "Le enviamos por correo su boleto con la nueva fecha. La factura y el cobro no cambian.",
     noDisponible: "No hay asientos pendientes de agendar en este viaje.",
   },
   modificar: {
@@ -428,8 +438,10 @@ export default {
     aplicando: "Aplicando sus cambios…",
   },
   errores: {
-    acceso_no_coincide: "No encontramos una compra en línea con ese correo y ese ID de boleto. Revise los dos datos.",
-    precio_distinto: "Ese asiento no cuesta lo mismo que su boleto. Elija uno del mismo precio.",
+    acceso_no_coincide:
+      "No encontramos una compra en línea con ese correo y ese ID de boleto. Revise los dos datos.",
+    precio_distinto:
+      "Ese asiento no cuesta lo mismo que su boleto. Elija uno del mismo precio.",
     no_posponible: "Ese viaje ya no se puede posponer.",
     no_agendable: "Ese asiento ya no está pendiente de agendar.",
     sin_asientos: "Marque al menos un asiento.",

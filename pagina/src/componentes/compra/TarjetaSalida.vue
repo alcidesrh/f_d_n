@@ -3,8 +3,8 @@
   del viaje del cliente (ADR-030: «≈» las estimadas) y, si
   hace un tramo, el resto del recorrido tenue. Al lado, en una tarjeta ancha, o
   debajo, en una angosta (container queries sobre la tarjeta, no la ventana): el
-  precio (si se vende la Clase B, el de cada planta: «Planta baja», «Planta alta»), los libres y
-  ocupados y el botón. Es el encabezado del acordeón: al tocarla se abre el panel
+  precio (si se vende la Clase B, el de cada planta: «Planta baja», «Planta alta») y
+  el botón, con un globo de los asientos libres. Es el encabezado del acordeón: al tocarla se abre el panel
   con el croquis (slot por defecto): el botón «Elegir asiento» se estira sobre toda
   la cabecera.
 -->
@@ -48,8 +48,8 @@
           >
         </span>
 
-        <!-- Libres y ocupados (o lo elegido aquí). -->
-        <span class="cupo">
+        <!-- Lo elegido aquí, agotada o los últimos libres. -->
+        <span v-if="elegida || agotada || pocos" class="cupo">
           <span
             v-if="elegida"
             class="inline-flex items-center gap-1 font-semibold text-acento-700"
@@ -60,14 +60,9 @@
           <span v-else-if="agotada" class="font-semibold text-red-700">{{
             t("salidas.agotado")
           }}</span>
-          <template v-else>
-            <span class="tabular-nums">{{
-              t("salidas.libresOcupados", { libres, ocupados })
-            }}</span>
-            <span v-if="pocos" class="font-semibold text-acento-700">{{
-              t("salidas.ultimos")
-            }}</span>
-          </template>
+          <span v-else class="font-semibold text-acento-700">{{
+            t("salidas.ultimos")
+          }}</span>
         </span>
 
         <h3 class="accion-titulo">
@@ -84,6 +79,15 @@
             <icon name="armchair" size="1rem" />{{
               abierta ? t("salidas.ocultar") : t("salidas.elegir")
             }}
+            <span
+              v-if="!agotada"
+              class="libres"
+              :title="t('salidas.libresCupo', libres)"
+              ><span aria-hidden="true">{{ libres }}</span
+              ><span class="sr-only">{{
+                t("salidas.libresCupo", libres)
+              }}</span></span
+            >
             <!-- <icon
               :name="abierta ? 'chevron-up' : 'chevron-down'"
               size="1rem"
@@ -164,12 +168,9 @@ const precios = computed(() =>
 );
 const conClaseB = computed(() => precios.value.some((c) => c.clase === "B"));
 
-/** Libres y ocupados de todas las clases de la salida. */
+/** Asientos libres de todas las clases de la salida. */
 const libres = computed(() =>
   props.s.clases.reduce((n, c) => n + Math.max(0, c.asientos - c.ocupados), 0),
-);
-const ocupados = computed(() =>
-  props.s.clases.reduce((n, c) => n + c.ocupados, 0),
 );
 const pocos = computed(
   () => props.s.disponibles > 0 && props.s.disponibles <= 5,
@@ -224,6 +225,21 @@ const pocos = computed(
 }
 .accion:disabled {
   cursor: not-allowed;
+}
+/* Globo con los asientos libres, al final del botón (no se posiciona: el ::after del botón cubre la cabecera). */
+.libres {
+  min-width: 1.35rem;
+  height: 1.35rem;
+  margin-right: -0.25rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--color-marca-700);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Angosta: debajo del recorrido, el precio a la izquierda y el botón a la derecha; los libres, abajo. */

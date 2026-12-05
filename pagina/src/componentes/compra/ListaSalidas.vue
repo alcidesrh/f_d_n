@@ -4,9 +4,9 @@
   inicio, deshabilitado sin origen y destino; el regreso, desde el día de la
   ida) y, debajo, una leyenda con los
   asientos elegidos agrupados por la hora de su salida y «Editar asientos», que
-  vuelve a abrir el modal. Al elegir la fecha, el campo dice que busca y, con
-  las salidas ya cargadas, se abren en un modal (a pantalla completa en el
-  teléfono), como acordeón: al tocar una se abre su croquis. «Cancelar» (o cerrarlo) deja la fecha y los asientos
+  vuelve a abrir el modal. Al elegir la fecha se abre ya el modal (a pantalla
+  completa en el teléfono) con la lista en esqueleto mientras se piden sus
+  salidas; luego van como acordeón: al tocar una se abre su croquis. «Cancelar» (o cerrarlo) deja la fecha y los asientos
   como estaban antes de abrirlo; «Continuar la compra» se queda con lo elegido.
 -->
 <template>
@@ -16,8 +16,7 @@
       :id="idCampo"
       type="button"
       class="fecha"
-      :disabled="!conTramo || buscando"
-      :aria-busy="buscando"
+      :disabled="!conTramo"
       :aria-label="dia ? `${etiqueta}: ${textoDia}` : etiqueta"
       :aria-describedby="leyenda.length ? `${idCampo}-leyenda` : undefined"
       aria-haspopup="dialog"
@@ -28,18 +27,7 @@
       <span class="min-w-0 truncate first-letter:uppercase">{{
         textoDia
       }}</span>
-      <span
-        v-if="buscando"
-        class="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-color"
-        role="status"
-      >
-        {{ t("salidas.cargando") }}
-        <span
-          class="block size-4 animate-spin rounded-full border-2 border-marca-700 border-t-transparent"
-        />
-      </span>
       <icon
-        v-else
         name="chevron-down"
         size="1.1rem"
         class="ml-auto shrink-0 text-muted-color"
@@ -104,20 +92,52 @@
   >
     <template #header>
       <div class="min-w-0">
-        <p
-          class="m-0 text-sm font-medium text-muted-color first-letter:uppercase"
-        >
-          {{ etiqueta }} · {{ textoDia }}
+        <p class="m-0 text-sm font-medium text-muted-color">
+          {{ etiqueta }}
         </p>
-        <h2 class="m-0 text-lg font-bold leading-snug text-marca-900">
-          {{ tramo }}
+        <h2
+          class="m-0 text-lg font-bold leading-snug text-marca-900 first-letter:uppercase"
+        >
+          {{ textoDia }}
         </h2>
       </div>
     </template>
 
-    <template v-if="lista.cargando && !lista.salidas.length">
-      <Skeleton v-for="n in 3" :key="n" height="9rem" border-radius="1rem" />
-    </template>
+    <!-- Mientras llegan las salidas de la fecha: la lista en esqueleto, con la forma de sus tarjetas. -->
+    <ul
+      v-if="cargandoLista"
+      class="m-0 flex list-none flex-col gap-3 p-0"
+      role="status"
+      :aria-label="t('salidas.cargando')"
+    >
+      <li
+        v-for="n in 3"
+        :key="n"
+        class="flex flex-col gap-3 border border-surface-200 bg-surface-0 p-4 md:flex-row md:items-center md:gap-5 md:rounded-2xl"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-2.5">
+          <div class="flex justify-between">
+            <Skeleton width="3.5rem" height="1rem" />
+            <Skeleton width="3.5rem" height="1rem" />
+          </div>
+          <div class="flex items-center gap-2">
+            <Skeleton shape="circle" size="1.25rem" />
+            <Skeleton height="0.25rem" class="flex-1" />
+            <Skeleton shape="circle" size="1.25rem" />
+          </div>
+          <div class="flex justify-between">
+            <Skeleton width="6rem" height="0.875rem" />
+            <Skeleton width="6rem" height="0.875rem" />
+          </div>
+        </div>
+        <div
+          class="flex items-center justify-between gap-3 border-t border-dashed border-surface-300 pt-3 md:w-44 md:flex-col md:items-end md:border-t-0 md:border-l md:border-solid md:border-surface-200 md:pt-0 md:pl-5"
+        >
+          <Skeleton width="5rem" height="1.25rem" />
+          <Skeleton width="8.5rem" height="2rem" border-radius="0.5rem" />
+        </div>
+      </li>
+    </ul>
     <Message v-else-if="lista.error" severity="error" :closable="false">
       {{ mensajeError }}
       <Button
@@ -176,7 +196,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from "vue";
+import { computed, nextTick, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
 import type Popover from "primevue/popover";
 import { mensajeDeError } from "@/errores";
@@ -208,13 +228,6 @@ const conTramo = computed(
 const etiqueta = computed(() =>
   t(props.sentido === "ida" ? "buscador.fechaIda" : "buscador.fechaRegreso"),
 );
-/** De dónde a dónde va este sentido (el regreso, al revés). */
-const tramo = computed(() => {
-  const { origen, destino } = viaje.busqueda;
-  const [de, a] =
-    props.sentido === "ida" ? [origen, destino] : [destino, origen];
-  return `${(de && viaje.nombres[de]) ?? ""} → ${(a && viaje.nombres[a]) ?? ""}`;
-});
 
 /** Asientos elegidos en este sentido, por la hora de su salida («≈» si es estimada). */
 const leyenda = computed(() => {
@@ -245,21 +258,11 @@ const minimo = computed(() =>
 
 /** Las salidas en el modal, y cómo estaba todo al abrirlo (para «Cancelar»). */
 const modal = ref(false);
-/** Se eligió la fecha: se espera a que carguen sus salidas para abrir el modal. */
-const esperando = ref(false);
-const buscando = computed(
+/** Las salidas de la fecha aún no llegan (o ni se han pedido: la búsqueda espera un instante). */
+const cargandoLista = computed(
   () =>
-    esperando.value &&
-    (lista.value.cargando ||
-      lista.value.clave !== viaje.claveDe(props.sentido)),
+    lista.value.cargando || lista.value.clave !== viaje.claveDe(props.sentido),
 );
-/** Con las salidas de la fecha ya cargadas, se abre el modal. */
-function abrirSiCargo() {
-  if (!esperando.value || buscando.value) return;
-  esperando.value = false;
-  modal.value = true;
-}
-watch(buscando, abrirSiCargo);
 let antes: {
   fecha: string | null;
   regreso: string | null;
@@ -277,10 +280,7 @@ function elegirDia(d: unknown) {
   calendario.value?.hide();
   recordar();
   viaje.ponerFecha(props.sentido, diaISO(d));
-  if (!conTramo.value) return;
-  esperando.value = true;
-  // La misma fecha (ya cargada): se abre ya.
-  abrirSiCargo();
+  if (conTramo.value) modal.value = true;
 }
 
 /** Vuelve a abrir el modal con la salida elegida desplegada. */
@@ -365,12 +365,6 @@ async function alternar(s: Salida) {
   background: var(--p-form-field-disabled-background);
   color: var(--p-form-field-disabled-color);
   cursor: default;
-}
-/* Mientras busca, el campo se sigue viendo normal (solo no se puede tocar). */
-.fecha[aria-busy="true"] {
-  background: var(--p-form-field-background);
-  color: var(--p-form-field-color);
-  cursor: progress;
 }
 .fecha:focus-visible {
   outline: 2px solid var(--color-acento-500);

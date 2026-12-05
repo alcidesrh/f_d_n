@@ -27,6 +27,7 @@
         >
         <span class="text-base font-bold tabular-nums">{{ tiempo.texto }}</span>
       </div>
+
       <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/80">
         <div
           class="h-full rounded-full transition-[width] duration-1000 ease-linear"
@@ -37,6 +38,14 @@
       <p class="m-0 mt-1.5 text-xs opacity-80">{{ t("pago.tiempoAyuda") }}</p>
     </div>
 
+    <hgroup class="mb-3">
+      <h2 id="resumen-compra" class="m-0 text-lg font-bold text-surface-500">
+        {{ t("pago.resumen") }}
+      </h2>
+      <p class="m-0 mt-0.5 text-sm text-muted-color">
+        {{ t("pago.verifique") }}
+      </p>
+    </hgroup>
     <!-- Un viaje por tarjeta. -->
     <article
       v-for="(v, i) in carrito.viajes"
@@ -80,14 +89,26 @@
             </span>
             <span v-if="duracionDe(v)" class="carretera__duracion">
               <span class="sr-only">{{ t("pago.duracion") }}</span>
-              <span v-for="parte in duracionDe(v)?.split(/(?<=h) /)" :key="parte">{{ parte }}</span>
+              <span
+                v-for="parte in duracionDe(v)?.split(/(?<=h) /)"
+                :key="parte"
+                >{{ parte }}</span
+              >
             </span>
             <div class="min-w-0">
               <div class="font-semibold leading-snug">
                 {{ v.trayecto.origen }}
               </div>
-              <div class="text-sm text-muted-color">
-                <HoraSubida :s="v.salida" />
+              <div
+                class="mt-1 inline-flex items-start gap-1.5 rounded-lg bg-marca-50 px-2 py-1 text-sm font-semibold text-marca-900"
+              >
+                <icon
+                  name="calendar"
+                  size="1rem"
+                  class="mt-px shrink-0 text-marca-700"
+                /><span class="block first-letter:uppercase"
+                  ><HoraSubida :s="v.salida"
+                /></span>
               </div>
             </div>
           </li>
@@ -155,7 +176,9 @@
       v-if="enDolares"
       class="m-0 flex items-start gap-1 text-xs leading-relaxed text-muted-color"
     >
-      <icon name="info" size="0.9rem" class="mt-px" />{{ t("pago.facturaQuetzales") }}
+      <icon name="info" size="0.9rem" class="mt-px" />{{
+        t("pago.facturaQuetzales")
+      }}
     </p>
   </div>
 </template>

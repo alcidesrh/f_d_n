@@ -22,7 +22,10 @@
     </Transition>
 
     <Transition name="entra-pago" mode="out-in" appear>
-      <div v-if="cargando" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div
+        v-if="cargando"
+        class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
+      >
         <Skeleton height="28rem" border-radius="1rem" /><Skeleton
           height="16rem"
           border-radius="1rem"
@@ -52,48 +55,57 @@
           class="relative z-[30] rounded-2xl border border-surface-200 bg-surface-0 p-4 shadow-tarjeta lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
           aria-labelledby="resumen-compra"
         >
-          <h2 id="resumen-compra" class="m-0 mb-3 text-lg font-bold text-marca-900">{{ t("pago.resumen") }}</h2>
-            <ResumenCarrito v-model:moneda="moneda" :bloqueada="pagando" @vencio="vencio" />
-            <p class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color">
-              <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
-            </p>
-            <div class="mt-4 hidden flex-col gap-2 lg:flex">
+          <ResumenCarrito
+            v-model:moneda="moneda"
+            :bloqueada="pagando"
+            @vencio="vencio"
+          />
+          <p
+            class="m-0 mt-3 flex items-center gap-1.5 text-xs text-muted-color"
+          >
+            <icon name="shield-check" size="1rem" />{{ t("pago.seguro") }}
+          </p>
+          <div class="mt-4 hidden flex-col gap-2 lg:flex">
+            <Button
+              class="boton-compra"
+              size="large"
+              fluid
+              :loading="pagando"
+              @click="enviar"
+            >
+              <icon name="lock" size="1.1rem" /><span>{{
+                pagando
+                  ? t("pago.pagando")
+                  : t("pago.pagar", { total: totalCobro })
+              }}</span>
+            </Button>
+            <div class="grid grid-cols-2 gap-2">
               <Button
-                class="boton-compra"
-                size="large"
-                fluid
-                :loading="pagando"
-                @click="enviar"
+                type="button"
+                severity="secondary"
+                outlined
+                :disabled="pagando"
+                :aria-label="t('pago.volver')"
+                :title="t('pago.volver')"
+                @click="volver"
               >
-                <icon name="lock" size="1.1rem" /><span>{{
-                  pagando
-                    ? t("pago.pagando")
-                    : t("pago.pagar", { total: totalCobro })
+                <icon name="arrow-left" size="1.05rem" /><span>{{
+                  t("comun.volver")
                 }}</span>
               </Button>
-              <div class="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  severity="secondary"
-                  outlined
-                  :disabled="pagando"
-                  :aria-label="t('pago.volver')"
-                  :title="t('pago.volver')"
-                  @click="volver"
-                >
-                  <icon name="arrow-left" size="1.05rem" /><span>{{ t("comun.volver") }}</span>
-                </Button>
-                <Button
-                  type="button"
-                  severity="danger"
-                  outlined
-                  :disabled="pagando"
-                  @click="cancelarCompra"
-                >
-                  <icon name="x" size="1.05rem" /><span>{{ t("barra.cancelar") }}</span>
-                </Button>
-              </div>
+              <Button
+                type="button"
+                severity="danger"
+                outlined
+                :disabled="pagando"
+                @click="cancelarCompra"
+              >
+                <icon name="x" size="1.05rem" /><span>{{
+                  t("barra.cancelar")
+                }}</span>
+              </Button>
             </div>
+          </div>
         </aside>
 
         <FormKit
@@ -289,17 +301,25 @@
               <icon name="receipt" class="text-marca-700" />{{
                 t("pago.factura")
               }}
-              <span class="text-sm font-normal text-muted-color">{{ t("pago.opcional") }}</span>
+              <span class="text-sm font-normal text-muted-color">{{
+                t("pago.opcional")
+              }}</span>
             </h2>
             <p class="m-0 mb-4 text-sm text-muted-color">
               {{ t("pago.facturaAyuda") }}
             </p>
-            <div class="grid grid-cols-1 gap-x-4 md:grid-cols-[12rem_minmax(0,1fr)]">
+            <div
+              class="grid grid-cols-1 gap-x-4 md:grid-cols-[12rem_minmax(0,1fr)]"
+            >
               <FormKit
                 type="InputText"
                 name="nit"
                 :label="t('pago.nit')"
-                :help="consultaNit.estado === 'buscando' ? t('pago.nitBuscando') : t('pago.nitAyuda')"
+                :help="
+                  consultaNit.estado === 'buscando'
+                    ? t('pago.nitBuscando')
+                    : t('pago.nitAyuda')
+                "
                 validation="required|nit"
                 :validation-rules="{ nit: nitAceptable }"
                 :validation-messages="{ nit: t('pago.nitInvalido') }"
@@ -373,7 +393,9 @@
               :title="t('pago.volver')"
               @click="volver"
             >
-              <icon name="arrow-left" size="1.15rem" /><span>{{ t("comun.volver") }}</span>
+              <icon name="arrow-left" size="1.15rem" /><span>{{
+                t("comun.volver")
+              }}</span>
             </Button>
             <Button
               type="button"
@@ -383,7 +405,9 @@
               :disabled="pagando"
               @click="cancelarCompra"
             >
-              <icon name="x" size="1.15rem" /><span>{{ t("barra.cancelar") }}</span>
+              <icon name="x" size="1.15rem" /><span>{{
+                t("barra.cancelar")
+              }}</span>
             </Button>
             <Button
               type="submit"
@@ -410,9 +434,17 @@
         role="status"
         :aria-label="t('pago.pagando')"
       >
-        <div class="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-          <p class="m-0 font-semibold text-slate-900">{{ t("pago.pagando") }}</p>
-          <ProgressBar mode="indeterminate" class="h-1.5 w-full" :show-value="false" />
+        <div
+          class="flex w-full max-w-sm flex-col items-center gap-4 text-center"
+        >
+          <p class="m-0 font-semibold text-slate-900">
+            {{ t("pago.pagando") }}
+          </p>
+          <ProgressBar
+            mode="indeterminate"
+            class="h-1.5 w-full"
+            :show-value="false"
+          />
           <p class="m-0 text-sm text-slate-700">{{ t("pago.noCierre") }}</p>
         </div>
       </div>
@@ -431,7 +463,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { getNode } from "@formkit/core";
@@ -552,7 +591,9 @@ async function buscarNit(nit: string) {
   } catch (e) {
     if (consultaNit.nit !== nit) return;
     consultaNit.estado =
-      e instanceof api.ErrorPublico && e.estado === 404 ? "inexistente" : "sin_respuesta";
+      e instanceof api.ErrorPublico && e.estado === 404
+        ? "inexistente"
+        : "sin_respuesta";
   }
 }
 
@@ -566,7 +607,8 @@ watch(
     if (consultaNit.estado === "encontrado") poner("nombreFactura", undefined);
     consultaNit.nit = nit;
     consultaNit.estado = "cf";
-    if (nit !== "CF" && nitValido(nit)) esperaNit = setTimeout(() => buscarNit(nit), 400);
+    if (nit !== "CF" && nitValido(nit))
+      esperaNit = setTimeout(() => buscarNit(nit), 400);
   },
 );
 onBeforeUnmount(() => clearTimeout(esperaNit));
@@ -684,7 +726,8 @@ async function pagar(v: Record<string, unknown>) {
     tarjeta,
     facturacion,
     navegador: datosNavegador(),
-    moneda: moneda.value === "USD" && carrito.carrito?.totalDolares ? "USD" : "GTQ",
+    moneda:
+      moneda.value === "USD" && carrito.carrito?.totalDolares ? "USD" : "GTQ",
   };
   try {
     let r: ResultadoPago = await api.pagar(token, solicitud);
