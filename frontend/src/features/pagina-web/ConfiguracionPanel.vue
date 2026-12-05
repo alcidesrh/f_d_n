@@ -4,7 +4,8 @@
   cada salida. Los cambios rigen para los carritos nuevos: un pago ya
   iniciado se cobra con el recargo que tenía. También las reglas con las que
   el cliente modifica su compra desde «Mis compras»: reasignaciones por
-  asiento, tiempo mínimo antes de la salida y penalización. La tasa del
+  asiento, tiempo mínimo antes de la salida y penalización; y hasta cuándo
+  antes de la salida el cliente pospone su viaje. La tasa del
   dólar (el cliente puede pagar en dólares) y el mantenimiento, que lleva
   todo transportesfuentedelnorte.com a una página de «pronto de vuelta».
 -->
@@ -73,6 +74,12 @@
             <span class="text-xs text-muted-color">Con 0 no hay penalización. Se suma a la diferencia de precio y va en la factura. Agregar asientos no se penaliza.</span>
           </label>
 
+          <label class="flex flex-col gap-1.5">
+            <span class="font-medium">Tiempo mínimo antes de la salida para posponer (minutos)</span>
+            <InputNumber v-model="form.posponerMinutos" :min="0" :max="config.limites.modificacionMinutosMaximo" suffix=" min" fluid />
+            <span class="text-xs text-muted-color">El cliente pospone su viaje desde «Mis compras»: el asiento queda libre y se vende a otro pasajero, y el boleto queda pendiente hasta que lo agenda en otro asiento del mismo precio. La factura y el cobro no cambian. Ej.: con {{ form.posponerMinutos ?? 0 }} minutos, una salida de las 8:30 se pospone hasta las <b>{{ ejemploPosponer }}</b>.</span>
+          </label>
+
           <div class="flex items-center justify-between gap-3" :class="{ 'opacity-60': !form.penalizacion }">
             <div>
               <label for="pw-penalizacion-asiento" class="font-medium">Cobrar la penalización por cada asiento cambiado</label>
@@ -96,7 +103,8 @@
         <li>Si no termina, se liberan solos; <code>app:venta:purgar</code> borra las filas y avisa a los croquis abiertos.</li>
         <li>Pago en dólares: el cliente lo elige en el último paso. El banco cobra en dólares con la tasa vigente al empezar el pago; si la tasa cambia después, ese pago no cambia.</li>
         <li>Ida y vuelta: un cobro con el comercio de la empresa de la ida y una venta (y factura) por viaje.</li>
-        <li>«Mis compras»: el cliente entra sin contraseña (con el navegador donde compró o el enlace del correo del boleto), descarga la factura de sus viajes pasados y modifica los próximos. No puede anular ni cancelar.</li>
+        <li>«Mis compras»: el cliente entra sin contraseña (con el navegador donde compró, el enlace del correo del boleto o su correo y el ID del boleto), descarga la factura de sus viajes pasados y modifica los próximos. No puede anular ni cancelar.</li>
+        <li>Posponer: el cliente elige qué asientos pospone (al menos uno); quedan libres y aparecen arriba en «Mis compras» como pendientes, con «Agendar» para elegir otro asiento del mismo precio. La factura y el cobro no cambian.</li>
         <li>Al modificar, el asiento más caro paga la diferencia y el más barato no se reembolsa. Si cambia lo que lleva la factura, se anula y se emite otra.</li>
       </ul>
     </aside>
@@ -121,6 +129,7 @@ const form = reactive({
   minutos: 60 as number | null,
   penalizacion: 0 as number | null,
   penalizacionPorAsiento: false,
+  posponerMinutos: 120 as number | null,
 })
 const guardando = ref(false)
 const error = ref('')
@@ -138,15 +147,18 @@ const cambio = computed(
       form.porAsiento !== config.value.modificaciones.porAsiento ||
       form.minutos !== config.value.modificaciones.minutos ||
       Number(form.penalizacion ?? 0) !== Number(config.value.modificaciones.penalizacion) ||
-      form.penalizacionPorAsiento !== config.value.modificaciones.penalizacionPorAsiento),
+      form.penalizacionPorAsiento !== config.value.modificaciones.penalizacionPorAsiento ||
+      form.posponerMinutos !== config.value.modificaciones.posponerMinutos),
 )
-/** Hasta qué hora se modifica una salida de las 8:30 con los minutos del formulario. */
-const ejemploLimite = computed(() => {
-  const minutos = 8 * 60 + 30 - (form.minutos ?? 0)
+/** Hasta qué hora se modifica (o pospone) una salida de las 8:30 con esos minutos antes. */
+function limiteDe830(antes: number | null) {
+  const minutos = 8 * 60 + 30 - (antes ?? 0)
   const dia = ((minutos % 1440) + 1440) % 1440
   const hora = `${Math.floor(dia / 60)}:${String(dia % 60).padStart(2, '0')}`
   return minutos < 0 ? `${hora} del día anterior` : hora
-})
+}
+const ejemploLimite = computed(() => limiteDe830(form.minutos))
+const ejemploPosponer = computed(() => limiteDe830(form.posponerMinutos))
 const fechaHora = (iso: string) => new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 
 function aplicar(c: ConfiguracionPagina) {
@@ -160,6 +172,7 @@ function aplicar(c: ConfiguracionPagina) {
   form.minutos = c.modificaciones.minutos
   form.penalizacion = Number(c.modificaciones.penalizacion)
   form.penalizacionPorAsiento = c.modificaciones.penalizacionPorAsiento
+  form.posponerMinutos = c.modificaciones.posponerMinutos
 }
 
 onMounted(async () => {
@@ -186,6 +199,7 @@ async function guardar() {
           minutos: form.minutos ?? 0,
           penalizacion: String(form.penalizacion ?? 0),
           penalizacionPorAsiento: form.penalizacionPorAsiento,
+          posponerMinutos: form.posponerMinutos ?? 0,
         },
       }),
     )

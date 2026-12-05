@@ -10,7 +10,8 @@ use App\Venta\Excepcion\VentaRechazada;
 /**
  * Reglas de la página para que el cliente modifique sus compras (puras, con
  * la configuración de `ConfiguracionPagina`): cuántas veces se cambia un
- * mismo asiento, hasta cuándo antes de salir y la penalización.
+ * mismo asiento, hasta cuándo antes de salir y la penalización; y hasta
+ * cuándo antes de salir se pospone un viaje.
  */
 final readonly class PoliticaModificacion
 {
@@ -18,6 +19,7 @@ final readonly class PoliticaModificacion
         public int $modificacionesPorAsiento,
         public int $minutosAntes,
         public Penalizacion $penalizacion,
+        public int $posponerMinutos = 0,
     ) {}
 
     public static function de(ConfiguracionPagina $c): self
@@ -26,6 +28,7 @@ final readonly class PoliticaModificacion
             $c->getModificacionesPorAsiento(),
             $c->getModificacionMinutos(),
             Penalizacion::de($c->getPenalizacion(), $c->isPenalizacionPorAsiento()),
+            $c->getPosponerMinutos(),
         );
     }
 
@@ -58,6 +61,25 @@ final readonly class PoliticaModificacion
         if ($motivo !== null) {
             throw new VentaRechazada($motivo, "modificacion_cerrada", 409);
         }
+    }
+
+    /** Hasta cuándo se pospone un viaje que sale (donde sube el pasajero) a `$subida`. */
+    public function limitePosponer(\DateTimeImmutable $subida): \DateTimeImmutable
+    {
+        return $subida->modify(sprintf("-%d minutes", $this->posponerMinutos));
+    }
+
+    /** Por qué ya no se puede posponer un viaje que sale a `$subida`, o null. */
+    public function motivoNoPosponible(\DateTimeImmutable $subida, \DateTimeImmutable $ahora): ?string
+    {
+        if ($ahora >= $subida) {
+            return "El viaje ya salió.";
+        }
+        if ($ahora >= $this->limitePosponer($subida)) {
+            return sprintf("Los viajes se posponen hasta %d minutos antes de la salida.", $this->posponerMinutos);
+        }
+
+        return null;
     }
 
     /** Cuántas veces más se puede cambiar un asiento que ya se cambió `$hechas` veces. */

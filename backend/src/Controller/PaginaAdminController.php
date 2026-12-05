@@ -113,7 +113,7 @@ final class PaginaAdminController extends AbstractController
         return $this->json($this->configuracionArray($this->ajustes->actual()));
     }
 
-    /** `{ recargoPorciento, ventaEnLinea, cierreMinutos, tasaDolar?, mantenimiento?, modificaciones?: { porAsiento, minutos, penalizacion, penalizacionPorAsiento } }` */
+    /** `{ recargoPorciento, ventaEnLinea, cierreMinutos, tasaDolar?, mantenimiento?, modificaciones?: { porAsiento, minutos, penalizacion, penalizacionPorAsiento, posponerMinutos } }` */
     #[Route("/configuracion", name: "configuracion_guardar", methods: ["PUT"])]
     public function guardar(Request $request, #[CurrentUser] Usuario $usuario): JsonResponse
     {
@@ -200,6 +200,7 @@ final class PaginaAdminController extends AbstractController
                 "minutos" => $c->getModificacionMinutos(),
                 "penalizacion" => $c->getPenalizacion(),
                 "penalizacionPorAsiento" => $c->isPenalizacionPorAsiento(),
+                "posponerMinutos" => $c->getPosponerMinutos(),
             ],
             "actualizadaEn" => $c->getActualizadaEn()?->format(DATE_ATOM),
             "actualizadaPor" => $c->getActualizadaPor()?->getUsername(),

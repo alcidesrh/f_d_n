@@ -215,6 +215,8 @@ export interface PoliticaModificacion {
   minutosAntes: number
   penalizacion: Importe | null
   penalizacionPorAsiento: boolean
+  /** Minutos antes de la salida hasta los que se pospone un viaje. */
+  posponerMinutos: number
 }
 
 export interface BoletoViaje {
@@ -229,6 +231,10 @@ export interface BoletoViaje {
   /** Veces que el cliente ya cambió este asiento. */
   modificaciones: number
   modificable: boolean
+  /** Emitido y dentro del tiempo para posponerlo. */
+  posponible: boolean
+  /** Pospuesto: se puede agendar en otro asiento del mismo precio. */
+  agendable: boolean
   motivo: string | null
 }
 
@@ -242,6 +248,8 @@ export interface ViajeComprado {
   fecha: string
   futuro: boolean
   anulado: boolean
+  /** Asientos pospuestos, pendientes de agendar (van en `MisCompras.pendientes`). */
+  pendiente: boolean
   empresa: string | null
   origen: string
   destino: string
@@ -255,10 +263,16 @@ export interface ViajeComprado {
   editable: boolean
   limiteModificacion: string | null
   motivo: string | null
+  /** Algún asiento se puede posponer, hasta `limitePosponer`. */
+  posponible: boolean
+  limitePosponer: string | null
+  agendable: boolean
 }
 
 export interface MisCompras {
   correo: string
+  /** Asientos pospuestos por agendar: van primero. */
+  pendientes: ViajeComprado[]
   futuros: ViajeComprado[]
   pasados: ViajeComprado[]
   politica: PoliticaModificacion

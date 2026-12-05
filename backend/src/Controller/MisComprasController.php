@@ -9,6 +9,7 @@ use App\Entity\BoletoVenta;
 use App\Entity\PagoWeb;
 use App\Venta\Boleto\BoletoPdf;
 use App\Venta\EnLinea\GestionCompraWeb;
+use App\Venta\EnLinea\Modificacion\AgendaCompras;
 use App\Venta\EnLinea\Modificacion\CobroModificacion;
 use App\Venta\EnLinea\Modificacion\LlaveCliente;
 use App\Venta\EnLinea\Modificacion\MisCompras;
@@ -40,10 +41,13 @@ use Symfony\Component\Uid\Uuid;
  * descarga la factura de las pasadas y modifica las próximas, sin usuario ni
  * contraseña. Se identifica con una llave firmada atada a su correo
  * (`LlaveCliente`), que viaja en la cabecera `X-Llave-Cliente`: la página la
- * recibe al terminar una compra, en el enlace del correo del boleto o
- * pidiéndola a su correo (`POST /acceso`).
+ * recibe al terminar una compra, en el enlace del correo del boleto, con su
+ * correo y el ID del boleto (`POST /acceso/boleto`) o pidiéndola a su correo
+ * (`POST /acceso`).
  *
- * No hay ruta para anular ni cancelar: el cliente no puede hacerlo.
+ * El cliente pospone un viaje (el asiento queda libre) y lo agenda después
+ * en otro asiento del mismo precio (`AgendaCompras`). No hay ruta para
+ * anular ni cancelar: el cliente no puede hacerlo.
  */
 #[AsController]
 #[Route("/api/publico/mis-compras", name: "api_publico_mis_compras_")]
@@ -90,6 +94,39 @@ final class MisComprasController extends AbstractController
             }
 
             return ["ok" => true];
+        }, $this->publicoContactoLimiter);
+    }
+
+    /**
+     * `{ correo, id }`: el acceso desde otro dispositivo con el ID del boleto
+     * (el número de arriba a la derecha del PDF, el id de la venta). Si es de
+     * una compra en línea de ese correo, responde `{ llave }`.
+     */
+    #[Route("/acceso/boleto", name: "acceso_boleto", methods: ["POST"])]
+    public function accesoConBoleto(Request $request): JsonResponse
+    {
+        return $this->limitado($request, function () use ($request) {
+            $datos = $request->toArray();
+            $correo = LlaveCliente::normalizar((string) ($datos["correo"] ?? ""));
+            if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+                throw new VentaRechazada("Escriba un correo electrónico válido.", "correo_invalido");
+            }
+            // Como viene en el PDF («ID 00012345»): solo los dígitos, sin los ceros de la izquierda.
+            $id = filter_var(ltrim((string) preg_replace("/\\D/", "", (string) ($datos["id"] ?? "")), "0"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+            try {
+                if ($id === false) {
+                    throw new VentaRechazada("", "viaje_no_encontrado", 404);
+                }
+                $this->compras->venta($correo, $id);
+            } catch (VentaRechazada $e) {
+                if ($e->codigo !== "viaje_no_encontrado") {
+                    throw $e;
+                }
+                // El mismo mensaje si el ID no existe o es de otro correo: no revela quién compra.
+                throw new VentaRechazada("No encontramos una compra en línea con ese correo y ese ID de boleto.", "acceso_no_coincide", 404);
+            }
+
+            return ["llave" => $this->llaves->emitir($correo)];
         }, $this->publicoContactoLimiter);
     }
 
@@ -167,6 +204,40 @@ final class MisComprasController extends AbstractController
             $token = is_string($datos["token"] ?? null) && Uuid::isValid($datos["token"]) ? Uuid::fromString($datos["token"]) : null;
 
             return $this->modificaciones->modificar($venta, $pago, $correo, SolicitudModificacion::desdeArray($datos), $cobro, $token);
+        }, $this->publicoPagoLimiter);
+    }
+
+    /**
+     * `{ boletos: [id, …] }`: pospone esos asientos del viaje (al menos uno).
+     * Quedan libres para otro pasajero; la factura y el cobro no cambian.
+     */
+    #[Route("/viajes/{id<\d+>}/posponer", name: "posponer", methods: ["POST"])]
+    public function posponer(int $id, Request $request, AgendaCompras $agenda): JsonResponse
+    {
+        return $this->limitado($request, function () use ($id, $request, $agenda) {
+            $venta = $this->compras->venta($this->correo($request), $id)["venta"];
+            $boletos = $request->toArray()["boletos"] ?? null;
+            if (!is_array($boletos) || array_filter($boletos, static fn($b) => !is_int($b) || $b < 1) !== []) {
+                throw new VentaRechazada("Elija al menos un asiento para posponer.", "sin_asientos");
+            }
+
+            return ["ok" => true, "boletos" => $agenda->posponer($venta, array_values($boletos))];
+        }, $this->publicoPagoLimiter);
+    }
+
+    /**
+     * `{ cambios: [{ boleto, salida, trayecto?, asiento }] }`: agenda los
+     * asientos pendientes en otros del mismo precio, sin cobro.
+     */
+    #[Route("/viajes/{id<\d+>}/agendar", name: "agendar", methods: ["POST"])]
+    public function agendar(int $id, Request $request, AgendaCompras $agenda): JsonResponse
+    {
+        return $this->limitado($request, function () use ($id, $request, $agenda) {
+            $correo = $this->correo($request);
+            $venta = $this->compras->venta($correo, $id)["venta"];
+            $nuevos = $agenda->agendar($venta, SolicitudModificacion::desdeArray($request->toArray()), $correo);
+
+            return ["estado" => "completado", "viaje" => $id, "boletos" => $nuevos];
         }, $this->publicoPagoLimiter);
     }
 

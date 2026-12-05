@@ -151,7 +151,19 @@ export const urlMercure = (topico: string) => `/.well-known/mercure?topic=${enco
 export const pedirAcceso = (correo: string, idioma: string) =>
   pedir<{ ok: true }>('/mis-compras/acceso', { method: 'POST', body: { correo, idioma } })
 
+/** Acceso desde otro dispositivo: el correo de la compra y el ID del boleto (arriba a la derecha del PDF). */
+export const accesoConBoleto = (correo: string, id: string) =>
+  pedir<{ llave: string }>('/mis-compras/acceso/boleto', { method: 'POST', body: { correo, id } })
+
 export const misCompras = (llave: string) => pedir<MisCompras>('/mis-compras', { llave })
+
+/** Pospone esos asientos del viaje: quedan libres; la factura y el cobro no cambian. */
+export const posponer = (llave: string, viaje: number, boletos: number[]) =>
+  pedir<{ ok: true; boletos: number[] }>(`/mis-compras/viajes/${viaje}/posponer`, { method: 'POST', body: { boletos }, llave })
+
+/** Agenda los asientos pendientes en otros del mismo precio (sin cobro). */
+export const agendar = (llave: string, viaje: number, cambios: PedidoModificacion['cambios']) =>
+  pedir<{ estado: 'completado'; viaje: number; boletos: number[] }>(`/mis-compras/viajes/${viaje}/agendar`, { method: 'POST', body: { cambios }, llave })
 
 export const cotizarModificacion = (llave: string, viaje: number, pedido: PedidoModificacion) =>
   pedir<CotizacionModificacion>(`/mis-compras/viajes/${viaje}/cotizar`, { method: 'POST', body: pedido, llave })

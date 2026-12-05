@@ -51,6 +51,13 @@ const hijas: RouteRecordRaw[] = [
     meta: { seo: 'misCompras', indexable: false },
   },
   {
+    path: 'mis-compras/:viaje(\\d+)/agendar',
+    name: 'agendarViaje',
+    component: () => import('./paginas/AgendarViajePagina.vue'),
+    props: (r) => ({ viaje: Number(r.params.viaje) }),
+    meta: { seo: 'misCompras', indexable: false },
+  },
+  {
     path: 'compra/:token',
     name: 'compra',
     component: () => import('./paginas/CompraPagina.vue'),

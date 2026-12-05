@@ -22,8 +22,9 @@ use Psr\Clock\ClockInterface;
  * «Mis compras» en la página: los viajes comprados en línea con un correo
  * (uno por venta: la ida y, si hubo, el regreso), los próximos primero (el
  * que sale antes, arriba) y luego los pasados (el más reciente, arriba).
- * Un viaje próximo dice si el cliente puede modificarlo y hasta cuándo; uno
- * pasado, si tiene factura para descargar.
+ * Un viaje próximo dice si el cliente puede modificarlo o posponerlo y hasta
+ * cuándo; uno pasado, si tiene factura para descargar. Los asientos
+ * pospuestos van aparte, en `pendientes` (arriba de todo): se agendan.
  */
 final class MisCompras
 {
@@ -32,6 +33,7 @@ final class MisCompras
         private readonly HorasSalida $horas,
         private readonly AjustesPagina $ajustes,
         private readonly FlujoBoleto $flujo,
+        private readonly AgendaCompras $agenda,
         private readonly ClockInterface $reloj,
     ) {}
 
@@ -42,18 +44,27 @@ final class MisCompras
     }
 
     /**
-     * @return array{correo: string, futuros: list<array<string, mixed>>, pasados: list<array<string, mixed>>, politica: array<string, mixed>}
+     * @return array{correo: string, pendientes: list<array<string, mixed>>, futuros: list<array<string, mixed>>, pasados: list<array<string, mixed>>, politica: array<string, mixed>}
      */
     public function de(string $correo): array
     {
         $ahora = $this->reloj->now();
         $politica = $this->ajustes->politicaModificacion();
+        $pendientes = [];
         $futuros = [];
         $pasados = [];
         foreach ($this->pagos($correo) as $pago) {
             $ventas = array_values(array_filter([$pago->getBoletoVenta(), $pago->getBoletoVentaRegreso()]));
             foreach ($ventas as $i => $venta) {
-                $viaje = $this->viaje($pago, $venta, count($ventas) > 1 ? ($i === 0 ? "ida" : "regreso") : null, $politica, $ahora);
+                $sentido = count($ventas) > 1 ? ($i === 0 ? "ida" : "regreso") : null;
+                $vivos = self::vivos($venta);
+                $pospuestos = array_values(array_filter($vivos, static fn(BoletoAsiento $b) => $b->getEstado() === EstadoBoletoAsiento::POSPUESTO));
+                if ($pospuestos !== []) {
+                    $pendientes[] = $this->viaje($pago, $venta, $sentido, $pospuestos, $politica, $ahora, pendiente: true);
+                }
+                $activos = array_values(array_filter($vivos, static fn(BoletoAsiento $b) => $b->getEstado() !== EstadoBoletoAsiento::POSPUESTO));
+                // Sin vivos el viaje está anulado y se muestran todos; con solo pospuestos, va solo en pendientes.
+                $viaje = $vivos === [] || $activos !== [] ? $this->viaje($pago, $venta, $sentido, $activos, $politica, $ahora) : null;
                 if ($viaje === null) {
                     continue;
                 }
@@ -67,9 +78,12 @@ final class MisCompras
         // Próximos: el que sale antes primero. Pasados: el más reciente primero.
         usort($futuros, static fn(array $a, array $b) => [$a["fecha"], $a["id"]] <=> [$b["fecha"], $b["id"]]);
         usort($pasados, static fn(array $a, array $b) => [$b["fecha"], $b["id"]] <=> [$a["fecha"], $a["id"]]);
+        // Pendientes: el que se compró antes primero.
+        usort($pendientes, static fn(array $a, array $b) => [$a["comprada"], $a["id"]] <=> [$b["comprada"], $b["id"]]);
 
         return [
             "correo" => LlaveCliente::normalizar($correo),
+            "pendientes" => $pendientes,
             "futuros" => $futuros,
             "pasados" => $pasados,
             "politica" => [
@@ -77,6 +91,7 @@ final class MisCompras
                 "minutosAntes" => $politica->minutosAntes,
                 "penalizacion" => DatosBoleto::importe($politica->penalizacion->unitaria()),
                 "penalizacionPorAsiento" => $politica->penalizacion->porAsiento,
+                "posponerMinutos" => $politica->posponerMinutos,
             ],
         ];
     }
@@ -145,25 +160,35 @@ final class MisCompras
     }
 
     /**
+     * El viaje con los boletos dados: los activos de la venta (sin vivos, todos:
+     * está anulado) o, `$pendiente`, sus pospuestos.
+     *
+     * @param list<BoletoAsiento> $boletos
+     *
      * @return array<string, mixed>|null
      */
-    private function viaje(PagoWeb $pago, BoletoVenta $venta, ?string $sentido, PoliticaModificacion $politica, \DateTimeImmutable $ahora): ?array
+    private function viaje(PagoWeb $pago, BoletoVenta $venta, ?string $sentido, array $boletos, PoliticaModificacion $politica, \DateTimeImmutable $ahora, bool $pendiente = false): ?array
     {
-        $vivos = self::vivos($venta);
-        $anulado = $vivos === [];
-        $boletos = $anulado ? $venta->getAsientos()->toArray() : $vivos;
+        $anulado = !$pendiente && $boletos === [];
+        $boletos = $anulado ? $venta->getAsientos()->toArray() : $boletos;
         if ($boletos === []) {
             return null;
         }
         $filas = [];
         $fecha = null;
         $motivoCerrada = null;
+        $limitePosponer = null;
         foreach ($boletos as $b) {
             $subida = $this->horas->subida($b->getSalida(), (int) $b->getTrayecto()->getOrigen()->getId());
             $fecha = $fecha === null ? $subida["hora"] : min($fecha, $subida["hora"]);
-            $motivo = $anulado ? "El viaje está anulado." : $politica->motivoCerrada($subida["hora"], $ahora);
+            $motivo = $anulado ? "El viaje está anulado." : ($pendiente ? null : $politica->motivoCerrada($subida["hora"], $ahora));
             $motivo ??= $this->flujo->rechazo($b, TransicionBoleto::REASIGNAR)?->getMessage();
             $motivoCerrada ??= $motivo;
+            $posponible = !$pendiente && !$anulado && $b->getEstado() === EstadoBoletoAsiento::EMITIDO
+                && $this->agenda->motivoNoPosponible($b, $politica, $ahora) === null;
+            if ($posponible) {
+                $limitePosponer = $limitePosponer === null ? $politica->limitePosponer($subida["hora"]) : min($limitePosponer, $politica->limitePosponer($subida["hora"]));
+            }
             $filas[] = [
                 "id" => $b->getId(),
                 "asiento" => $b->getAsiento()->getNumero(),
@@ -184,14 +209,17 @@ final class MisCompras
                     "destino" => ["id" => $b->getTrayecto()->getDestino()->getId(), "nombre" => $b->getTrayecto()->getDestino()->getNombre()],
                 ],
                 "modificaciones" => $b->getModificaciones(),
-                "modificable" => $motivo === null && $politica->restantes($b->getModificaciones()) > 0,
+                "modificable" => !$pendiente && $motivo === null && $politica->restantes($b->getModificaciones()) > 0,
+                "posponible" => $posponible,
+                "agendable" => $pendiente && $motivo === null,
                 "motivo" => $motivo ?? ($politica->restantes($b->getModificaciones()) === 0 ? "Ya cambió este asiento las veces permitidas." : null),
             ];
         }
         $primero = $boletos[0];
-        $futuro = !$anulado && $fecha > $ahora;
+        $futuro = !$pendiente && !$anulado && $fecha > $ahora;
         $factura = $venta->getFactura();
         $editable = $futuro && $motivoCerrada === null;
+        $posponibles = array_filter($filas, static fn(array $f) => $f["posponible"]);
 
         return [
             "id" => $venta->getId(),
@@ -201,6 +229,8 @@ final class MisCompras
             "fecha" => $fecha->format(DATE_ATOM),
             "futuro" => $futuro,
             "anulado" => $anulado,
+            // Asientos pospuestos, por agendar (el viaje original ya no importa).
+            "pendiente" => $pendiente,
             "empresa" => $primero->getSalida()->getEmpresa()?->getNombreCorto(),
             "origen" => $primero->getTrayecto()->getOrigen()->getNombre(),
             "destino" => $primero->getTrayecto()->getDestino()->getNombre(),
@@ -217,10 +247,13 @@ final class MisCompras
                 "urlPdf" => $factura->getUrlPdf(),
             ],
             // Pasados: la factura se descarga. Próximos: se modifican (si la política lo permite).
-            "descargarFactura" => !$futuro && $factura !== null && !$factura->isAnulada(),
+            "descargarFactura" => !$futuro && !$pendiente && $factura !== null && !$factura->isAnulada(),
             "editable" => $editable,
             "limiteModificacion" => $futuro ? $politica->limite($fecha)->format(DATE_ATOM) : null,
-            "motivo" => $futuro ? $motivoCerrada : null,
+            "motivo" => $futuro || $pendiente ? $motivoCerrada : null,
+            "posponible" => $posponibles !== [],
+            "limitePosponer" => $limitePosponer?->format(DATE_ATOM),
+            "agendable" => $pendiente && array_filter($filas, static fn(array $f) => $f["agendable"]) !== [],
         ];
     }
 }

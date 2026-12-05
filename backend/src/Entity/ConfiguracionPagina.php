@@ -46,6 +46,14 @@ class ConfiguracionPagina
     #[ORM\Column(options: ["default" => 60])]
     private int $modificacionMinutos = 60;
 
+    /**
+     * El cliente pospone un viaje desde «Mis compras» hasta este tiempo antes
+     * de su salida (la hora en la parada donde sube): el asiento queda libre
+     * y el boleto, pendiente de agendar.
+     */
+    #[ORM\Column(options: ["default" => 120])]
+    private int $posponerMinutos = 120;
+
     /** Penalización por modificar (en quetzales); 0 = sin penalización. */
     #[ORM\Column(type: "decimal", precision: 10, scale: 2, options: ["default" => "0.00"])]
     private string $penalizacion = "0.00";
@@ -116,6 +124,11 @@ class ConfiguracionPagina
         return $this->modificacionMinutos;
     }
 
+    public function getPosponerMinutos(): int
+    {
+        return $this->posponerMinutos;
+    }
+
     public function getPenalizacion(): string
     {
         return $this->penalizacion;
@@ -144,10 +157,11 @@ class ConfiguracionPagina
     }
 
     /** Reglas de las modificaciones del cliente (sin validar: lo hace `AjustesPagina`). */
-    public function actualizarModificaciones(int $porAsiento, int $minutos, string $penalizacion, bool $penalizacionPorAsiento): void
+    public function actualizarModificaciones(int $porAsiento, int $minutos, string $penalizacion, bool $penalizacionPorAsiento, int $posponerMinutos): void
     {
         $this->modificacionesPorAsiento = $porAsiento;
         $this->modificacionMinutos = $minutos;
+        $this->posponerMinutos = $posponerMinutos;
         $this->penalizacion = $penalizacion;
         $this->penalizacionPorAsiento = $penalizacionPorAsiento;
     }

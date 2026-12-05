@@ -8,6 +8,7 @@ use App\Entity\Asiento;
 use App\Entity\BoletoAsiento;
 use App\Entity\BoletoVenta;
 use App\Entity\Enum\CanalVenta;
+use App\Entity\Enum\EstadoBoletoAsiento;
 use App\Entity\Enum\EstadoBoletoVenta;
 use App\Entity\Enum\EstadoPagoWeb;
 use App\Entity\Enum\TransicionBoleto;
@@ -487,13 +488,18 @@ final class ModificacionCompras
         if ($vivos === []) {
             throw new VentaRechazada("Este viaje está anulado.", "modificacion_cerrada", 409);
         }
+        // Los pospuestos no se modifican: se agendan (`AgendaCompras`).
+        $activos = array_values(array_filter($vivos, static fn(BoletoAsiento $b) => $b->getEstado() !== EstadoBoletoAsiento::POSPUESTO));
+        if ($activos === []) {
+            throw new VentaRechazada("Los asientos de este viaje están pendientes: agéndelos en «Mis compras».", "modificacion_cerrada", 409);
+        }
         // El viaje tiene que estar abierto (también para agregar asientos).
-        $politica->exigirAbierta($this->subida($vivos[0]), $ahora);
-        $empresa = $vivos[0]->getSalida()->getEmpresa()?->getId();
+        $politica->exigirAbierta($this->subida($activos[0]), $ahora);
+        $empresa = $activos[0]->getSalida()->getEmpresa()?->getId();
 
         /** @var array<int, BoletoAsiento> $porId */
         $porId = [];
-        foreach ($vivos as $b) {
+        foreach ($activos as $b) {
             $porId[(int) $b->getId()] = $b;
         }
         $moneda = $venta->getTotal()->getCurrency();
@@ -502,6 +508,9 @@ final class ModificacionCompras
         $cambios = [];
         $moviendo = [];
         foreach ($s->cambios as $c) {
+            if (!isset($porId[$c["boleto"]]) && in_array($c["boleto"], array_map(static fn(BoletoAsiento $v) => (int) $v->getId(), $vivos), true)) {
+                throw new VentaRechazada("Ese asiento está pendiente: agéndelo en «Mis compras».", "modificacion_cerrada", 409);
+            }
             $b = $porId[$c["boleto"]] ?? throw new VentaRechazada("Ese asiento no es de este viaje.", "viaje_no_encontrado", 404);
             $this->flujo->exigir($b, TransicionBoleto::REASIGNAR);
             $politica->exigirAbierta($this->subida($b), $ahora);
@@ -525,7 +534,7 @@ final class ModificacionCompras
                 throw new VentaRechazada("La salida elegida es de otra empresa: agregue asientos de la misma empresa de su viaje o haga una compra nueva.", "empresa_distinta");
             }
             $this->reglas->exigirVendibleEnLinea($destino);
-            $trayecto = $this->reglas->trayecto($destino, $n["trayecto"] ?? (int) $vivos[0]->getTrayecto()->getId());
+            $trayecto = $this->reglas->trayecto($destino, $n["trayecto"] ?? (int) $activos[0]->getTrayecto()->getId());
             $nuevos[] = [
                 "salida" => $destino,
                 "trayecto" => $trayecto,

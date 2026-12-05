@@ -15,7 +15,7 @@ export interface MensajeError {
 }
 
 /** Códigos cuyo mensaje del backend trae información propia (motivo del banco, asientos…). */
-const CON_DETALLE = new Set(['pago_rechazado', 'reembolsado', 'asientos_no_disponibles', 'venta_invalida', 'carrito_invalido', 'comprador_invalido', 'tarjeta_invalida', 'facturacion_invalida'])
+const CON_DETALLE = new Set(['pago_rechazado', 'reembolsado', 'asientos_no_disponibles', 'venta_invalida', 'carrito_invalido', 'comprador_invalido', 'tarjeta_invalida', 'facturacion_invalida', 'precio_distinto', 'no_posponible', 'no_agendable'])
 
 export function mensajeDeError(e: unknown, t: T, te: Te, valores: Record<string, unknown> = {}): MensajeError {
   if (!(e instanceof ErrorPublico)) {

@@ -57,6 +57,15 @@
         <p v-if="cobrado" class="m-0 flex items-start gap-2 rounded-xl bg-marca-50 px-4 py-3 text-sm text-marca-900">
           <icon name="currency-exchange" size="1.1rem" class="mt-px shrink-0" /><span>{{ t('compra.cobradoDolares', { monto: cobrado.texto, tasa: Number(cobrado.tasa).toFixed(2) }) }}</span>
         </p>
+        <!-- Cómo posponer o cambiar la fecha, y el ID con el que se entra a «Mis compras» desde otro dispositivo. -->
+        <aside class="flex items-start gap-3 rounded-xl bg-marca-50 px-4 py-3 text-sm text-slate-800 ring-1 ring-marca-100">
+          <icon name="calendar-repeat" size="1.4rem" class="mt-px shrink-0 text-marca-700" />
+          <div class="flex flex-col gap-1.5">
+            <p class="m-0 font-semibold text-marca-900">{{ t('compra.posponerTitulo') }}</p>
+            <p class="m-0">{{ t('compra.posponerTexto') }}</p>
+            <p class="m-0 font-medium">{{ t('compra.posponerId', { ids: compras.map((c) => `ID ${c.codigoBarras}`).join(' · ') }) }}</p>
+          </div>
+        </aside>
         <p class="m-0 text-xs text-muted-color">{{ t('compra.sinReembolso') }}</p>
         <div class="flex flex-col gap-1 sm:flex-row">
           <RouterLink :to="{ name: 'misCompras', params: { idioma: locale } }" class="no-underline">

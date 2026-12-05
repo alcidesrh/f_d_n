@@ -61,6 +61,9 @@ import Language from '~icons/material-symbols/language'
 import Close from '~icons/material-symbols/close'
 import EditOutline from '~icons/material-symbols/edit-outline'
 import Add from '~icons/material-symbols/add'
+import Keep from '~icons/material-symbols/keep'
+import EventAvailableOutline from '~icons/material-symbols/event-available-outline'
+import PauseCircleOutline from '~icons/material-symbols/pause-circle-outline'
 
 const ICONOS = {
   alert: WarningOutline,
@@ -77,6 +80,7 @@ const ICONOS = {
   calendar: CalendarMonthOutline,
   'calendar-off': EventBusyOutline,
   'calendar-repeat': EventRepeatOutline,
+  'calendar-check': EventAvailableOutline,
   check: CheckCircleOutline,
   'chevron-down': KeyboardArrowDown,
   'chevrons-down': KeyboardDoubleArrowDown,
@@ -99,7 +103,9 @@ const ICONOS = {
   'map-pin': LocationOnOutline,
   menu: Menu,
   package: Package2Outline,
+  pausa: PauseCircleOutline,
   phone: CallOutline,
+  pin: Keep,
   plus: Add,
   punto: FiberManualRecord,
   receipt: ReceiptLongOutline,

@@ -143,6 +143,8 @@ export interface ModificacionesPagina {
   penalizacion: string
   /** Por cada asiento cambiado (si no, una vez por modificación). */
   penalizacionPorAsiento: boolean
+  /** Minutos antes de la salida hasta los que el cliente pospone su viaje. */
+  posponerMinutos: number
 }
 
 export interface MensajeContacto {

@@ -65,6 +65,18 @@ final class ModificacionCompraTest extends TestCase
         $this->assertSame("modificacion_cerrada", $this->rechazo(fn() => $politica->exigirAbierta($salida, new \DateTimeImmutable("2026-11-20 08:10:00")))->codigo);
     }
 
+    public function testSePosponeHastaLosMinutosConfiguradosAntesDeSalir(): void
+    {
+        // Aparte del tiempo para modificar: 120 min para posponer y sale a las 8:30 → hasta las 6:30.
+        $politica = new PoliticaModificacion(0, 30, Penalizacion::ninguna(), 120);
+        $salida = new \DateTimeImmutable("2026-11-20 08:30:00");
+
+        $this->assertEquals(new \DateTimeImmutable("2026-11-20 06:30:00"), $politica->limitePosponer($salida));
+        $this->assertNull($politica->motivoNoPosponible($salida, new \DateTimeImmutable("2026-11-20 06:29:59")), "aunque la modificación esté cerrada");
+        $this->assertStringContainsString("120 minutos", (string) $politica->motivoNoPosponible($salida, new \DateTimeImmutable("2026-11-20 06:30:00")));
+        $this->assertSame("El viaje ya salió.", $politica->motivoNoPosponible($salida, new \DateTimeImmutable("2026-11-20 08:30:00")));
+    }
+
     public function testTopeDeCambiosDeUnMismoAsiento(): void
     {
         $politica = new PoliticaModificacion(2, 30, Penalizacion::ninguna());

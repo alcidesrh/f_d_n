@@ -60,7 +60,7 @@ final class AjustesPagina
     }
 
     /**
-     * `$modificaciones`: `{ porAsiento, minutos, penalizacion, penalizacionPorAsiento }`
+     * `$modificaciones`: `{ porAsiento, minutos, penalizacion, penalizacionPorAsiento, posponerMinutos }`
      * (lo que falte queda como estaba). `$tasaDolar` y `$mantenimiento` en null
      * quedan como estaban.
      *
@@ -85,6 +85,7 @@ final class AjustesPagina
         if ($modificaciones !== null) {
             $porAsiento = (int) ($modificaciones["porAsiento"] ?? $config->getModificacionesPorAsiento());
             $minutos = (int) ($modificaciones["minutos"] ?? $config->getModificacionMinutos());
+            $posponer = (int) ($modificaciones["posponerMinutos"] ?? $config->getPosponerMinutos());
             if ($porAsiento < 0 || $porAsiento > self::MODIFICACIONES_MAXIMO) {
                 throw new VentaRechazada(sprintf("Las modificaciones por asiento deben estar entre 0 y %d.", self::MODIFICACIONES_MAXIMO), "modificaciones_invalidas");
             }
@@ -95,11 +96,18 @@ final class AjustesPagina
                     self::MODIFICACION_MAXIMO_MINUTOS,
                 ), "modificacion_minutos_invalido");
             }
+            if ($posponer < self::MODIFICACION_MINIMO_MINUTOS || $posponer > self::MODIFICACION_MAXIMO_MINUTOS) {
+                throw new VentaRechazada(sprintf(
+                    "El tiempo mínimo para posponer debe estar entre %d y %d minutos antes de la salida.",
+                    self::MODIFICACION_MINIMO_MINUTOS,
+                    self::MODIFICACION_MAXIMO_MINUTOS,
+                ), "posponer_minutos_invalido");
+            }
             $penalizacion = Penalizacion::de(
                 $modificaciones["penalizacion"] ?? $config->getPenalizacion(),
                 (bool) ($modificaciones["penalizacionPorAsiento"] ?? $config->isPenalizacionPorAsiento()),
             );
-            $config->actualizarModificaciones($porAsiento, $minutos, $penalizacion->quetzales, $penalizacion->porAsiento);
+            $config->actualizarModificaciones($porAsiento, $minutos, $penalizacion->quetzales, $penalizacion->porAsiento, $posponer);
         }
         $config->actualizarPagina(
             $tasaDolar !== null ? TasaDolar::de($tasaDolar)->quetzales : $config->getTasaDolar(),

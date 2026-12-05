@@ -2,7 +2,8 @@
   Elegir a dónde pasa un asiento (o dónde se agrega uno) al modificar una
   compra: ruta (origen y destino), fecha, salida (la hora) y asiento en el
   croquis en vivo. Cambiar de clase es elegir un asiento de la otra clase.
-  Emite el asiento elegido; no aparta nada (eso pasa al confirmar).
+  Con `precio` (agendar un boleto pospuesto), solo se eligen asientos de ese
+  precio. Emite el asiento elegido; no aparta nada (eso pasa al confirmar).
 -->
 <template>
   <div class="flex flex-col gap-4">
@@ -114,7 +115,13 @@
             errorCroquis
           }}</Message>
           <div v-if="detalle" class="flex flex-col gap-2">
-            <p class="m-0 text-sm font-medium">
+            <Message
+              v-if="precio != null && !clasesElegibles.size"
+              severity="warn"
+              :closable="false"
+              >{{ t("agendar.sinMismoPrecio", { precio: quetzales(precio, region) }) }}</Message
+            >
+            <p v-else class="m-0 text-sm font-medium">
               {{ t("modificar.elijaAsiento") }}
             </p>
             <div class="overflow-x-auto">
@@ -158,6 +165,7 @@ import {
   estadoEnMapa,
   hora,
   porDepartamento,
+  quetzales,
 } from "@/modelo";
 import type { AsientoDestino } from "@/modificacion";
 import { suscribir } from "@/tiempoReal";
@@ -170,6 +178,8 @@ const props = defineProps<{
   dia: string;
   /** `salida-asiento` ya elegidos en esta modificación: no se eligen dos veces. */
   tomados: ReadonlySet<string>;
+  /** Centavos: solo se eligen asientos de este precio (agendar un pospuesto). */
+  precio?: number;
 }>();
 const emit = defineEmits<{ elegido: [asiento: AsientoDestino] }>();
 const { t, te, locale } = useI18n();
@@ -289,6 +299,15 @@ const precios = computed(
       (detalle.value?.precios ?? []).map((p) => [p.clase, p.precio.centavos]),
     ),
 );
+/** Clases que se pueden elegir: todas, o las del precio pedido. */
+const clasesElegibles = computed(
+  () =>
+    new Set(
+      [...precios.value]
+        .filter(([, c]) => props.precio == null || c === props.precio)
+        .map(([clase]) => clase),
+    ),
+);
 const estado = computed(() => {
   const s = elegida.value;
   const ocupacion = [
@@ -304,7 +323,7 @@ const estado = computed(() => {
       )
       .map((e) => ({ asiento: e.id as number, estado: "reservado" as const })),
   ];
-  return estadoEnMapa(ocupacion, new Set(), new Set(precios.value.keys()));
+  return estadoEnMapa(ocupacion, new Set(), clasesElegibles.value);
 });
 
 function tocar(a: AsientoCroquis) {
@@ -316,6 +335,7 @@ function tocar(a: AsientoCroquis) {
     !d ||
     a.id == null ||
     centavos == null ||
+    !clasesElegibles.value.has(a.clase) ||
     props.tomados.has(`${s.id}-${a.id}`)
   )
     return;
