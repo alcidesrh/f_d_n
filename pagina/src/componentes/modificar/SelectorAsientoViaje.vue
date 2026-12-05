@@ -64,11 +64,12 @@
         <button
           type="button"
           class="flex w-full cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border bg-white px-4 py-3 text-left"
-          :class="
+          :class="[
             elegida?.id === s.id
               ? 'border-marca-700 ring-2 ring-marca-700/20'
-              : 'border-surface-200 hover:border-marca-700/50'
-          "
+              : 'border-surface-200 hover:border-marca-700/50',
+            { 'opacity-50': !conPrecio(s) },
+          ]"
           :disabled="s.disponibles === 0"
           :aria-pressed="elegida?.id === s.id"
           @click="elegirSalida(s)"
@@ -299,6 +300,10 @@ const precios = computed(
       (detalle.value?.precios ?? []).map((p) => [p.clase, p.precio.centavos]),
     ),
 );
+/** Si la salida tiene alguna clase del precio pedido (sin `precio`, todas sirven). */
+const conPrecio = (s: Salida) =>
+  props.precio == null || s.clases.some((c) => c.precio.centavos === props.precio);
+
 /** Clases que se pueden elegir: todas, o las del precio pedido. */
 const clasesElegibles = computed(
   () =>

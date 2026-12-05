@@ -35,6 +35,16 @@
       ],
       "port": 9101,
       "url": "http://localhost:9101"
+    },
+    {
+      "name": "pagina-9104",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd pagina && exec npx vite --port 9104 --strictPort"
+      ],
+      "port": 9104,
+      "url": "http://localhost:9104"
     }
   ]
 }
