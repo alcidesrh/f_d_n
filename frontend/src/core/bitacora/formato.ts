@@ -72,6 +72,8 @@ export function lineasDeDetalle(tipo: TipoBitacora, e: Pick<EntradaBitacora, 'op
       lineas.push(`${d.de ? `Bus ${d.de}` : 'Sin bus'} → ${d.a ? `Bus ${d.a}` : 'sin bus'}`)
       // Con boletos, el bus nuevo tiene la misma distribución y pasan por número (ADR-031).
       if (d.asientosPorNumero) lineas.push(`${d.asientosPorNumero} asiento(s) pasados al mismo número`)
+      // Cambio de bus por traslado (ADR-079): los boletos pasan por posición; cada uno anota su asiento.
+      if (d.boletosTrasladados) lineas.push(`${d.boletosTrasladados} boleto(s) trasladados al bus nuevo`)
     } else if (d.de && d.a) {
       lineas.push(`Estado: ${ESTADOS[String(d.de)] ?? d.de} → ${ESTADOS[String(d.a)] ?? d.a}`)
     } else {
@@ -103,6 +105,11 @@ export function lineasDeDetalle(tipo: TipoBitacora, e: Pick<EntradaBitacora, 'op
     } else if (e.operacion === 'reasignado') {
       lineas.push(texto(d.asiento) ? `Asiento ${d.asiento} → asiento ${d.haciaAsiento ?? '?'}` : null)
       lineas.push(d.haciaSalida && d.haciaSalida !== d.salida ? `A la salida ${d.haciaSalida}` : null)
+    } else if (e.operacion === 'trasladado') {
+      // ADR-079: mismo boleto, otro asiento (y otro bus u otra salida).
+      lineas.push(texto(d.deAsiento) ? `Asiento ${d.deAsiento} → asiento ${d.aAsiento ?? '?'}` : null)
+      lineas.push(d.deBus && d.aBus && d.deBus !== d.aBus ? `Bus ${d.deBus} → bus ${d.aBus}` : null)
+      lineas.push(d.aSalida && d.aSalida !== d.deSalida ? `De la salida ${d.deSalida} a la salida ${d.aSalida}` : null)
     } else if (e.operacion === 'anulado' || e.operacion === 'cancelado' || e.operacion === 'pospuesto') {
       lineas.push(texto(d.asiento) ? `Asiento ${d.asiento}` : null)
       lineas.push(d.motivo ? `Motivo: ${d.motivo}` : null)

@@ -1,0 +1,91 @@
+{# Informe de un traslado de boletos (ADR-079): de dónde a dónde pasó cada boleto. Datos: InformeTraslado::datos. En grises, para imprimir. #}
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Traslado de boletos</title>
+<style>
+  @page { margin: 28px 30px 42px; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 8px; color: #111; }
+  table { border-collapse: collapse; }
+  .banda { width: 100%; border-bottom: 1.5px solid #111; padding-bottom: 6px; }
+  .marca { font-size: 7.5px; letter-spacing: .12em; text-transform: uppercase; color: #555; }
+  .titulo { font-size: 16px; font-weight: bold; margin-top: 2px; }
+  .meta td { font-size: 7.5px; color: #555; text-align: right; padding: 0 0 1px 8px; }
+  .meta td b { color: #111; }
+  .resumen { margin-top: 8px; font-size: 8.5px; }
+  .salidas { width: 100%; margin-top: 8px; border: 1px solid #999; }
+  .salidas td { padding: 4px 8px; vertical-align: top; border-bottom: 1px solid #ddd; }
+  .lbl { font-size: 6.5px; letter-spacing: .06em; text-transform: uppercase; color: #555; }
+  .val { font-size: 9px; font-weight: bold; margin-top: 1px; }
+  .datos { width: 100%; table-layout: fixed; margin-top: 12px; }
+  .datos th { font-size: 7px; letter-spacing: .04em; text-transform: uppercase; text-align: left; padding: 4px; border-bottom: 1px solid #111; border-top: 1px solid #111; }
+  .datos td { padding: 3px 4px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  .datos tr { page-break-inside: avoid; }
+  .centro { text-align: center; }
+  .grande { font-size: 11px; font-weight: bold; }
+  .nuevo { background: #e6e6e6; }
+  .muted { color: #555; }
+  .pie { margin-top: 14px; font-size: 7px; color: #555; }
+</style></head>
+<body>
+<table class="banda"><tr>
+  <td>
+    <div class="marca">Transporte Fuente del Norte</div>
+    <div class="titulo">{{ cambioDeBus ? 'Cambio de bus' : 'Traslado de pasajeros' }}</div>
+  </td>
+  <td align="right">
+    <table class="meta" align="right">
+      <tr><td>Realizado</td><td><b>{{ i.fecha|date('d/m/Y H:i') }}</b></td></tr>
+      <tr><td>Por</td><td><b>{{ i.usuario ?? '—' }}</b></td></tr>
+      <tr><td>Generado</td><td><b>{{ generado }} · {{ usuario }}</b></td></tr>
+    </table>
+  </td>
+</tr></table>
+
+<div class="resumen">
+  {{ i.filas|length }} boleto(s) {{ cambioDeBus ? 'pasaron al bus nuevo' : 'cambiaron de lugar' }};
+  <b>{{ cambianNumero }}</b> con otro número de asiento (sombreados).
+</div>
+
+<table class="salidas">
+  {% for s in i.salidas %}
+    <tr>
+      <td style="width: 14%"><div class="lbl">Salida</div><div class="val">#{{ s.id }}</div></td>
+      <td style="width: 22%"><div class="lbl">Fecha</div><div class="val">{{ s.fecha|date('d/m/Y H:i') }}</div></td>
+      <td><div class="lbl">Ruta</div><div class="val">{{ s.ruta.origen.nombre ?? '?' }} - {{ s.ruta.destino.nombre ?? '?' }}</div></td>
+      <td style="width: 18%"><div class="lbl">Bus actual</div><div class="val">{{ s.bus.codigo ?? '—' }}</div></td>
+    </tr>
+  {% endfor %}
+</table>
+
+<table class="datos">
+  <thead><tr>
+    <th style="width: 8%">Boleto</th>
+    <th>Pasajero</th>
+    <th style="width: 12%">Documento</th>
+    <th style="width: 18%">Trayecto</th>
+    <th style="width: 17%">Antes</th>
+    <th style="width: 17%">Ahora</th>
+  </tr></thead>
+  <tbody>
+  {% for f in i.filas %}
+    <tr class="{{ f.cambiaNumero ? 'nuevo' : '' }}">
+      <td>{{ f.boleto }}{% if f.venta %}<div class="muted">venta {{ f.venta }}</div>{% endif %}</td>
+      <td>{{ f.pasajero }}</td>
+      <td>{{ f.documento ?? '—' }}</td>
+      <td>{{ f.trayecto }}</td>
+      <td>
+        <span class="grande">{{ f.deAsiento ?? '?' }}</span>
+        <div class="muted">{% if f.cambiaSalida %}Salida #{{ f.deSalida }} · {% endif %}Bus {{ f.deBus ?? '—' }}</div>
+      </td>
+      <td>
+        <span class="grande">{{ f.aAsiento ?? '?' }}</span>
+        <div class="muted">{% if f.cambiaSalida %}Salida #{{ f.aSalida }} · {% endif %}Bus {{ f.aBus ?? '—' }}</div>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="pie">Traslado {{ i.traslado }}. El boleto es el mismo: su código QR sigue valiendo. El precio no cambió.</div>
+</body>
+</html>

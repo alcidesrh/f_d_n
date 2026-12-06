@@ -25,6 +25,8 @@
         </Select>
         <span v-if="opciones.buses.find((b) => b.id === busId)?.mantenimiento === 'vencido'" class="flex items-center gap-1 text-xs text-amber-700" role="status"><icon name="build-outline" />Este bus tiene el mantenimiento vencido. Puede asignarlo igual.</span>
         <span class="text-xs text-muted-color">{{ salida.vendidos ? `Tiene ${salida.vendidos} asiento(s) vendidos o apartados: elija un bus con la misma distribución y pasarán al mismo número.` : 'Sin asientos vendidos, el bus se cambia libremente.' }}</span>
+        <!-- ADR-079: con otra distribución, los boletos se pasan por posición en la pantalla de traslado. -->
+        <button v-if="salida.vendidos" type="button" class="self-start text-xs text-primary underline" @click="irATraslado">¿Un bus con otra distribución? Cambiar bus y pasar los boletos por posición</button>
       </label>
       <label class="flex flex-col gap-1">
         <span class="text-xs font-medium text-muted-color">Fecha y hora</span>
@@ -65,6 +67,13 @@ const empresas = computed(() => new Map(props.opciones.empresas.map((e) => [e.id
 const clases = computed(() => new Map(props.opciones.clases.map((c) => [c.id, c.nombre])))
 const etiquetaBus = (b: BusOpcion) => [b.codigo, b.matricula, b.empresaId ? empresas.value.get(b.empresaId) : null].filter(Boolean).join(' · ')
 const busDe = (id: number | null) => (id ? (props.opciones.buses.find((b) => b.id === id) ?? null) : null)
+
+const router = useRouter()
+function irATraslado() {
+  const id = props.salida?.id
+  emit('cerrar')
+  if (id) void router.push({ name: 'salida-traslado', params: { id } })
+}
 
 /** Otra distribución: si el bus elegido no la tiene, se quita. */
 function elegirCroquis(id: number | null) {

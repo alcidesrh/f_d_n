@@ -28,7 +28,7 @@ final class OperacionesTest extends TestCase
     {
         // Se guardan tal cual en `bitacora.operacion`: cambiarlos rompería la historia.
         $this->assertSame(["creada", "abordando", "iniciada", "finalizada", "cancelada", "cambio_bus", "eliminada"], array_column(OperacionSalida::cases(), "value"));
-        $this->assertSame(["creado", "anulado", "reasignado", "chequeado", "transito", "cancelado", "finalizado", "revertido", "pospuesto", "autorizacion_solicitada", "autorizacion_aprobada", "autorizacion_rechazada"], array_column(OperacionBoleto::cases(), "value"));
+        $this->assertSame(["creado", "anulado", "reasignado", "chequeado", "transito", "cancelado", "finalizado", "revertido", "pospuesto", "trasladado", "autorizacion_solicitada", "autorizacion_aprobada", "autorizacion_rechazada"], array_column(OperacionBoleto::cases(), "value"));
         $this->assertSame(["solicitada", "aprobada", "rechazada", "retirada", "usada"], array_column(OperacionAutorizacion::cases(), "value"));
     }
 

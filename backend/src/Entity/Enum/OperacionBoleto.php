@@ -18,6 +18,8 @@ enum OperacionBoleto: string implements Operacion
     case FINALIZADO = "finalizado";
     case REVERTIDO = "revertido";
     case POSPUESTO = "pospuesto";
+    /** Pasó a otro asiento o a otra salida sin dejar de ser el mismo boleto: cambio de bus o traslado de pasajeros (ADR-079). */
+    case TRASLADADO = "trasladado";
     /** Autorizaciones sobre el boleto (ADR-040); su uso va en el detalle de la anulación o reasignación. */
     case AUTORIZACION_SOLICITADA = "autorizacion_solicitada";
     case AUTORIZACION_APROBADA = "autorizacion_aprobada";
@@ -51,6 +53,7 @@ enum OperacionBoleto: string implements Operacion
             self::FINALIZADO => "Viaje finalizado",
             self::REVERTIDO => "Cancelación revertida",
             self::POSPUESTO => "Viaje pospuesto",
+            self::TRASLADADO => "Boleto trasladado",
             self::AUTORIZACION_SOLICITADA => "Autorización solicitada",
             self::AUTORIZACION_APROBADA => "Autorización aprobada",
             self::AUTORIZACION_RECHAZADA => "Autorización rechazada",

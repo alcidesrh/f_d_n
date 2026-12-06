@@ -263,6 +263,9 @@ function acciones(s: SalidaFila) {
   ];
 }
 
+/** Se trasladan boletos (ADR-079) antes de salir: programada o abordando, con bus. */
+const trasladable = (s: SalidaFila) => !!opciones.value?.puede.editar && !!s.bus && ["programada", "abordando"].includes(s.estado);
+
 /** Se chequean boletos (ADR-032) mientras la salida no ha terminado. */
 const chequeable = (s: SalidaFila) => ["programada", "abordando", "iniciada"].includes(s.estado);
 
@@ -273,6 +276,13 @@ function abrirAcciones(e: Event, s: SalidaFila) {
     { label: "Reportar por chat", iconName: "forum-outline", command: () => (reportar.value = s) },
     { label: "Bitácora", iconName: "history", command: () => (bitacora.value = s.id) },
     ...(chequeable(s) ? [{ label: "Chequear boletos", iconName: "how-to-reg-outline", command: () => void router.push({ name: "salidas-chequeo", query: { salida: s.id } }) }] : []),
+    // Traslado de boletos (ADR-079): antes de salir, con cualquier bus o hacia otra salida.
+    ...(trasladable(s)
+      ? [
+          { label: "Cambiar bus", iconName: "directions-bus-outline", command: () => void router.push({ name: "salida-traslado", params: { id: s.id } }) },
+          { label: "Pasar pasajeros a otra salida", iconName: "swap-horiz", command: () => void router.push({ name: "salida-traslado", params: { id: s.id }, query: { modo: "salida" } }) },
+        ]
+      : []),
     ...MANIFIESTOS.map((m) => ({ label: m.etiqueta, iconName: "picture-as-pdf-outline", command: () => void abrirManifiesto(s.id, m.tipo) })),
     ...(operaciones.length ? [{ separator: true }] : []),
     ...operaciones.map((a) => ({ label: a.etiqueta, iconName: a.icono, clase: a.severidad === "danger" ? "text-red-600" : "", command: () => abrir(a.op, s) })),

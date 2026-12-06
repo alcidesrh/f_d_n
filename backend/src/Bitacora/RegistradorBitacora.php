@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Bitacora;
 
 use App\Actividad\RegistroActividad;
+use App\Entity\Asiento;
 use App\Entity\BoletoAsiento;
 use App\Entity\BoletoTarifa;
 use App\Entity\Bus;
@@ -166,6 +167,19 @@ final class RegistradorBitacora implements ResetInterface
                 $cambios[$campo] = ["de" => self::valor($antes), "a" => self::valor($despues)];
             }
             $this->escribir($conexion, $e, (int) $e->getId(), OperacionTarifa::MODIFICADA, [...self::tarifa($e), "cambios" => $cambios]);
+        } elseif ($e instanceof BoletoAsiento && !$args->hasChangedField("estado") && ($args->hasChangedField("asiento") || $args->hasChangedField("salida"))) {
+            // Mismo boleto en otro asiento u otra salida: cambio de bus o traslado de pasajeros (ADR-079).
+            $antes = $args->hasChangedField("asiento") ? $args->getOldValue("asiento") : $e->getAsiento();
+            $salidaAntes = $args->hasChangedField("salida") ? $args->getOldValue("salida") : $e->getSalida();
+            $this->escribir($conexion, $e, (int) $e->getId(), OperacionBoleto::TRASLADADO, [
+                "venta" => $e->getBoletoVenta()?->getId(),
+                "deSalida" => $salidaAntes instanceof Salida ? $salidaAntes->getId() : null,
+                "aSalida" => $e->getSalida()?->getId(),
+                "deBus" => $antes instanceof Asiento ? $antes->getBus()?->getCodigo() : null,
+                "aBus" => $e->getAsiento()?->getBus()?->getCodigo(),
+                "deAsiento" => $antes instanceof Asiento ? $antes->getNumero() : null,
+                "aAsiento" => $e->getAsiento()?->getNumero(),
+            ]);
         } elseif ($e instanceof BoletoAsiento && $args->hasChangedField("estado")) {
             $estado = self::estado(EstadoBoletoAsiento::class, $args->getNewValue("estado"));
             $operacion = $estado instanceof EstadoBoletoAsiento ? OperacionBoleto::alPasarA($estado) : null;

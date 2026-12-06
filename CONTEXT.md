@@ -170,8 +170,13 @@ La salida concreta de un bus: una ruta, una fecha (la hora en la primera parada)
 Estado (`EstadoSalida`): `programada → abordando → iniciada → finalizada` en ese orden;
 `cancelada` solo es alcanzable desde `programada`.
 _Avoid_: servicio, recorrido, itinerario, viaje
-Modelo: nuevo. Detalle del modelo: Viaje concreto de un bus: ruta (ADR-030) + fecha (hora en la primera parada) + bus (siempre: no hay salidas sin bus, ADR-027; con boletos se cambia por otro del mismo molde y pasan por número, ADR-031) + lista de BoletoAsiento vendidos. Nombre de clase renombrado desde `Servicio` → `Recorrido` (ADR-013) → `Salida` (ADR-022); no confundir con el `Recorrido`-plantilla, ya eliminado (ver ADR-011). Sin relación con `Piloto` — la tripulación es del `Bus` (ver ADR-016). Estado tipado con enum `EstadoSalida`: `programada → abordando → iniciada → finalizada` (lineal), `cancelada` solo desde `programada` (ver ADR-014).
+Modelo: nuevo. Detalle del modelo: Viaje concreto de un bus: ruta (ADR-030) + fecha (hora en la primera parada) + bus (siempre: no hay salidas sin bus, ADR-027; con boletos se cambia por otro del mismo molde y pasan por número, ADR-031, o por cualquier otro con un traslado, ADR-079) + lista de BoletoAsiento vendidos. Nombre de clase renombrado desde `Servicio` → `Recorrido` (ADR-013) → `Salida` (ADR-022); no confundir con el `Recorrido`-plantilla, ya eliminado (ver ADR-011). Sin relación con `Piloto` — la tripulación es del `Bus` (ver ADR-016). Estado tipado con enum `EstadoSalida`: `programada → abordando → iniciada → finalizada` (lineal), `cancelada` solo desde `programada` (ver ADR-014).
 Evitar (modelo): servicio, recorrido, itinerario
+
+**Traslado de boletos**:
+Pasar boletos vendidos a otro lugar sin dejar de ser los mismos: al cambiar el bus de una salida (a otro de cualquier distribución) o de una salida a otra de la misma empresa. Se pasan por posición en el bus (o al asiento más cercano) y a mano; el cliente conserva su boleto, su código y su precio, y el informe le dice su asiento nuevo.
+_Avoid_: reasignación (esa crea un boleto nuevo a pedido del cliente), transbordo
+Modelo: concepto (`App\Salida\Traslado`, bitácora `trasladado`, ADR-079)
 
 **Esquema de salidas**:
 Una configuración guardada con un nombre para programar salidas: una ruta, las horas del día

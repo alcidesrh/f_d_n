@@ -465,6 +465,18 @@ export const router = createRouter({
       },
     },
     {
+      // Traslado de boletos (ADR-079): cambiar el bus con boletos o pasar pasajeros a otra salida (`?bus=` o `?salida=`).
+      path: "/salidas/:id(\\d+)/traslado",
+      name: "salida-traslado",
+      component: () => import("@/features/salida/traslado/TrasladoPage.vue"),
+      meta: {
+        capacidad: "salida.editar",
+        title: "Traslado de boletos",
+        label: "Traslado de boletos",
+        icon: "swap-horiz",
+      },
+    },
+    {
       path: "/salidas/chequeo",
       name: "salidas-chequeo",
       component: () => import("@/features/salida/ChequeoPage.vue"),
