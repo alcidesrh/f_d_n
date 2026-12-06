@@ -1,11 +1,11 @@
 <!--
   El recorrido de una salida en la lista (ADR-030): una carretera con un bus en cada
-  punta y un punto por parada (las de en medio, solo si su nombre cabe); arriba de cada una su hora («≈» si es estimada) y
+  punta y una estación de bus por cada parada de en medio (solo si su nombre cabe); arriba de cada una su hora («≈» si es estimada) y
   abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
   las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
   Si el viaje del cliente es un tramo, lo que queda fuera se ve más tenue, salvo
   las puntas del bus. Sobre cada parada de en medio con su nombre a la vista, un
-  bus tenue entre la hora y la línea. Las paradas de en medio dicen su nombre y hora en un globo
+  bus tenue entre la hora y la estación. Las paradas de en medio dicen su nombre y hora en un globo
   (`title`). El dibujo es solo para la vista; para los lectores de pantalla, un
   resumen (describe el botón de la tarjeta).
 -->
@@ -63,7 +63,20 @@
             stroke-width="1.3"
           />
         </svg>
-        <span v-if="i !== 0 && i !== ultima && nombrada(i)" class="punto" />
+        <svg
+          v-if="i !== 0 && i !== ultima && nombrada(i)"
+          class="estacion"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <rect x="7.25" y="8" width="1.5" height="6.5" rx="0.5" fill="currentColor" />
+          <rect x="5" y="14.5" width="6" height="1.5" rx="0.75" fill="currentColor" />
+          <rect x="2" y="1" width="12" height="8" rx="2" fill="currentColor" />
+          <rect x="4" y="2.75" width="8" height="4.25" rx="1" fill="#fff" />
+          <rect x="4.75" y="3.5" width="2" height="1.5" fill="currentColor" />
+          <rect x="7" y="3.5" width="2" height="1.5" fill="currentColor" />
+          <rect x="9.25" y="3.5" width="2" height="1.5" fill="currentColor" />
+        </svg>
       </span>
       <span
         v-for="(p, i) in paradas"
@@ -254,12 +267,12 @@ onBeforeUnmount(() => observador?.disconnect());
   display: block;
   min-width: 0;
 }
-/* Tres filas: las horas, el camino (los buses ruedan sobre él) y los nombres. */
+/* Tres filas: las horas, la carretera (los buses van encima, sin tocarla) y los nombres. */
 .lienzo {
   --fila-hora: 1.375rem;
-  --fila-camino: 1.5rem;
+  --fila-camino: 3rem;
   --fila-nombre: 1.25rem;
-  --camino: calc(var(--fila-hora) + 1.125rem);
+  --camino: calc(var(--fila-hora) + 2.375rem);
   position: relative;
   display: block;
   height: calc(var(--fila-hora) + var(--fila-camino) + var(--fila-nombre));
@@ -304,48 +317,45 @@ onBeforeUnmount(() => observador?.disconnect());
   padding: 0.375rem;
   cursor: help;
 }
-.punto {
+/* La estación de una parada de en medio con nombre: un letrero de bus sobre la carretera. */
+.estacion {
   display: block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border: 2px solid var(--color-marca-700);
-  border-radius: 999px;
-  background: #fff;
-  opacity: 0.3;
-}
-.parada--fuera .punto {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-color: var(--p-slate-300);
-}
-/* Donde sube y baja el cliente (en medio del recorrido del bus). */
-.parada--cliente .punto {
   width: 0.875rem;
   height: 0.875rem;
-  border-width: 3px;
+  color: var(--color-marca-700);
+  opacity: 0.5;
+}
+.parada--fuera .estacion {
+  color: var(--p-slate-400);
+  opacity: 0.6;
+}
+/* Donde sube y baja el cliente (en medio del recorrido del bus). */
+.parada--cliente .estacion {
+  width: 1rem;
+  height: 1rem;
   opacity: 1;
 }
 .parada--cliente .bus {
   opacity: 0.8;
 }
-/* El bus mira a la derecha y rueda sobre la línea. */
+/* El bus mira a la derecha y va encima de la carretera, sin tocarla. */
 .bus {
   display: block;
   width: 1.5rem;
   height: 1.125rem;
   color: var(--color-marca-700);
-  transform: translateY(-0.4rem);
+  transform: translateY(calc(-100% - 0.25rem));
   opacity: 0.3;
 }
 .parada--punta .bus {
   color: var(--p-slate-500);
   opacity: 1;
 }
-/* Encima del punto de una parada con nombre, entre la hora y la línea. */
+/* Encima de la estación de una parada con nombre, entre la hora y la estación. */
 .bus--tenue {
   position: absolute;
   left: 50%;
-  bottom: calc(50% + 0.45rem);
+  bottom: calc(100% - 0.1875rem);
   width: 0.95rem;
   height: 0.7rem;
   /*opacity: 0.7;*/
