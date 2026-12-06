@@ -51,6 +51,7 @@
           <div class="flex flex-col items-end gap-1">
             <Tag :value="etiquetaEstado(s.estado).etiqueta" :severity="etiquetaEstado(s.estado).severidad" />
             <Tag v-if="s.atrasada" value="Atrasada" severity="warn" class="!text-xs" />
+            <Tag v-if="s.ventaPausada" value="Venta pausada" severity="danger" class="!text-xs" />
             <span class="text-xs tabular-nums text-muted-color">{{ ocupacion(s) }}</span>
           </div>
         </div>
@@ -102,6 +103,7 @@
             <div class="flex flex-wrap gap-1">
               <Tag :value="etiquetaEstado(data.estado).etiqueta" :severity="etiquetaEstado(data.estado).severidad" />
               <Tag v-if="data.atrasada" value="Atrasada" severity="warn" />
+              <Tag v-if="data.ventaPausada" value="Venta pausada" severity="danger" />
             </div>
           </template>
         </Column>
@@ -145,7 +147,7 @@
 <script setup lang="ts">
 import { useConfirm } from "primevue/useconfirm";
 import { claveDeUsuario } from "@/core/auth/alcanceSesion";
-import { eliminarSalidas, fetchOpciones, fetchSalidas } from "@/core/salida/api";
+import { eliminarSalidas, fetchOpciones, fetchSalidas, pausarVenta } from "@/core/salida/api";
 import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import { aQuery, etiquetaEstado, filtroInicial, type FiltroSalidas } from "@/core/salida/filtro";
 import { resumen, type Operacion } from "@/core/salida/resultado";
@@ -263,8 +265,8 @@ function acciones(s: SalidaFila) {
   ];
 }
 
-/** Se trasladan boletos (ADR-079) antes de salir: programada o abordando, con bus. */
-const trasladable = (s: SalidaFila) => !!opciones.value?.puede.editar && !!s.bus && ["programada", "abordando"].includes(s.estado);
+/** Antes de salir (programada o abordando, con bus) se trasladan boletos (ADR-079) y se pausa la venta (ADR-080). */
+const antesDeSalir = (s: SalidaFila) => !!opciones.value?.puede.editar && !!s.bus && ["programada", "abordando"].includes(s.estado);
 
 /** Se chequean boletos (ADR-032) mientras la salida no ha terminado. */
 const chequeable = (s: SalidaFila) => ["programada", "abordando", "iniciada"].includes(s.estado);
@@ -276,8 +278,16 @@ function abrirAcciones(e: Event, s: SalidaFila) {
     { label: "Reportar por chat", iconName: "forum-outline", command: () => (reportar.value = s) },
     { label: "Bitácora", iconName: "history", command: () => (bitacora.value = s.id) },
     ...(chequeable(s) ? [{ label: "Chequear boletos", iconName: "how-to-reg-outline", command: () => void router.push({ name: "salidas-chequeo", query: { salida: s.id } }) }] : []),
+    // ADR-080: no se ofrece ni se vende en ningún canal mientras esté pausada.
+    ...(antesDeSalir(s)
+      ? [
+          s.ventaPausada
+            ? { label: "Reanudar venta", iconName: "play-circle-outline", command: () => void alternarVenta(s) }
+            : { label: "Pausar venta", iconName: "pause-circle-outline", command: () => void alternarVenta(s) },
+        ]
+      : []),
     // Traslado de boletos (ADR-079): antes de salir, con cualquier bus o hacia otra salida.
-    ...(trasladable(s)
+    ...(antesDeSalir(s)
       ? [
           { label: "Cambiar bus", iconName: "directions-bus-outline", command: () => void router.push({ name: "salida-traslado", params: { id: s.id } }) },
           { label: "Pasar pasajeros a otra salida", iconName: "swap-horiz", command: () => void router.push({ name: "salida-traslado", params: { id: s.id }, query: { modo: "salida" } }) },
@@ -288,6 +298,16 @@ function abrirAcciones(e: Event, s: SalidaFila) {
     ...operaciones.map((a) => ({ label: a.etiqueta, iconName: a.icono, clase: a.severidad === "danger" ? "text-red-600" : "", command: () => abrir(a.op, s) })),
   ];
   menuAcciones.value?.toggle(e);
+}
+
+async function alternarVenta(s: SalidaFila) {
+  try {
+    const r = await pausarVenta(s.id, !s.ventaPausada);
+    notify.success(r.ventaPausada ? `Venta pausada: la salida #${s.id} ya no se ofrece en estaciones, agencias ni la página.` : `Venta reanudada en la salida #${s.id}.`);
+    void cargar();
+  } catch (e) {
+    notify.error(e instanceof Error ? e.message : String(e));
+  }
 }
 
 function abrir(op: Operacion, s: SalidaFila) {

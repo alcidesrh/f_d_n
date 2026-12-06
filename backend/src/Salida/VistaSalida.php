@@ -80,6 +80,7 @@ final class VistaSalida
             "empresa" => $s->getEmpresa() ? ["id" => $s->getEmpresa()->getId(), "nombre" => $s->getEmpresa()->getNombreCorto()] : null,
             "vendidos" => $vendidos,
             "capacidad" => $capacidad,
+            "ventaPausada" => $s->isVentaPausada(),
         ];
     }
 }

@@ -41,6 +41,7 @@ final class DetalleSalida
             ...$detalle,
             "ocupados" => $ocupados,
             "pilotos" => $manifiesto->pilotos,
+            "ventaPausada" => $salida->isVentaPausada(),
             "creadaPor" => self::quien($salida->getCreatedBy()),
             "creadaEn" => $salida->getCreatedAt()?->format(DATE_ATOM),
             "resumen" => self::resumen($detalle["croquis"], $ocupados, $manifiesto),

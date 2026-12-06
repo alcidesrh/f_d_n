@@ -74,6 +74,8 @@ export interface SalidaFila {
   /** Asientos comprometidos: boletos vivos + reservas web vigentes. */
   vendidos: number
   capacidad: number | null
+  /** No se ofrece ni se vende en estaciones, agencias ni la página web (ADR-080). */
+  ventaPausada: boolean
 }
 
 export interface PaginaSalidas {
@@ -250,6 +252,8 @@ export interface DetalleSalida {
   ocupados: AsientoOcupado[]
   /** Piloto y copiloto del bus (`N/D` si falta). */
   pilotos: string[]
+  /** No se ofrece ni se vende en ningún canal (ADR-080). */
+  ventaPausada: boolean
   /** Quien la programó; null en las migradas del legado. */
   creadaPor: string | null
   creadaEn: string | null

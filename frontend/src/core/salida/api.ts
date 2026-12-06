@@ -14,6 +14,7 @@ import type {
   Propagacion,
   ResultadoOperacion,
   ResultadoProgramacion,
+  SalidaRef,
   TipoManifiesto,
   VistaPrevia,
 } from './types'
@@ -39,6 +40,9 @@ export const eliminarEsquema = (id: number) => http.delete<{ id: number }>(`${BA
 export const fetchPropagacion = (id: number) => http.get<Propagacion>(`${BASE}/${id}/propagacion`)
 
 export const editarSalida = (id: number, cambio: CambioSalida) => request<ResultadoOperacion>(`${BASE}/${id}`, { method: 'PUT', body: cambio })
+
+/** Pausa o reanuda la venta de la salida en todos los canales (ADR-080). */
+export const pausarVenta = (id: number, pausada: boolean, motivo?: string) => request<SalidaRef & { ventaPausada: boolean }>(`${BASE}/${id}/venta`, { method: 'PUT', body: { pausada, motivo } })
 
 export const anularSalida = (id: number, propagar: boolean) => http.post<ResultadoOperacion>(`${BASE}/${id}/anular`, { propagar })
 

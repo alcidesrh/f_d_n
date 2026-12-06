@@ -56,6 +56,9 @@ final class ReglasVenta
         if (!in_array($salida->getEstado(), [EstadoSalida::PROGRAMADA, EstadoSalida::ABORDANDO], true)) {
             return sprintf("El salida está %s: ya no se venden boletos.", $salida->getEstado()->value);
         }
+        if ($salida->isVentaPausada()) {
+            return "La venta de esta salida está pausada.";
+        }
         // Un salida cuya fecha y hora de inicio ya pasaron, aunque nunca se marcara iniciada, tampoco se vende.
         $fecha = $salida->getFecha();
         if ($fecha !== null && $fecha <= $this->reloj->now()) {
@@ -71,7 +74,7 @@ final class ReglasVenta
         if (!$this->ajustes->actual()->getVentaEnLinea()) {
             throw new VentaRechazada("La venta en línea está suspendida por el momento. Compre su boleto en la estación.", "venta_suspendida", 503);
         }
-        if ($salida->getEstado() !== EstadoSalida::PROGRAMADA) {
+        if ($salida->getEstado() !== EstadoSalida::PROGRAMADA || $salida->isVentaPausada()) {
             throw new VentaRechazada("Este salida ya no está a la venta en línea.");
         }
         if ($this->reloj->now() >= $this->cierreEnLinea($salida)) {

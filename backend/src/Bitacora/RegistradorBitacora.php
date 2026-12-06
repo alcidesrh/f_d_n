@@ -144,6 +144,9 @@ final class RegistradorBitacora implements ResetInterface
                     ]);
                 }
             }
+            if ($args->hasChangedField("ventaPausada")) {
+                $this->escribir($conexion, $e, (int) $e->getId(), $args->getNewValue("ventaPausada") ? OperacionSalida::VENTA_PAUSADA : OperacionSalida::VENTA_REANUDADA, []);
+            }
             if ($args->hasChangedField("bus")) {
                 $this->escribir($conexion, $e, (int) $e->getId(), OperacionSalida::CAMBIO_BUS, [
                     "de" => $args->getOldValue("bus") instanceof Bus ? $args->getOldValue("bus")->getCodigo() : null,

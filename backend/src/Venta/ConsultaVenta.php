@@ -46,12 +46,14 @@ final class ConsultaVenta
      * entre `$dia` (con su hora) y `$hasta`, ambos inclusive; con
      * `$destinoId`, las que llegan a ese destino después de la estación.
      * `vendidos` cuenta los asientos ocupados en el tramo que se ofrece.
+     * `$conVentaPausada`: false en la venta (no se ofrecen, ADR-080); las
+     * encomiendas sí las ven.
      *
      * @param list<int>|null $empresas null = todas
      *
      * @return list<array<string, mixed>>
      */
-    public function salidasDeEstacion(\DateTimeImmutable $dia, ?int $estacionId, ?array $empresas = null, bool $incluirAnuladas = true, ?int $destinoId = null, ?\DateTimeImmutable $hasta = null): array
+    public function salidasDeEstacion(\DateTimeImmutable $dia, ?int $estacionId, ?array $empresas = null, bool $incluirAnuladas = true, ?int $destinoId = null, ?\DateTimeImmutable $hasta = null, bool $conVentaPausada = true): array
     {
         [$desde, $hastaExclusivo] = $hasta === null
             ? [$dia->setTime(0, 0), $dia->setTime(0, 0)->modify("+1 day")]
@@ -60,7 +62,8 @@ final class ConsultaVenta
         $salidas = array_filter(
             $this->salidas(array_column($pasan, "salida")),
             static fn(Salida $r) => ($empresas === null || in_array($r->getEmpresa()?->getId(), $empresas, true))
-                && ($incluirAnuladas || $r->getEstado() !== EstadoSalida::CANCELADA),
+                && ($incluirAnuladas || $r->getEstado() !== EstadoSalida::CANCELADA)
+                && ($conVentaPausada || !$r->isVentaPausada()),
         );
         $itinerarios = $this->itinerarios->deSalidas($salidas);
         $asientos = $this->asientosPorBus(array_values($salidas));
@@ -122,6 +125,7 @@ final class ConsultaVenta
         $salidas = array_filter(
             $this->salidas(array_column($pasan, "salida")),
             fn(Salida $r) => $r->getEstado() === EstadoSalida::PROGRAMADA
+                && !$r->isVentaPausada()
                 && $r->getBus() !== null
                 && $ahora < $this->reglas->cierreEnLinea($r),
         );

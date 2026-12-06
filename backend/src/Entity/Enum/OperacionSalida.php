@@ -16,6 +16,9 @@ enum OperacionSalida: string implements Operacion
     case CANCELADA = "cancelada";
     case CAMBIO_BUS = "cambio_bus";
     case ELIMINADA = "eliminada";
+    /** ADR-080 */
+    case VENTA_PAUSADA = "venta_pausada";
+    case VENTA_REANUDADA = "venta_reanudada";
 
     public function etiqueta(): string
     {
@@ -27,6 +30,8 @@ enum OperacionSalida: string implements Operacion
             self::CANCELADA => "Salida cancelada",
             self::CAMBIO_BUS => "Cambio de bus",
             self::ELIMINADA => "Salida eliminada",
+            self::VENTA_PAUSADA => "Venta pausada",
+            self::VENTA_REANUDADA => "Venta reanudada",
         };
     }
 

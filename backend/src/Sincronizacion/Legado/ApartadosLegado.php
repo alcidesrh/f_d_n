@@ -74,6 +74,10 @@ class ApartadosLegado
         $apartados = $this->transaccion->ejecutar(function () use ($salidaLegado, $salidaId, $origen, $destino, $numeros, $token, $expira) {
             // El mismo bloqueo que la venta de aquí: una u otra ve a la otra.
             $salida = $this->em->find(Salida::class, $salidaId, LockMode::PESSIMISTIC_WRITE);
+            // ADR-080: pausada aquí, tampoco se vende allá (con 409 el legado no guarda el boleto).
+            if ($salida->isVentaPausada()) {
+                throw new \App\Venta\Excepcion\VentaRechazada("La venta de esta salida está pausada en el sistema nuevo.", "venta_pausada", 409);
+            }
             $itinerario = $this->itinerarios->deSalida($salida);
             $trayectoId = ($origen !== null && $destino !== null ? $itinerario->trayectoEntre($origen, $destino) : null) ?? $itinerario->trayectoId;
             if ($trayectoId === null || $salida->getBus() === null) {

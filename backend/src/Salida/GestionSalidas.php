@@ -170,6 +170,34 @@ final class GestionSalidas
         });
     }
 
+    /**
+     * Pausa o reanuda la venta de la salida (ADR-080): pausada, no se ofrece
+     * ni se vende en ningún canal; lo vendido no cambia. Solo antes de salir.
+     *
+     * @return array<string, mixed> la referencia de la salida con `ventaPausada`
+     */
+    public function pausarVenta(int $id, bool $pausada, ?string $motivo = null): array
+    {
+        return $this->transaccion->ejecutar(function () use ($id, $pausada, $motivo): array {
+            $salida = $this->em->find(Salida::class, $id, LockMode::PESSIMISTIC_WRITE)
+                ?? throw new SalidaRechazada("La salida no existe.", "salida_inexistente", 404);
+            if (!in_array($salida->getEstado(), [EstadoSalida::PROGRAMADA, EstadoSalida::ABORDANDO], true)) {
+                throw new SalidaRechazada("Solo se pausa o reanuda la venta de una salida programada o abordando; esta está {$salida->getEstado()->value}.", "estado_invalido", 409);
+            }
+            if ($salida->isVentaPausada() !== $pausada) {
+                $motivo = trim((string) $motivo);
+                if ($motivo !== "") {
+                    $this->bitacora->anotar($salida, ["motivo" => mb_substr($motivo, 0, 255)]);
+                }
+                $salida->setVentaPausada($pausada);
+                // Las taquillas con la salida abierta vuelven a pedirla.
+                $this->transaccion->despuesDeConfirmar(fn() => $this->ocupacion->cambio($id));
+            }
+
+            return VistaSalida::referencia($salida) + ["ventaPausada" => $salida->isVentaPausada()];
+        });
+    }
+
     /** Anular = cancelar: la salida queda en la base de datos, en estado `cancelada`. */
     public function anular(int $id, bool $propagar): array
     {

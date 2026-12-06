@@ -37,6 +37,14 @@ class Salida extends Base
     private EstadoSalida $estado = EstadoSalida::PROGRAMADA;
 
     /**
+     * Venta pausada: la salida no se ofrece ni se vende en estaciones,
+     * agencias ni la página web (tampoco se reasigna ni se agenda a ella),
+     * hasta que se reanude. Lo ya vendido sigue igual (ADR-080).
+     */
+    #[ORM\Column(options: ["default" => false])]
+    private bool $ventaPausada = false;
+
+    /**
      * @var Collection<int, BoletoAsiento>
      */
     #[ORM\OneToMany(targetEntity: BoletoAsiento::class, mappedBy: "salida")]
@@ -66,6 +74,18 @@ class Salida extends Base
     {
         $this->boletoAsientos = new ArrayCollection();
         $this->horario = new ArrayCollection();
+    }
+
+    public function isVentaPausada(): bool
+    {
+        return $this->ventaPausada;
+    }
+
+    public function setVentaPausada(bool $pausada): static
+    {
+        $this->ventaPausada = $pausada;
+
+        return $this;
     }
 
     public function getFecha(): ?\DateTime

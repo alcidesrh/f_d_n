@@ -263,6 +263,23 @@ final class SalidaController extends AbstractController
         });
     }
 
+    /** `{ pausada: bool, motivo?: string }`: pausa o reanuda la venta de la salida en todos los canales (ADR-080). */
+    #[Route("/{id<\d+>}/venta", name: "pausar_venta", methods: ["PUT"])]
+    public function pausarVenta(int $id, Request $request): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(self::EDITAR);
+        $datos = $request->toArray();
+        if (!is_bool($datos["pausada"] ?? null)) {
+            return $this->json(["error" => "Indique `pausada` (true o false).", "codigo" => "pausada"], 400);
+        }
+
+        return $this->responder(function () use ($id, $datos) {
+            $this->salida($id, Capacidad::SALIDA_EDITAR);
+
+            return $this->gestion->pausarVenta($id, $datos["pausada"], is_string($datos["motivo"] ?? null) ? $datos["motivo"] : null);
+        });
+    }
+
     /** `{ propagar?: bool }` */
     #[Route("/{id<\d+>}/anular", name: "anular", methods: ["POST"])]
     public function anular(int $id, Request $request): JsonResponse
