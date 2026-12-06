@@ -1,11 +1,11 @@
 <!--
   Un sentido (ida o regreso) dentro de la cuadrícula del buscador: el campo de
-  su fecha (con su etiqueta como placeholder y, con asientos elegidos, la hora de
-  su salida) y del ancho de origen y destino (sin valor de inicio, deshabilitado
-  sin origen y destino; el regreso, desde el día de la ida) y, debajo, los números
-  de los asientos elegidos y «Editar asientos», que vuelve a abrir el modal. En
-  pantallas grandes esa línea va a un lado de la fecha, alineada con el destino.
-  Al elegir la fecha se abre ya el modal (a pantalla
+  su fecha (con su etiqueta como placeholder) y del ancho de origen y destino (sin valor de
+  inicio, deshabilitado sin origen y destino; el regreso, desde el día de la
+  ida) y, debajo, una leyenda con los
+  asientos elegidos agrupados por la hora de su salida y «Editar asientos», que
+  vuelve a abrir el modal. En pantallas grandes la leyenda va a un lado de la
+  fecha, alineada con el destino. Al elegir la fecha se abre ya el modal (a pantalla
   completa en el teléfono) con la lista en esqueleto mientras se piden sus
   salidas; luego van como acordeón: al tocar una se abre su croquis. «Cancelar» (o cerrarlo) deja la fecha y los asientos
   como estaban antes de abrirlo; «Continuar la compra» se queda con lo elegido.
@@ -230,7 +230,9 @@ const etiqueta = computed(() =>
 
 /** Los números de los asientos elegidos en este sentido (la línea bajo la fecha). */
 const numeros = computed(() =>
-  (viaje.elegida[props.sentido]?.asientos ?? []).map((a) => a.numero).join(", "),
+  (viaje.elegida[props.sentido]?.asientos ?? [])
+    .map((a) => a.numero)
+    .join(", "),
 );
 
 const calendario = ref<InstanceType<typeof Popover> | null>(null);
@@ -252,22 +254,6 @@ const modal = ref(false);
 const cargandoLista = computed(
   () =>
     lista.value.cargando || lista.value.clave !== viaje.claveDe(props.sentido),
-);
-/** La hora de la salida elegida, en el campo de la fecha («≈» si es estimada). No se muestra mientras la lista es de otra fecha. */
-const horaSalida = computed(() => {
-  const e = viaje.elegida[props.sentido];
-  if (!e || lista.value.clave !== viaje.claveDe(props.sentido)) return "";
-  const s = e.salida;
-  const h = hora(s.salida ?? s.salidaInicio, region.value);
-  return s.subeEnOrigen ? h : `≈${h}`;
-});
-/** El nombre del campo para lectores de pantalla: la fecha y, con asientos elegidos, su hora. */
-const nombre = computed(() =>
-  dia.value
-    ? [`${etiqueta.value}: ${textoDia.value}`, horaSalida.value]
-        .filter(Boolean)
-        .join(", ")
-    : etiqueta.value,
 );
 let antes: {
   fecha: string | null;

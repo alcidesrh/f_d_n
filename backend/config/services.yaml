@@ -97,6 +97,16 @@ services:
         tags:
             - { name: api_platform.graphql.type }
 
+    # Escalar `IconName`: las propiedades con #[IconName] (el ícono de Enclave).
+    App\GraphQL\Type\Converter\IconNameTypeConverter:
+        decorates: "api_platform.graphql.type_converter"
+        arguments:
+            $types: "@api_platform.graphql.types_container"
+
+    App\GraphQL\Type\Definition\IconNameType:
+        tags:
+            - { name: api_platform.graphql.type }
+
     # Venta de asientos (ADR-021): adaptadores activos de los puertos externos.
     # Certificador FEL: FelActivo elige Forcon o el simulado según ConfiguracionForcon.
     App\Venta\Facturacion\CertificadorFel: '@App\Venta\Facturacion\FelActivo'

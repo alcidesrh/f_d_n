@@ -187,6 +187,8 @@ final class ConsultaVenta
                 "reservados" => $reservados,
                 "disponibles" => max(0, $asientos->count() - $ocupados),
                 "bus" => $r->getBus()->getGama(),
+                // 2: de doble planta (la página lo dibuja así en el recorrido).
+                "plantas" => max([1, ...array_map(static fn(Asiento $a) => $a->getPlanta(), $asientos->toArray())]),
                 "paradas" => max(0, $it->posicion($destinoId) - $it->posicion($origenId) - 1),
                 "recorrido" => $recorrido["paradas"],
                 "sube" => $recorrido["sube"],
@@ -556,11 +558,6 @@ final class ConsultaVenta
     }
 
     /**
-     * @param list<int> $ids
-     *
-     * @return array<int, array{nombre: string, activo: bool}> por id de enclave
-     */
-    /**
      * Paradas del itinerario con alguna tarifa hacia (o desde) otra de sus paradas.
      *
      * @return list<int>
@@ -586,6 +583,11 @@ final class ConsultaVenta
         return array_keys($ids);
     }
 
+    /**
+     * @param list<int> $ids
+     *
+     * @return array<int, array{nombre: string, activo: bool, icono: ?string}> por id de enclave
+     */
     private function enclavesDeParadas(array $ids): array
     {
         $ids = array_values(array_unique($ids));
@@ -594,11 +596,11 @@ final class ConsultaVenta
         }
         $porId = [];
         foreach ($this->em->getConnection()->fetchAllAssociative(
-            "SELECT id, nombre, activo FROM enclave WHERE id IN (:ids)",
+            "SELECT id, nombre, activo, icon FROM enclave WHERE id IN (:ids)",
             ["ids" => $ids],
             ["ids" => ArrayParameterType::INTEGER],
         ) as $f) {
-            $porId[(int) $f["id"]] = ["nombre" => (string) $f["nombre"], "activo" => (bool) $f["activo"]];
+            $porId[(int) $f["id"]] = ["nombre" => (string) $f["nombre"], "activo" => (bool) $f["activo"], "icono" => $f["icon"]];
         }
 
         return $porId;

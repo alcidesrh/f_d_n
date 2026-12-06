@@ -85,6 +85,8 @@ export function guardaLista(entry: FormFieldSource): boolean {
 
 export function inferInputType(entry: FormFieldSource): string {
   if (isIconRelation(entry)) return 'IconPicker'
+  // Escalar `IconName` del backend (`#[IconName]`, p. ej. `Enclave.icon`): el nombre del ícono, sin relación.
+  if (entry.namedType === 'IconName') return 'IconPicker'
   if (entry.isRelation) return entry.isList ? 'MultiSelect' : 'Select'
   if (entry.kind === 'ENUM') return 'Select'
   if (entry.namedType === 'Boolean') return 'ToggleSwitch'

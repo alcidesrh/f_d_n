@@ -4,6 +4,7 @@ import {
   buildItemQuery,
   buildMutation,
   buildSelection,
+  entityOfIri,
   itemIri,
   toMutationInput,
 } from '@/core/graphql/documents'
@@ -347,6 +348,22 @@ describe('itemIri', () => {
     )
     expect(itemIri({ ...boletoSchema, queryCollection: 'buses' }, 1)).toBe('/api/buses/1')
     expect(itemIri(boletoSchema, '/api/boletos/9')).toBe('/api/boletos/9')
+  })
+})
+
+describe('entityOfIri', () => {
+  const enclave: EntitySchema = { ...boletoSchema, name: 'Enclave', queryItem: 'enclave', queryCollection: 'enclaves' }
+  const estacion: EntitySchema = { ...boletoSchema, name: 'Estacion', queryItem: 'estacion', queryCollection: 'estacions' }
+  const entities = { Enclave: enclave, Estacion: estacion }
+
+  it('da la clase real de un registro pedido por su clase padre (herencia)', () => {
+    expect(entityOfIri(entities, '/api/estacions/27')?.name).toBe('Estacion')
+    expect(entityOfIri(entities, '/api/enclaves/27')?.name).toBe('Enclave')
+  })
+
+  it('nulo si el IRI no es de ninguna entidad conocida', () => {
+    expect(entityOfIri(entities, '/api/boletos/1')).toBeNull()
+    expect(entityOfIri(entities, '27')).toBeNull()
   })
 })
 

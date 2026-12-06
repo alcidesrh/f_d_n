@@ -73,6 +73,17 @@ export function itemIri(entity: EntitySchema, id: string | number): string {
 }
 
 /**
+ * Entidad dueña de un IRI (`/api/estacions/27` → `Estacion`). Con herencia
+ * (`Estacion extends Enclave`) un registro pedido como `Enclave` trae el IRI de
+ * su clase real, y API Platform solo lo deja modificar por las mutaciones de esa clase.
+ */
+export function entityOfIri(entities: Record<string, EntitySchema>, iri: string): EntitySchema | null {
+  const prefijo = iri.slice(0, iri.lastIndexOf('/') + 1)
+  if (!prefijo.startsWith('/api/')) return null
+  return Object.values(entities).find((entity) => itemIri(entity, '') === prefijo) ?? null
+}
+
+/**
  * Query item. Con `fields` se piden solo esos campos (+ `id`, relaciones como
  * `{ id label }`); sin `fields`, todos los scalars y relaciones.
  */

@@ -18,7 +18,7 @@ import { getEntity } from '@/core/entities/registry'
 import { useSchemaStore } from '@/core/entities/schema'
 import type { EntityStore } from '@/core/entities/types'
 import { graphql } from '@/core/graphql/client'
-import { itemIri } from '@/core/graphql/documents'
+import { entityOfIri, itemIri } from '@/core/graphql/documents'
 import type { AgnosticOption } from '@/core/graphql/types'
 import { useMetadataStore } from '@/core/metadata/sincronizacion'
 import { notify } from '@/core/notify'
@@ -139,6 +139,8 @@ export function useEntityForm(
   let fields: FormFieldSource[] = []
   /** IRI del registro en edición. */
   let recordIri: string | null = null
+  /** Entidad con la que se guarda y elimina: la clase real del registro (una `Estacion` abierta como `Enclave`). */
+  let recordEntity: string | null = null
   /** Remonta los inputs en cada build (`key` de los nodos). */
   let generation = 0
   /** Descarta builds viejos si cambian entidad o id con uno en vuelo. */
@@ -164,6 +166,7 @@ export function useEntityForm(
 
       let source: Row = {}
       recordIri = null
+      recordEntity = null
       if (mode.value === 'update') {
         const id = recordId.value as string | number
         const item = await target.fetchItem(
@@ -173,6 +176,8 @@ export function useEntityForm(
         if (!item) throw new Error(`No existe ${entity.name} con id ${String(id)}`)
         source = item
         recordIri = typeof item.id === 'string' ? item.id : itemIri(entity, id)
+        const duena = entityOfIri(useSchemaStore().entities, recordIri)
+        if (duena && duena.name !== entity.name && duena.update) recordEntity = duena.name
       }
 
       let values = hydrateInitialValues(selected, source, mode.value)
@@ -224,7 +229,7 @@ export function useEntityForm(
       if (mode.value === 'create') return store().create(payload)
       // `id` puede no estar entre los campos visibles; la mutación lo exige.
       if (recordIri) payload.id = recordIri
-      return store().update(payload)
+      return (recordEntity ? getEntity<Row>(recordEntity) : store()).update(payload)
     })
   }
 
@@ -232,7 +237,7 @@ export function useEntityForm(
   function remove(): Promise<void> {
     return run(async () => {
       if (!recordIri) throw new Error('No hay registro cargado para eliminar')
-      await store().remove(recordIri)
+      await (recordEntity ? getEntity<Row>(recordEntity) : store()).remove(recordIri)
     })
   }
 

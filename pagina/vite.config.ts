@@ -13,16 +13,19 @@
  * (`src/entry-server.ts`, en `.ssr/`) y `scripts/prerender.mjs` escribe el
  * HTML de las páginas públicas en cada idioma (SEO).
  */
+import { readFileSync } from 'node:fs'
 import type { ClientRequest, IncomingMessage } from 'node:http'
 import { Agent } from 'node:https'
+import { createRequire } from 'node:module'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import Components from 'unplugin-vue-components/vite'
 import { PrimeVueResolver } from '@primevue/auto-import-resolver'
 import Icons from 'unplugin-icons/vite'
 import AutoImport from 'unplugin-auto-import/vite'
+import { GRUPOS_ICONOS, grupoIcono, nombreIcono, type GrupoIconos } from './src/iconos.ts'
 
 const aqui = (ruta: string) => fileURLToPath(new URL(ruta, import.meta.url))
 const frontend = aqui('../frontend/src')
@@ -75,6 +78,43 @@ const UNA_SOLA_COPIA = [
   '@protomaps/basemaps',
 ]
 
+/**
+ * `virtual:iconos`: los íconos que se eligen en la administración (`src/iconos.ts`),
+ * repartidos en `GRUPOS_ICONOS` módulos (`virtual:iconos/<k>`, un chunk de unos
+ * 6 KB con gzip cada uno) que el navegador pide solo cuando los usa: sin la fuente
+ * de Material Symbols (740 KB o más) ni llamadas a Iconify. Solo la familia Outlined
+ * de `@iconify-json/material-symbols`, con los nombres viejos que el set guarda como alias.
+ */
+function iconosEnGrupos(): Plugin {
+  const ID = 'virtual:iconos'
+  let grupos: GrupoIconos[] | undefined
+  const repartir = () => {
+    const archivo = createRequire(import.meta.url).resolve('@iconify-json/material-symbols/icons.json')
+    const set = JSON.parse(readFileSync(archivo, 'utf8')) as {
+      icons: Record<string, { body: string }>
+      aliases?: Record<string, { parent: string }>
+    }
+    const r = Array.from({ length: GRUPOS_ICONOS }, (): GrupoIconos => ({}))
+    const agregar = (nombre: string, cuerpo: string | undefined) => {
+      if (cuerpo !== undefined && nombreIcono(nombre) === nombre) r[grupoIcono(nombre)]![nombre] = cuerpo
+    }
+    for (const [nombre, icono] of Object.entries(set.icons)) agregar(nombre, icono.body)
+    // Un contorno igual al relleno no hace falta: `cargadorIconos` usa el relleno.
+    for (const [nombre, { parent }] of Object.entries(set.aliases ?? {}))
+      if (nombre !== `${parent}-outline`) agregar(nombre, set.icons[parent]?.body)
+    return r
+  }
+  return {
+    name: 'fdn-iconos-en-grupos',
+    resolveId: (id) => (id === ID || id.startsWith(`${ID}/`) ? `\0${id}` : undefined),
+    load(id) {
+      if (id === `\0${ID}`)
+        return `export default [${Array.from({ length: GRUPOS_ICONOS }, (_, k) => `() => import('${ID}/${k}')`).join(', ')}]`
+      if (id.startsWith(`\0${ID}/`)) return `export default ${JSON.stringify((grupos ??= repartir())[Number(id.slice(ID.length + 2))] ?? {})}`
+    },
+  }
+}
+
 export default defineConfig({
   base: '/pagina/',
   plugins: [
@@ -84,6 +124,7 @@ export default defineConfig({
     AutoImport({ imports: ['vue'], dts: 'src/auto-imports.d.ts' }),
     Components({ dts: false, resolvers: [PrimeVueResolver()] }),
     Icons({ compiler: 'vue3' }),
+    iconosEnGrupos(),
   ],
   resolve: {
     alias: [

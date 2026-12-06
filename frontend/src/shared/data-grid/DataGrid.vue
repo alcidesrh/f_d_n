@@ -294,6 +294,7 @@ useColumnDrag({
   --dg-hover: color-mix(in srgb, var(--p-surface-500) 7%, var(--dg-bg));
   --dg-selected: color-mix(in srgb, var(--p-primary-color) 11%, var(--dg-bg));
   --dg-pad-x: calc(0.75rem * var(--apariencia-densidad, 1));
+  --dg-head-h: calc(var(--dg-row-h) - 1rem);
   position: relative;
   display: flex;
   min-height: 0;
@@ -356,7 +357,7 @@ useColumnDrag({
   --dg-row-bg: var(--dg-head-bg);
 }
 .dg-head .dg-cell {
-  height: calc(var(--dg-row-h) - 1rem);
+  height: var(--dg-head-h);
   color: var(--p-text-muted-color);
   font-size: 0.75rem;
   font-weight: 600;
@@ -483,7 +484,8 @@ useColumnDrag({
 
 .dg-filters {
   position: sticky;
-  top: calc(var(--dg-row-h) + 0.25rem);
+  /* Justo bajo la cabecera: con un `top` mayor, sticky la baja aun sin scroll y tapa la primera fila. */
+  top: var(--dg-head-h);
   z-index: 3;
   --dg-row-bg: var(--dg-head-bg);
 }

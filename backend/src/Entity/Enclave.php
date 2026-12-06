@@ -4,8 +4,10 @@ namespace App\Entity;
 
 use App\Acceso\Recurso;
 use App\Attribute\ApiResourcePaginationPage;
+use App\Attribute\IconName;
 use App\Entity\Base\Base;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\InheritanceType("SINGLE_TABLE")]
@@ -31,6 +33,13 @@ class Enclave extends Base
     /** Departamento (Guatemala) o distrito/estado fuera del país: agrupa los enclaves en la página web. */
     #[ORM\Column(length: 60, nullable: true)]
     private ?string $departamento = null;
+
+    /** Ícono de Material Symbols (`#[IconName]`): la página web lo dibuja bajo la carretera del recorrido de las salidas; sin él, uno por defecto. */
+    #[IconName]
+    #[Assert\Length(max: 100)]
+    #[Assert\Regex(pattern: IconName::PATRON, message: "El ícono debe ser un nombre de Material Symbols, como «garage-door-open».")]
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $icon = null;
 
     #[ORM\Column(type: "decimal", precision: 10, scale: 7, nullable: true)]
     private ?string $latitud = null;
@@ -94,6 +103,18 @@ class Enclave extends Base
     public function setDepartamento(?string $departamento): static
     {
         $this->departamento = $departamento;
+
+        return $this;
+    }
+
+    public function getIcon(): ?string
+    {
+        return $this->icon;
+    }
+
+    public function setIcon(?string $icon): static
+    {
+        $this->icon = $icon !== null && trim($icon) !== "" ? trim($icon) : null;
 
         return $this;
     }

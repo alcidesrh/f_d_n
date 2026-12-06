@@ -480,6 +480,22 @@ describe('serializeSubmitValue', () => {
   })
 })
 
+describe('íconos (escalar IconName: Enclave.icon)', () => {
+  const icon = field({ name: 'icon', namedType: 'IconName' })
+
+  it('se elige con el buscador de íconos, como una relación con Icon', () => {
+    expect(inferInputType(icon)).toBe('IconPicker')
+    const schema = serializeEntityForm('Enclave', [icon], { values: { icon: 'storefront-outline' } })
+    expect(findField(schema, 'icon')).toMatchObject({ $formkit: 'IconPicker', value: 'storefront-outline' })
+  })
+
+  it('hidrata y manda el nombre tal cual (no es un IRI que resolver)', () => {
+    expect(hydrateInitialValues([icon], { icon: 'storefront-outline' }, 'update')).toEqual({ icon: 'storefront-outline' })
+    expect(serializeSubmitValue([icon], { icon: 'garage-door-open' })).toEqual({ icon: 'garage-door-open' })
+    expect(serializeSubmitValue([icon], { icon: null })).toEqual({ icon: null })
+  })
+})
+
 describe('horas (escalar Time, regresión: BoletoTarifa)', () => {
   const horaDesde = field({ name: 'horaDesde', namedType: 'Time' })
 

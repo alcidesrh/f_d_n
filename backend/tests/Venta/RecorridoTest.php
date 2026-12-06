@@ -24,13 +24,13 @@ final class RecorridoTest extends TestCase
         ]);
     }
 
-    /** @return array<int, array{nombre: string, activo: bool}> */
+    /** @return array<int, array{nombre: string, activo: bool, icono?: ?string}> */
     private static function enclaves(): array
     {
         return [
             1 => ["nombre" => "A", "activo" => true],
             2 => ["nombre" => "B", "activo" => false],
-            3 => ["nombre" => "C", "activo" => true],
+            3 => ["nombre" => "C", "activo" => true, "icono" => "storefront-outline"],
             4 => ["nombre" => "D", "activo" => true],
             5 => ["nombre" => "E", "activo" => true],
         ];
@@ -42,6 +42,7 @@ final class RecorridoTest extends TestCase
 
         $this->assertSame(["A", "C", "D", "E"], array_column($r["paradas"], "nombre"));
         $this->assertSame([1, 3, 4, 5], array_column($r["paradas"], "id"));
+        $this->assertSame([null, "storefront-outline", null, null], array_column($r["paradas"], "icono"), "sin ícono, nulo: la página pone el de por defecto");
         $this->assertSame(1, $r["sube"], "C, ya sin B delante");
         $this->assertSame(3, $r["baja"]);
         $this->assertSame("2026-10-10T06:00:00", substr((string) $r["paradas"][0]["hora"], 0, 19));

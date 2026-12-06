@@ -1,11 +1,12 @@
 <!--
-  El recorrido de una salida en la lista (ADR-030): una carretera con un bus en cada
-  punta y una estación de bus por cada parada de en medio (solo si su nombre cabe); arriba de cada una su hora («≈» si es estimada) y
+  El recorrido de una salida en la lista (ADR-030): una línea con un bus en cada
+  punta y un punto por parada (las de en medio, solo si su nombre cabe); arriba de cada parada su hora («≈» si es estimada) y
   abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
   las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
   Si el viaje del cliente es un tramo, lo que queda fuera se ve más tenue, salvo
   las puntas del bus. Sobre cada parada de en medio con su nombre a la vista, un
-  bus tenue entre la hora y la estación. Las paradas de en medio dicen su nombre y hora en un globo
+  bus tenue entre la hora y la línea y, si su enclave tiene ícono, el ícono debajo,
+  entre el punto y el nombre. Las paradas de en medio dicen su nombre y hora en un globo
   (`title`). El dibujo es solo para la vista; para los lectores de pantalla, un
   resumen (describe el botón de la tarjeta).
 -->
@@ -38,45 +39,58 @@
           :class="{ 'bus--tenue': i !== 0 && i !== ultima }"
           viewBox="0 0 24 18"
         >
-          <path
-            d="M2.6 2h14.9c.95 0 1.8.55 2.2 1.4l2.5 5.3c.17.37.26.77.26 1.18V13c0 .83-.67 1.5-1.5 1.5H2.6c-.88 0-1.6-.72-1.6-1.6V3.6C1 2.72 1.72 2 2.6 2Z"
-            fill="currentColor"
-          />
-          <path
-            d="M3.2 4.2h2.9v3.3H3.2zM7.4 4.2h2.9v3.3H7.4zM11.6 4.2h2.9v3.3h-2.9zM16 4.2h1.4c.32 0 .6.18.73.47l1.33 2.83H16z"
-            fill="#fff"
-          />
+          <!--
+            Autocar moderno de perfil, mirando a la derecha: largo y bajo, con la franja de
+            vidrio continua y el parabrisas inclinado; el de doble planta, con la planta alta
+            panorámica y tres ejes.
+          -->
+          <template v-if="doblePlanta">
+            <path
+              d="M2.2 3h17.5c.55 0 1.05.3 1.32.77l1.78 3.1c.13.23.2.48.2.75v6.98c0 .55-.45 1-1 1H2.2A1.2 1.2 0 0 1 1 14.6V4.2A1.2 1.2 0 0 1 2.2 3Z"
+              fill="currentColor"
+            />
+            <path
+              d="M2.3 4.1h17.3c.3 0 .58.16.73.42l1.66 2.78H2.3zM2.3 8.6h3.4v2.6H2.3zM6.5 8.6h3.4v2.6H6.5zM10.7 8.6h3.4v2.6h-3.4zM17.4 8.6h5.2v2.6h-5.2z"
+              fill="#fff"
+            />
+            <path
+              d="M5.6 4.1h.45v3.2H5.6zM9 4.1h.45v3.2H9zM12.4 4.1h.45v3.2h-.45zM15.8 4.1h.45v3.2h-.45z"
+              fill="currentColor"
+            />
+          </template>
+          <template v-else>
+            <path
+              d="M2.2 7h17.1c.5 0 .97.25 1.25.66l2.25 3.4c.13.2.2.43.2.67v3.07c0 .55-.45 1-1 1H2.2A1.2 1.2 0 0 1 1 14.6V8.2A1.2 1.2 0 0 1 2.2 7Z"
+              fill="currentColor"
+            />
+            <path
+              d="M2.3 8.1h16.9c.27 0 .52.14.66.37l1.66 2.63H2.3z"
+              fill="#fff"
+            />
+            <path
+              d="M5.6 8.1h.45v3H5.6zM9 8.1h.45v3H9zM12.4 8.1h.45v3h-.45zM15.8 8.1h.45v3h-.45z"
+              fill="currentColor"
+            />
+          </template>
+          <path d="M1 12.7h22" stroke="#fff" stroke-width=".5" opacity=".6" />
+          <path d="M21.3 13.4h1.2v.7h-1.2z" fill="#fff" opacity=".85" />
           <circle
-            cx="6"
-            cy="14.6"
-            r="2.25"
+            v-for="cx in doblePlanta ? [5.2, 9.3, 18.6] : [5.3, 18.6]"
+            :key="cx"
+            :cx="cx"
+            cy="15.2"
+            r="1.85"
             fill="currentColor"
             stroke="#fff"
-            stroke-width="1.3"
-          />
-          <circle
-            cx="17.4"
-            cy="14.6"
-            r="2.25"
-            fill="currentColor"
-            stroke="#fff"
-            stroke-width="1.3"
+            stroke-width="1.1"
           />
         </svg>
-        <svg
-          v-if="i !== 0 && i !== ultima && nombrada(i)"
-          class="estacion"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-        >
-          <rect x="7.25" y="8" width="1.5" height="6.5" rx="0.5" fill="currentColor" />
-          <rect x="5" y="14.5" width="6" height="1.5" rx="0.75" fill="currentColor" />
-          <rect x="2" y="1" width="12" height="8" rx="2" fill="currentColor" />
-          <rect x="4" y="2.75" width="8" height="4.25" rx="1" fill="#fff" />
-          <rect x="4.75" y="3.5" width="2" height="1.5" fill="currentColor" />
-          <rect x="7" y="3.5" width="2" height="1.5" fill="currentColor" />
-          <rect x="9.25" y="3.5" width="2" height="1.5" fill="currentColor" />
-        </svg>
+        <span v-if="i !== 0 && i !== ultima && nombrada(i)" class="punto" />
+        <IconoDinamico
+          v-if="i !== 0 && i !== ultima && nombrada(i) && p.icono"
+          class="icono"
+          :nombre="p.icono"
+        />
       </span>
       <span
         v-for="(p, i) in paradas"
@@ -93,7 +107,7 @@
             horas[i]!.periodo
           }}</small></span
         >
-        <span class="nombre text-md! mt-1" :style="recorte(i)">{{
+        <span class="nombre" :style="recorte(i)">{{
           nombreCorto(p.nombre)
         }}</span>
       </span>
@@ -112,6 +126,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import IconoDinamico from "@/componentes/IconoDinamico.vue";
 import { REGION, type Idioma } from "@/i18n";
 import { hora } from "@/modelo";
 import {
@@ -129,6 +144,8 @@ const region = computed(() => REGION[locale.value as Idioma]);
 
 const paradas = computed(() => props.s.recorrido ?? []);
 const ultima = computed(() => paradas.value.length - 1);
+/** El bus es de doble planta: se dibuja con dos filas de ventanas. */
+const doblePlanta = computed(() => (props.s.plantas ?? 1) > 1);
 const sube = computed(() => props.s.sube ?? 0);
 const baja = computed(() => props.s.baja ?? ultima.value);
 /** El cliente no hace todo el recorrido del bus. */
@@ -267,15 +284,19 @@ onBeforeUnmount(() => observador?.disconnect());
   display: block;
   min-width: 0;
 }
-/* Tres filas: las horas, la carretera (los buses van encima, sin tocarla) y los nombres. */
+/* Cuatro filas: las horas, el camino (los buses ruedan sobre él), los íconos de las paradas de en medio y los nombres. */
 .lienzo {
   --fila-hora: 1.375rem;
-  --fila-camino: 3rem;
+  --fila-camino: 1.5rem;
+  --fila-icono: 1.25rem;
   --fila-nombre: 1.25rem;
-  --camino: calc(var(--fila-hora) + 2.375rem);
+  --camino: calc(var(--fila-hora) + 1.125rem);
   position: relative;
   display: block;
-  height: calc(var(--fila-hora) + var(--fila-camino) + var(--fila-nombre));
+  height: calc(
+    var(--fila-hora) + var(--fila-camino) + var(--fila-icono) +
+      var(--fila-nombre)
+  );
   /* Hasta medir los rótulos no se muestra nada (no salta). */
   visibility: hidden;
 }
@@ -283,24 +304,19 @@ onBeforeUnmount(() => observador?.disconnect());
   visibility: visible;
 }
 
-/* La carretera del viaje, como la del resumen de la compra: dos orillas y la línea del centro punteada. */
 .linea {
   position: absolute;
   top: var(--camino);
-  box-sizing: border-box;
-  height: 0.75rem;
-  margin-top: -0.375rem;
-  border-block: 2px solid var(--p-surface-300);
-  background: repeating-linear-gradient(
-      90deg,
-      var(--p-surface-300) 0 0.5rem,
-      transparent 0.5rem 1rem
-    )
-    center / 100% 2px no-repeat;
+  height: 1px;
+  /*margin-top: -1.5px;*/
+  border-radius: 999px;
+  background: var(--color-marca-700);
+  /*opacity: 0.5;*/
 }
-/* Lo que queda fuera del viaje del cliente: la misma carretera, tenue. */
 .linea--fuera {
-  opacity: 0.5;
+  height: 1px;
+  margin-top: -1px;
+  background: var(--p-slate-300);
 }
 
 .parada {
@@ -317,48 +333,71 @@ onBeforeUnmount(() => observador?.disconnect());
   padding: 0.375rem;
   cursor: help;
 }
-/* La estación de una parada de en medio con nombre: un letrero de bus sobre la carretera. */
-.estacion {
+.punto {
   display: block;
-  width: 0.875rem;
-  height: 0.875rem;
-  color: var(--color-marca-700);
-  opacity: 0.5;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid var(--color-marca-700);
+  border-radius: 999px;
+  background: #fff;
+  /*opacity: 0.5;*/
 }
-.parada--fuera .estacion {
-  color: var(--p-slate-400);
-  opacity: 0.6;
+.parada--fuera .punto {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-color: var(--p-slate-300);
 }
 /* Donde sube y baja el cliente (en medio del recorrido del bus). */
-.parada--cliente .estacion {
+.parada--cliente .punto {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-width: 3px;
+  opacity: 1;
+}
+/* El ícono del enclave de una parada de en medio con nombre: bajo el punto, entre él y el nombre (como el bus tenue arriba). */
+.icono {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 0.45rem);
   width: 1rem;
   height: 1rem;
+  color: var(--color-marca-700);
+  /*opacity: 0.5;*/
+  transform: translateX(-50%);
+}
+.parada--fuera .icono {
+  color: var(--p-slate-500);
+}
+.parada--cliente .icono {
+  top: calc(50% + 0.6rem);
+  width: 1.25rem;
+  height: 1.25rem;
   opacity: 1;
 }
 .parada--cliente .bus {
-  opacity: 0.8;
+  /*opacity: 0.8;*/
 }
-/* El bus mira a la derecha y va encima de la carretera, sin tocarla. */
+/* El bus mira a la derecha y rueda sobre la línea. */
 .bus {
   display: block;
   width: 1.5rem;
   height: 1.125rem;
   color: var(--color-marca-700);
-  transform: translateY(calc(-100% - 0.25rem));
-  opacity: 0.3;
+  transform: translateY(-0.4rem);
+  /*opacity: 0.7;*/
 }
 .parada--punta .bus {
   color: var(--p-slate-500);
   opacity: 1;
 }
-/* Encima de la estación de una parada con nombre, entre la hora y la estación. */
+/* Encima de una parada con nombre, entre la hora y la línea. */
 .bus--tenue {
   position: absolute;
   left: 50%;
-  bottom: calc(100% - 0.1875rem);
-  width: 0.95rem;
-  height: 0.7rem;
-  /*opacity: 0.7;*/
+  bottom: calc(50% + 0.3rem);
+  width: 1.25rem;
+  height: 1rem;
+  opacity: 0.5;
   transform: translateX(-50%);
 }
 .parada--fuera .bus--tenue {
@@ -370,7 +409,9 @@ onBeforeUnmount(() => observador?.disconnect());
   position: absolute;
   top: 0;
   display: grid;
-  grid-template-rows: var(--fila-hora) var(--fila-camino) var(--fila-nombre);
+  grid-template-rows:
+    var(--fila-hora) var(--fila-camino) var(--fila-icono)
+    var(--fila-nombre);
   justify-items: center;
   width: max-content;
   line-height: 1.2;
@@ -409,7 +450,7 @@ onBeforeUnmount(() => observador?.disconnect());
   color: var(--color-acento-700);
 }
 .nombre {
-  grid-row: 3;
+  grid-row: 4;
   align-self: start;
   font-size: 0.75rem;
   color: var(--p-slate-600);
@@ -440,7 +481,7 @@ onBeforeUnmount(() => observador?.disconnect());
   color: var(--p-slate-600);
 }
 .rotulo--fuera {
-  opacity: 0.6;
+  /*opacity: 0.6;*/
 }
 
 @container salida (width >= 28rem) {

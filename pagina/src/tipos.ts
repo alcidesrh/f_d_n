@@ -26,10 +26,15 @@ export interface Catalogos {
   ventaEnLinea: boolean
 }
 
-/** Una parada del recorrido de una salida (ADR-030): `hora` nula si no se conoce; `aprox` si es estimada. */
+/**
+ * Una parada del recorrido de una salida (ADR-030): `hora` nula si no se conoce; `aprox` si es estimada.
+ * `icono`: el del enclave (Material Symbols, `@/iconos`); nulo si no tiene, y falta en una elección
+ * guardada en el navegador antes de que existiera.
+ */
 export interface ParadaRecorrido {
   id: number
   nombre: string | null
+  icono?: string | null
   hora: string | null
   aprox: boolean
 }
@@ -56,6 +61,8 @@ export interface Salida {
   reservados: number
   disponibles: number
   bus: string | null
+  /** 2 si el bus es de doble planta; falta en una elección guardada antes de que existiera. */
+  plantas?: number
   /** Paradas intermedias entre el origen y el destino del cliente. */
   paradas: number
   /**
