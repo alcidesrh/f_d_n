@@ -1,6 +1,6 @@
 <!--
   Un sentido (ida o regreso) dentro de la cuadrícula del buscador: el campo de
-  su fecha, con su etiqueta y del ancho de origen y destino (sin valor de
+  su fecha (con su etiqueta como placeholder) y del ancho de origen y destino (sin valor de
   inicio, deshabilitado sin origen y destino; el regreso, desde el día de la
   ida) y, debajo, una leyenda con los
   asientos elegidos agrupados por la hora de su salida y «Editar asientos», que
@@ -11,7 +11,6 @@
 -->
 <template>
   <div class="col-start-1 flex min-w-0 flex-col gap-1.5">
-    <label :for="idCampo" class="text-sm font-medium">{{ etiqueta }}</label>
     <button
       :id="idCampo"
       type="button"
@@ -24,9 +23,11 @@
       @click="calendario?.toggle($event)"
     >
       <icon name="calendar" size="1.15rem" class="shrink-0 text-marca-700" />
-      <span class="min-w-0 truncate first-letter:uppercase">{{
-        textoDia
-      }}</span>
+      <span
+        class="min-w-0 truncate first-letter:uppercase"
+        :class="{ 'text-muted-color': !dia }"
+        >{{ dia ? textoDia : etiqueta }}</span
+      >
       <icon
         name="chevron-down"
         size="1.1rem"

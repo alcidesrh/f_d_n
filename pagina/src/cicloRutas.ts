@@ -2,8 +2,8 @@
  * Las rutas en el mapa del inicio sin destino (las de hoy o, con origen, las que salen
  * de ahí), una por una y sin fin: aparece
  * el origen con su nombre, la línea se dibuja hasta el destino en 0.3 a 1 segundo
- * según su largo (`trazo.ts`) y al pasar va develando las paradas; medio segundo
- * después de llegar se desvanece y, ya desvanecida, aparece el origen de la siguiente.
+ * según su largo (`trazo.ts`) y al pasar va develando las paradas; un segundo después
+ * de llegar se desvanece y, ya desvanecida, aparece el origen de la siguiente.
  * Si la siguiente sale del mismo origen, este no se mueve: no se desvanece, la que
  * entra se pone antes de quitar la que sale y su nombre es el mismo chip.
  * Se dibuja en un SVG encima del mapa, con GSAP: MapLibre no repinta nada mientras
@@ -22,7 +22,7 @@ const SVG = 'http://www.w3.org/2000/svg'
 /** Segundos: aparecer el origen, aparecer cada parada al pasar la línea, esperar al llegar y desvanecerse. */
 const APARECER = 0.35
 const PARADA = 0.25
-const ESPERA = 0.5
+const ESPERA = 1
 const DESVANECER = 0.4
 
 /** La ruta en turno: lo dibujado, cuánto lleva y su animación. */
@@ -149,7 +149,7 @@ export class CicloRutas {
       tl.fromTo(chip ? [el, chip] : [el], { opacity: 0 }, { opacity: 1, duration: i === 0 ? APARECER : PARADA, ease: 'power1.out' }, cuando)
     }
     tl.to(turno.avance, { f: 1, duration: dibujo, ease: 'none', onUpdate: () => this.pintar(turno) }, APARECER)
-    // Medio segundo después de llegar, se desvanece (menos el origen, si la siguiente sale de él); al terminar, la siguiente (`onComplete`).
+    // Al llegar, espera ESPERA y se desvanece (menos el origen, si la siguiente sale de él); al terminar, la siguiente (`onComplete`).
     const quedaOrigen = origenDe(this.rutas[this.proxima % this.rutas.length]) === origenDe(ruta)
     const sequeda = (i: number) => i === 0 && quedaOrigen
     const salen = [...trazos, ...puntos.filter(({ i }) => !sequeda(i)).map(({ el }) => el), ...[...chips].filter(([i]) => !sequeda(i)).map(([, c]) => c)]
