@@ -1,5 +1,5 @@
 <!--
-  El recorrido de una salida en la lista (ADR-030): una línea con un bus en cada
+  El recorrido de una salida en la lista (ADR-030): una carretera con un bus en cada
   punta y un punto por parada (las de en medio, solo si su nombre cabe); arriba de cada una su hora («≈» si es estimada) y
   abajo su nombre, donde quepan (`disponer`: mandan donde sube y baja el cliente y
   las puntas del bus; las de en medio, más chicas y tenues, mientras haya lugar).
@@ -270,19 +270,24 @@ onBeforeUnmount(() => observador?.disconnect());
   visibility: visible;
 }
 
+/* La carretera del viaje, como la del resumen de la compra: dos orillas y la línea del centro punteada. */
 .linea {
   position: absolute;
   top: var(--camino);
-  height: 3px;
-  margin-top: -1.5px;
-  border-radius: 999px;
-  background: var(--color-marca-700);
-  opacity: 0.3;
+  box-sizing: border-box;
+  height: 0.75rem;
+  margin-top: -0.375rem;
+  border-block: 2px solid var(--p-surface-300);
+  background: repeating-linear-gradient(
+      90deg,
+      var(--p-surface-300) 0 0.5rem,
+      transparent 0.5rem 1rem
+    )
+    center / 100% 2px no-repeat;
 }
+/* Lo que queda fuera del viaje del cliente: la misma carretera, tenue. */
 .linea--fuera {
-  height: 2px;
-  margin-top: -1px;
-  background: var(--p-slate-300);
+  opacity: 0.5;
 }
 
 .parada {
