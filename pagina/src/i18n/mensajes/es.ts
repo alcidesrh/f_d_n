@@ -84,7 +84,6 @@ export default {
   salidas: {
     editar: "Editar asientos",
     continuar: "Continuar la compra",
-    leyenda: "{hora} · asientos {numeros}",
     ida: "Ida",
     regreso: "Regreso",
     cargando: "Buscando salidas…",

@@ -80,7 +80,6 @@ const it: typeof es = {
   salidas: {
     editar: 'Modifica posti',
     continuar: 'Continua l’acquisto',
-    leyenda: '{hora} · posti {numeros}',
     ida: 'Andata',
     regreso: 'Ritorno',
     cargando: 'Ricerca delle corse…',

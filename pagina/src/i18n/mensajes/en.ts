@@ -80,7 +80,6 @@ const en: typeof es = {
   salidas: {
     editar: 'Edit seats',
     continuar: 'Continue purchase',
-    leyenda: '{hora} · seats {numeros}',
     ida: 'Outbound',
     regreso: 'Return',
     cargando: 'Looking for departures…',

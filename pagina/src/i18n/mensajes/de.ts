@@ -80,7 +80,6 @@ const de: typeof es = {
   salidas: {
     editar: 'Plätze ändern',
     continuar: 'Kauf fortsetzen',
-    leyenda: '{hora} · Plätze {numeros}',
     ida: 'Hinfahrt',
     regreso: 'Rückfahrt',
     cargando: 'Fahrten werden gesucht…',

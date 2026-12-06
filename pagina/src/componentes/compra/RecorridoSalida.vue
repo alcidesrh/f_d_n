@@ -277,6 +277,7 @@ onBeforeUnmount(() => observador?.disconnect());
   margin-top: -1.5px;
   border-radius: 999px;
   background: var(--color-marca-700);
+  opacity: 0.3;
 }
 .linea--fuera {
   height: 2px;
@@ -305,6 +306,7 @@ onBeforeUnmount(() => observador?.disconnect());
   border: 2px solid var(--color-marca-700);
   border-radius: 999px;
   background: #fff;
+  opacity: 0.3;
 }
 .parada--fuera .punto {
   width: 0.4375rem;
@@ -316,6 +318,10 @@ onBeforeUnmount(() => observador?.disconnect());
   width: 0.875rem;
   height: 0.875rem;
   border-width: 3px;
+  opacity: 1;
+}
+.parada--cliente .bus {
+  opacity: 0.8;
 }
 /* El bus mira a la derecha y rueda sobre la línea. */
 .bus {
@@ -324,9 +330,11 @@ onBeforeUnmount(() => observador?.disconnect());
   height: 1.125rem;
   color: var(--color-marca-700);
   transform: translateY(-0.4rem);
+  opacity: 0.3;
 }
 .parada--punta .bus {
   color: var(--p-slate-500);
+  opacity: 1;
 }
 /* Encima del punto de una parada con nombre, entre la hora y la línea. */
 .bus--tenue {
@@ -335,11 +343,12 @@ onBeforeUnmount(() => observador?.disconnect());
   bottom: calc(50% + 0.45rem);
   width: 0.95rem;
   height: 0.7rem;
-  opacity: 0.7;
+  /*opacity: 0.7;*/
   transform: translateX(-50%);
 }
 .parada--fuera .bus--tenue {
   color: var(--p-slate-500);
+  opacity: 1;
 }
 
 .rotulo {
@@ -399,7 +408,7 @@ onBeforeUnmount(() => observador?.disconnect());
 }
 .rotulo--cliente .nombre {
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--p-slate-700);
 }
 .recorrido--tramo .rotulo--cliente .nombre {

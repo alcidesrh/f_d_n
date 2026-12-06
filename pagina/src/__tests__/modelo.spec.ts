@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { AsientoCroquis } from '@/core/croquis/types'
 import {
   alternarAsiento,
-  asientosPorHora,
   deOrigen,
   desdeISO,
   diaISO,
@@ -72,24 +71,6 @@ it('precios de cada planta', () => {
   expect(preciosDePlanta(croquis, 2, precios)).toEqual([27500, 35000])
   // Sin tarifa en línea para la clase B: la planta baja queda sin precio.
   expect(preciosDePlanta(croquis, 1, new Map([['A', 27500]]))).toEqual([])
-})
-
-describe('asientos por hora', () => {
-  it('agrupa las salidas de la misma hora y ordena los números', () => {
-    expect(
-      asientosPorHora([
-        { hora: '6:45 a. m.', numeros: [4, 3] },
-        { hora: '10:00 a. m.', numeros: [12] },
-        { hora: '6:45 a. m.', numeros: [1, 3] },
-      ]),
-    ).toEqual([
-      { hora: '6:45 a. m.', numeros: [1, 3, 4] },
-      { hora: '10:00 a. m.', numeros: [12] },
-    ])
-  })
-  it('omite las salidas sin asientos', () => {
-    expect(asientosPorHora([{ hora: '6:45 a. m.', numeros: [] }])).toEqual([])
-  })
 })
 
 describe('elección de asientos', () => {

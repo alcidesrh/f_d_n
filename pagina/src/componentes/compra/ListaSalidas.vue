@@ -1,23 +1,26 @@
 <!--
   Un sentido (ida o regreso) dentro de la cuadrícula del buscador: el campo de
-  su fecha (con su etiqueta como placeholder) y del ancho de origen y destino (sin valor de
-  inicio, deshabilitado sin origen y destino; el regreso, desde el día de la
-  ida) y, debajo, una leyenda con los
-  asientos elegidos agrupados por la hora de su salida y «Editar asientos», que
-  vuelve a abrir el modal. Al elegir la fecha se abre ya el modal (a pantalla
+  su fecha (con su etiqueta como placeholder y, con asientos elegidos, la hora de
+  su salida) y del ancho de origen y destino (sin valor de inicio, deshabilitado
+  sin origen y destino; el regreso, desde el día de la ida) y, debajo, los números
+  de los asientos elegidos y «Editar asientos», que vuelve a abrir el modal. En
+  pantallas grandes esa línea va a un lado de la fecha, alineada con el destino.
+  Al elegir la fecha se abre ya el modal (a pantalla
   completa en el teléfono) con la lista en esqueleto mientras se piden sus
   salidas; luego van como acordeón: al tocar una se abre su croquis. «Cancelar» (o cerrarlo) deja la fecha y los asientos
   como estaban antes de abrirlo; «Continuar la compra» se queda con lo elegido.
 -->
 <template>
-  <div class="col-start-1 flex min-w-0 flex-col gap-1.5">
+  <div
+    class="col-start-1 flex min-w-0 flex-col gap-1.5 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:items-start"
+  >
     <button
       :id="idCampo"
       type="button"
       class="fecha"
       :disabled="!conTramo"
-      :aria-label="dia ? `${etiqueta}: ${textoDia}` : etiqueta"
-      :aria-describedby="leyenda.length ? `${idCampo}-leyenda` : undefined"
+      :aria-label="nombre"
+      :aria-describedby="numeros ? `${idCampo}-leyenda` : undefined"
       aria-haspopup="dialog"
       :aria-expanded="calendarioAbierto"
       @click="calendario?.toggle($event)"
@@ -28,33 +31,28 @@
         :class="{ 'text-muted-color': !dia }"
         >{{ dia ? textoDia : etiqueta }}</span
       >
+      <span
+        v-if="horaSalida"
+        class="ml-auto shrink-0 whitespace-nowrap font-semibold text-acento-700"
+        >{{ horaSalida }}</span
+      >
       <icon
         name="chevron-down"
         size="1.1rem"
-        class="ml-auto shrink-0 text-muted-color"
+        class="shrink-0 text-muted-color"
+        :class="{ 'ml-auto': !horaSalida }"
       />
     </button>
     <div
-      v-if="leyenda.length"
-      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-acento-100 border-l-4 border-l-acento-500 bg-acento-50 px-3 py-2"
+      v-if="numeros"
+      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:col-start-3 lg:self-center"
     >
-      <ul
+      <p
         :id="`${idCampo}-leyenda`"
-        class="m-0 flex list-none flex-col gap-0.5 p-0 text-sm font-semibold text-acento-700"
+        class="m-0 flex items-center gap-1.5 text-sm font-semibold text-acento-700"
       >
-        <li
-          v-for="g in leyenda"
-          :key="g.hora"
-          class="flex items-center gap-1.5"
-        >
-          <icon name="armchair" size="1rem" />{{
-            t("salidas.leyenda", {
-              hora: g.hora,
-              numeros: g.numeros.join(", "),
-            })
-          }}
-        </li>
-      </ul>
+        <icon name="armchair" size="1rem" />{{ numeros }}
+      </p>
       <button
         type="button"
         class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-medium text-primary hover:underline"
@@ -203,7 +201,7 @@ import type Popover from "primevue/popover";
 import { mensajeDeError } from "@/errores";
 import { ErrorPublico } from "@/api";
 import { REGION, type Idioma } from "@/i18n";
-import { asientosPorHora, desdeISO, diaISO, diaLargo, hora } from "@/modelo";
+import { desdeISO, diaISO, diaLargo, hora } from "@/modelo";
 import type { Salida } from "@/tipos";
 import { useViaje, type Eleccion, type Sentido } from "@/viaje";
 import CroquisSalida from "./CroquisSalida.vue";
@@ -230,19 +228,10 @@ const etiqueta = computed(() =>
   t(props.sentido === "ida" ? "buscador.fechaIda" : "buscador.fechaRegreso"),
 );
 
-/** Asientos elegidos en este sentido, por la hora de su salida («≈» si es estimada). */
-const leyenda = computed(() => {
-  const e = viaje.elegida[props.sentido];
-  if (!e) return [];
-  const s = e.salida;
-  const h = hora(s.salida ?? s.salidaInicio, region.value);
-  return asientosPorHora([
-    {
-      hora: s.subeEnOrigen ? h : `≈${h}`,
-      numeros: e.asientos.map((a) => a.numero),
-    },
-  ]);
-});
+/** Los números de los asientos elegidos en este sentido (la línea bajo la fecha). */
+const numeros = computed(() =>
+  (viaje.elegida[props.sentido]?.asientos ?? []).map((a) => a.numero).join(", "),
+);
 
 const calendario = ref<InstanceType<typeof Popover> | null>(null);
 const calendarioAbierto = ref(false);
@@ -263,6 +252,22 @@ const modal = ref(false);
 const cargandoLista = computed(
   () =>
     lista.value.cargando || lista.value.clave !== viaje.claveDe(props.sentido),
+);
+/** La hora de la salida elegida, en el campo de la fecha («≈» si es estimada). No se muestra mientras la lista es de otra fecha. */
+const horaSalida = computed(() => {
+  const e = viaje.elegida[props.sentido];
+  if (!e || lista.value.clave !== viaje.claveDe(props.sentido)) return "";
+  const s = e.salida;
+  const h = hora(s.salida ?? s.salidaInicio, region.value);
+  return s.subeEnOrigen ? h : `≈${h}`;
+});
+/** El nombre del campo para lectores de pantalla: la fecha y, con asientos elegidos, su hora. */
+const nombre = computed(() =>
+  dia.value
+    ? [`${etiqueta.value}: ${textoDia.value}`, horaSalida.value]
+        .filter(Boolean)
+        .join(", ")
+    : etiqueta.value,
 );
 let antes: {
   fecha: string | null;

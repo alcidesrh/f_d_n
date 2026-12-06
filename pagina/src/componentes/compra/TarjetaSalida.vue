@@ -296,9 +296,10 @@ const pocos = computed(
   align-items: center;
   gap: 0.375rem;
   padding: 0.375rem 0.75rem;
-  border: 1px solid var(--p-slate-400);
+  border: 1px solid var(--p-surface-200);
   border-radius: 0.5rem;
-  background-color: var(--p-surface-100);
+  background-color: var(--p-surface-50);
+  box-shadow: var(--shadow-md);
   /*background: #fff;*/
   font-size: 0.875rem;
   font-weight: 500;
