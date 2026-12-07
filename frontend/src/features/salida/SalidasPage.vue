@@ -22,9 +22,9 @@
       </RouterLink>
     </nav>
 
-    <CalendarioSalidas v-if="vista === 'calendario'" grilla seleccion :activa="activa?.id ?? null" @abrir="abrirDetalle" @eliminar="confirmarEliminar" />
+    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion :activa="activa?.id ?? null" @abrir="abrirDetalle" @eliminar="confirmarEliminar" />
 
-    <template v-else>
+    <template v-if="vista === 'lista'">
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
     <!-- Angosto: tarjetas -->
