@@ -74,4 +74,17 @@ final class TrasladoTest extends TestCase
         $this->expectException(SalidaRechazada::class);
         SolicitudTraslado::desdeArray(["salida" => 2, "movimientos" => [["boleto" => 3, "asiento" => 40], ["boleto" => 3, "asiento" => 41]]]);
     }
+
+    public function testVentaRepartidaEntreEmpresas(): void
+    {
+        // La 7 queda con un boleto en cada empresa; la 8 pasa entera; la 9 tiene un boleto sin empresa y otro con ella.
+        $this->assertSame([7, 9], ReglasTraslado::ventasPartidas([
+            ["venta" => 7, "empresa" => 1],
+            ["venta" => 7, "empresa" => 2],
+            ["venta" => 8, "empresa" => 2],
+            ["venta" => 8, "empresa" => 2],
+            ["venta" => 9, "empresa" => null],
+            ["venta" => 9, "empresa" => 2],
+        ]));
+    }
 }

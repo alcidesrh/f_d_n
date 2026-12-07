@@ -4,8 +4,11 @@
   - «Cambiar bus» (`?bus=`): la salida toma otro bus, de cualquier
     distribución; a la derecha, el bus nuevo vacío. Al guardar no puede
     quedar ningún boleto en el bus anterior.
-  - «Pasar a otra salida» (`?salida=`): a la derecha, otra salida de la misma
-    empresa con sus boletos; se pasa en los dos sentidos.
+  - «Pasar a otra salida» (`?salida=`): a la derecha, otra salida con sus
+    boletos; se pasa en los dos sentidos. Se busca por empresa (al abrir, la
+    de la salida), ruta y día (sin día, cerca de la fecha de la salida). De
+    otra empresa, cada venta pasa entera y su factura se anula y se emite de
+    nuevo por la otra empresa al guardar.
 
   Seleccionar (tocar asientos), Mover (la selección o, sin ella, todos los
   de la izquierda, por posición en el bus; los que chocan quedan marcados),
@@ -65,33 +68,78 @@
             /></template>
           </Select>
         </label>
-        <label v-else class="flex min-w-0 flex-1 flex-col gap-1">
-          <span class="text-xs font-medium text-muted-color">Salida a la que se pasan</span>
-          <Select
-            :model-value="destinoId"
-            :options="candidatas"
-            :option-label="etiquetaCandidata"
-            option-value="id"
-            filter
-            fluid
-            placeholder="Elija la salida"
-            :loading="cargandoCandidatas"
-            empty-message="No hay salidas de la empresa cerca de esa fecha"
-            @update:model-value="elegirDestino"
-          >
-            <template #option="{ option }">
-              <div class="flex w-full items-center justify-between gap-2">
-                <span class="min-w-0 truncate">{{ etiquetaCandidata(option) }}</span>
-                <span
-                  class="shrink-0 text-xs tabular-nums text-muted-color"
-                  :title="`${option.compatibles} boletos de esta salida viajan también en ella`"
-                  >{{ option.vendidos }}/{{ option.capacidad }} ·
-                  {{ option.compatibles }} compatibles</span
-                >
-              </div>
-            </template>
-          </Select>
-        </label>
+        <div
+          v-else
+          class="grid min-w-0 flex-1 grid-cols-1 gap-3 @xl:grid-cols-2 @5xl:grid-cols-[minmax(0,10rem)_minmax(0,14rem)_minmax(0,9rem)_minmax(0,1fr)] @5xl:items-end"
+        >
+          <label class="flex min-w-0 flex-col gap-1">
+            <span class="text-xs font-medium text-muted-color">Empresa</span>
+            <Select
+              v-model="filtro.empresa"
+              :options="opciones?.empresas ?? []"
+              option-label="nombre"
+              option-value="id"
+              show-clear
+              fluid
+              placeholder="Todas"
+              @update:model-value="cargarCandidatas"
+            />
+          </label>
+          <label class="flex min-w-0 flex-col gap-1">
+            <span class="text-xs font-medium text-muted-color">Ruta</span>
+            <RutaSelect
+              v-model="filtro.ruta"
+              show-clear
+              placeholder="Todas"
+              @update:model-value="cargarCandidatas"
+            />
+          </label>
+          <label class="flex min-w-0 flex-col gap-1">
+            <span class="text-xs font-medium text-muted-color">Día</span>
+            <DatePicker
+              v-model="filtro.dia"
+              date-format="dd/mm/yy"
+              show-button-bar
+              fluid
+              placeholder="Cerca de la salida"
+              @update:model-value="cargarCandidatas"
+            />
+          </label>
+          <label class="flex min-w-0 flex-col gap-1 @xl:col-span-2 @5xl:col-span-1">
+            <span class="text-xs font-medium text-muted-color">Salida a la que se pasan</span>
+            <Select
+              :model-value="destinoId"
+              :options="candidatas"
+              :option-label="etiquetaCandidata"
+              option-value="id"
+              filter
+              fluid
+              placeholder="Elija la salida"
+              :loading="cargandoCandidatas"
+              empty-message="No hay salidas con esos filtros"
+              @update:model-value="elegirDestino"
+            >
+              <template #option="{ option }">
+                <div class="flex w-full items-center justify-between gap-2">
+                  <span class="min-w-0 truncate"
+                    >{{ etiquetaCandidata(option)
+                    }}<Tag
+                      v-if="option.otraEmpresa"
+                      :value="option.empresa?.nombre ?? 'Otra empresa'"
+                      severity="warn"
+                      class="ml-2 !py-0 !text-xs"
+                  /></span>
+                  <span
+                    class="shrink-0 text-xs tabular-nums text-muted-color"
+                    :title="`${option.compatibles} boletos de esta salida viajan también en ella`"
+                    >{{ option.vendidos }}/{{ option.capacidad }} ·
+                    {{ option.compatibles }} compatibles</span
+                  >
+                </div>
+              </template>
+            </Select>
+          </label>
+        </div>
       </div>
     </section>
 
@@ -112,6 +160,14 @@
         >
         <Message v-if="modoBus && !vista.origen.boletos.length" severity="info" :closable="false"
           >La salida no tiene boletos vendidos: al guardar solo cambia el bus.</Message
+        >
+        <Message v-if="otraEmpresa" severity="warn" :closable="false"
+          >Las salidas son de empresas distintas ({{
+            vista.origen.empresa?.nombre ?? 'sin empresa'
+          }}
+          y {{ vista.destino.empresa?.nombre ?? 'sin empresa' }}): cada venta pasa con todos sus
+          boletos y, al guardar, su factura se anula y se emite de nuevo por la otra
+          empresa.</Message
         >
       </div>
       <Message v-else severity="success" :closable="false">
@@ -249,10 +305,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { notify } from '@/core/notify'
 import { fetchDetalle, fetchOpciones } from '@/core/salida/api'
+import { aDia } from '@/core/salida/filtro'
 import type { BusOpcion, DetalleSalida, OpcionesSalidas } from '@/core/salida/types'
 import {
   fetchCandidatas,
@@ -266,12 +323,15 @@ import {
   boletosEn,
   cambiados,
   colocar,
+  entreEmpresas,
   inicial,
   LADOS,
   pedido,
   pendientes,
   porPosicion,
   reservadoEn,
+  ventasPartidas,
+  ventasQueCambian,
   type Lugar,
   type Plan,
 } from '@/core/traslado/plan'
@@ -284,6 +344,7 @@ import type {
   VistaTraslado,
 } from '@/core/traslado/types'
 import BusOpcionItem from '../BusOpcionItem.vue'
+import RutaSelect from '../RutaSelect.vue'
 import CroquisTraslado from './CroquisTraslado.vue'
 import { useArrastre } from './useArrastre'
 
@@ -303,6 +364,16 @@ const salida = shallowRef<DetalleSalida | null>(null)
 const opciones = shallowRef<OpcionesSalidas | null>(null)
 const candidatas = ref<SalidaCandidata[]>([])
 const cargandoCandidatas = ref(false)
+/** Buscador de salidas: `empresa` undefined = aún sin la de la salida (se pone al cargarla). */
+const filtro = reactive<{
+  empresa: number | null | undefined
+  ruta: number | null
+  dia: Date | null
+}>({
+  empresa: undefined,
+  ruta: null,
+  dia: null,
+})
 const modo = ref<ModoTraslado>(
   route.query.modo === 'salida' || route.query.salida ? 'salida' : 'bus',
 )
@@ -349,6 +420,7 @@ const tituloLado = (l: Lado) =>
 async function cargarSalida() {
   try {
     salida.value = await fetchDetalle(salidaId.value)
+    filtro.empresa ??= salida.value.empresa?.id ?? null
   } catch (e) {
     error.value = mensaje(e)
   }
@@ -363,15 +435,28 @@ async function cargarOpciones() {
   }
 }
 
+let pedidoCandidatas = 0
 async function cargarCandidatas() {
+  const n = ++pedidoCandidatas
   cargandoCandidatas.value = true
   try {
-    candidatas.value = (await fetchCandidatas(salidaId.value)).items
+    const r = await fetchCandidatas(salidaId.value, {
+      empresa: filtro.empresa,
+      ruta: filtro.ruta,
+      fecha: filtro.dia ? aDia(filtro.dia) : null,
+    })
+    if (n === pedidoCandidatas) candidatas.value = r.items
   } catch (e) {
-    error.value = mensaje(e)
+    if (n === pedidoCandidatas) error.value = mensaje(e)
   } finally {
-    cargandoCandidatas.value = false
+    if (n === pedidoCandidatas) cargandoCandidatas.value = false
   }
+}
+
+/** Primero la salida (su empresa es el filtro inicial) y las empresas para elegir. */
+async function cargarBuscador() {
+  await Promise.all([salida.value ? null : cargarSalida(), cargarOpciones()])
+  await cargarCandidatas()
 }
 
 let pedidoVista = 0
@@ -396,10 +481,20 @@ async function cargarVista() {
   }
 }
 
+// Una salida elegida que los filtros dejan fuera (abierta por la URL, de otra empresa): se busca en su empresa para que el selector la muestre.
+watch([vista, cargandoCandidatas], ([v, cargandoLista]) => {
+  if (v?.modo !== 'salida' || cargandoLista || filtro.empresa === undefined) return
+  if (candidatas.value.some((c) => c.id === v.destino.salidaId)) return
+  const empresa = v.destino.empresa?.id ?? null
+  if (filtro.empresa === empresa && !filtro.ruta && !filtro.dia) return
+  Object.assign(filtro, { empresa, ruta: null, dia: null })
+  void cargarCandidatas()
+})
+
 function cambiarModo(m: ModoTraslado) {
   destinoId.value = null
   void router.replace({ query: { modo: m } })
-  void (m === 'bus' ? cargarOpciones() : cargarCandidatas())
+  void (m === 'bus' ? cargarOpciones() : cargarBuscador())
   void cargarVista()
 }
 
@@ -413,8 +508,9 @@ watch(
   salidaId,
   () => {
     guardado.value = null
-    void cargarSalida()
-    void (modo.value === 'bus' ? cargarOpciones() : cargarCandidatas())
+    salida.value = null
+    filtro.empresa = undefined
+    void (modo.value === 'bus' ? Promise.all([cargarSalida(), cargarOpciones()]) : cargarBuscador())
     void cargarVista()
   },
   { immediate: true },
@@ -544,6 +640,10 @@ const cambios = computed(() =>
 const pendientesLista = computed(() =>
   vista.value && plan.value ? pendientes(vista.value, plan.value) : [],
 )
+const otraEmpresa = computed(() => !!vista.value && entreEmpresas(vista.value))
+const partidas = computed(() =>
+  vista.value && plan.value ? ventasPartidas(vista.value, plan.value) : [],
+)
 const enLegado = computed(() =>
   vista.value?.sincronizacion ? boletos(vista.value).filter((b) => b.legado).length : 0,
 )
@@ -577,6 +677,8 @@ const motivoNoGuardar = computed(() => {
   if (pendientesLista.value.length)
     return `Faltan ${pendientesLista.value.length} boleto(s) por pasar al bus nuevo.`
   if (!modoBus.value && !cambios.value.length) return 'No hay cambios.'
+  if (partidas.value.length)
+    return `A otra empresa pasan todos los boletos de la venta juntos: ${partidas.value.length > 1 ? 'las ventas' : 'la venta'} ${partidas.value.join(', ')} ${partidas.value.length > 1 ? 'quedarían repartidas' : 'quedaría repartida'}.`
   return null
 })
 const puedeGuardar = computed(() => !!vista.value && !motivoNoGuardar.value)
@@ -586,13 +688,17 @@ function confirmarGuardar() {
   const renumerados = cambios.value.filter(
     (b) => asientoEn(v, plan.value!.get(b.id)!)?.numero !== b.numero,
   ).length
+  const refactura = ventasQueCambian(v, plan.value!).length
   confirm.require({
     header: modoBus.value
       ? `Cambiar al bus ${v.destino.bus.codigo}`
       : `Trasladar ${cambios.value.length} boleto(s)`,
     message: modoBus.value
       ? `La salida pasa al bus ${v.destino.bus.codigo} con sus ${cambios.value.length} boleto(s); ${renumerados} cambian de número de asiento.`
-      : `${cambios.value.length} boleto(s) cambian de lugar entre las salidas #${v.origen.salidaId} y #${v.destino.salidaId}; ${renumerados} cambian de número de asiento.`,
+      : `${cambios.value.length} boleto(s) cambian de lugar entre las salidas #${v.origen.salidaId} y #${v.destino.salidaId}; ${renumerados} cambian de número de asiento.` +
+        (refactura
+          ? ` La factura de ${refactura} venta(s) se anula y se emite de nuevo por la otra empresa.`
+          : ''),
     acceptLabel: 'Guardar',
     rejectLabel: 'Cancelar',
     accept: () => void guardar(),
@@ -606,6 +712,15 @@ async function guardar() {
     seleccion.value = new Set()
     conflictos.value = new Set()
     notify.success(`Traslado guardado: ${guardado.value.movidos} boleto(s).`)
+    const fallidas = guardado.value.facturas.filter((f) => f.error)
+    if (fallidas.length)
+      notify.warning(
+        `La factura nueva de ${fallidas.length > 1 ? 'las ventas' : 'la venta'} ${fallidas.map((f) => f.venta).join(', ')} no salió (${fallidas[0]!.error}); quedó por certificar y se reintenta sola.`,
+      )
+    else if (guardado.value.facturas.length)
+      notify.info(
+        `${guardado.value.facturas.length} factura(s) emitidas de nuevo por la otra empresa.`,
+      )
   } catch (e) {
     notify.error(mensaje(e))
   } finally {

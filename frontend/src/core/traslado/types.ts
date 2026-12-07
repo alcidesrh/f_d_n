@@ -3,7 +3,7 @@
  * boletos o pasar pasajeros a otra salida (`/api/gestion-salidas/{id}/traslado`).
  */
 import type { ElementoCroquis } from '@/core/croquis/types'
-import type { BusOpcion, EstadoSalida, SalidaRef } from '@/core/salida/types'
+import type { BusOpcion, EstadoSalida, Opcion, SalidaRef } from '@/core/salida/types'
 
 export type ModoTraslado = 'bus' | 'salida'
 
@@ -44,6 +44,8 @@ export interface LadoTraslado {
   salida: (SalidaRef & { estado: EstadoSalida }) | null
   /** Salida a la que pertenecen los asientos de este lado (en el cambio de bus, la misma en los dos). */
   salidaId: number
+  /** Empresa de la salida (la que factura sus ventas). */
+  empresa: Opcion | null
   bus: BusOpcion
   croquis: ElementoCroquis[]
   boletos: BoletoTraslado[]
@@ -63,6 +65,9 @@ export interface VistaTraslado {
 
 export interface SalidaCandidata extends SalidaRef {
   estado: EstadoSalida
+  empresa: Opcion | null
+  /** De otra empresa que la origen: lo que pase lleva su venta entera y se factura de nuevo. */
+  otraEmpresa: boolean
   /** Boletos de la origen que también viajan en esta (su trayecto es un par de sus paradas). */
   compatibles: number
   vendidos: number
@@ -86,4 +91,18 @@ export interface ResultadoTraslado {
   traslado: string
   movidos: number
   salidas: number[]
+  /** Facturas nuevas de las ventas que pasaron a otra empresa (`error` si quedó por certificar). */
+  facturas: Array<{
+    venta: number
+    factura: { serie: string | null; numero: number | null } | null
+    error: string | null
+  }>
+}
+
+/** Filtros del buscador de salidas a las que se pasan pasajeros. */
+export interface FiltroCandidatas {
+  empresa?: number | null
+  ruta?: number | null
+  /** `YYYY-MM-DD`; sin ella, cerca de la fecha de la salida. */
+  fecha?: string | null
 }

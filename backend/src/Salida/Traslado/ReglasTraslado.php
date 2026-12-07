@@ -10,8 +10,8 @@ use App\Salida\SalidaRechazada;
 
 /**
  * Reglas puras del traslado de boletos (ADR-079): qué salidas admiten
- * traslado y si la ocupación final deja dos boletos en el mismo asiento con
- * tramos que se solapan.
+ * traslado, si la ocupación final deja dos boletos en el mismo asiento con
+ * tramos que se solapan y si una venta quedaría repartida entre empresas.
  */
 final class ReglasTraslado
 {
@@ -60,5 +60,24 @@ final class ReglasTraslado
         }
 
         return $choques;
+    }
+
+    /**
+     * Ventas que quedarían con boletos de más de una empresa. La factura de
+     * una venta la emite la empresa de su salida, así que entre empresas pasan
+     * todos los boletos facturables de la venta o ninguno.
+     *
+     * @param list<array{venta: int, empresa: ?int}> $boletos los facturables de las ventas, ya en su salida final
+     *
+     * @return list<int>
+     */
+    public static function ventasPartidas(array $boletos): array
+    {
+        $empresas = [];
+        foreach ($boletos as $b) {
+            $empresas[$b["venta"]][(string) $b["empresa"]] = true;
+        }
+
+        return array_keys(array_filter($empresas, static fn(array $e) => count($e) > 1));
     }
 }

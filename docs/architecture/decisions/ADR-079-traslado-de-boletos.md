@@ -1,6 +1,6 @@
 # ADR-079: Traslado de boletos — cambio de bus por posición y pasar pasajeros a otra salida
 
-**Estado:** Aceptada (2026-12-06). Completa ADR-031.
+**Estado:** Aceptada (2026-12-06). Completa ADR-031. Enmendada el 2026-12-06: también entre empresas, con la factura emitida de nuevo (ver «Entre empresas»).
 
 ## Contexto
 
@@ -13,7 +13,7 @@ Con boletos vendidos, ADR-031 solo dejaba cambiar el bus por otro del **mismo mo
 `/salidas/:id/traslado` (menú «Más acciones» del listado de salidas: «Cambiar bus» y «Pasar pasajeros a otra salida»; también un enlace desde «Editar salida» cuando tiene boletos). Dos croquis: a la izquierda la salida con los boletos que se mueven; a la derecha el bus nuevo (vacío) o la otra salida con sus boletos.
 
 - **Cambiar bus** (`?bus=`): cualquier bus de la misma empresa (con boletos) y con croquis; se avisa si a esa hora está en otro viaje (`AgendaFlota`) y no se puede guardar. Al guardar no puede quedar ningún boleto en el bus anterior.
-- **Pasar a otra salida** (`?salida=`): otra salida de la misma empresa, programada o abordando, con bus, entre un día antes y dos después (`GET …/traslado/salidas`, con cuántos boletos de la origen viajan también en ella). Se pasa en los dos sentidos y se guardan las dos.
+- **Pasar a otra salida** (`?salida=`): otra salida, programada o abordando, con bus, de una empresa donde el usuario edita salidas. El buscador (`GET …/traslado/salidas`) filtra por **empresa** (al abrir, la de la salida; vacía, todas), **ruta** y **día** (sin día, entre un día antes y dos después de la salida) y dice cuántos boletos de la origen viajan también en cada una. Se pasa en los dos sentidos y se guardan las dos.
 
 Ambas salidas, programadas o **abordando** (la avería suele verse al abordar), sin mirar la hora. Capacidad `salida.editar` sobre cada salida que cambia.
 
@@ -29,7 +29,7 @@ Un asiento puede llevar varios boletos de tramos que no se solapan (A→B y B→
 
 ### El boleto es el mismo
 
-A diferencia de la reasignación, **no se crea otro boleto**: cambian su asiento, su salida y su tramo (`ordenSube`/`ordenBaja`) en la ruta de la nueva. Su código QR sigue valiendo, la venta y su factura no cambian, no se cobra ni se devuelve nada y el precio vendido no se recalcula aunque cambie la clase del bus (como en ADR-031).
+A diferencia de la reasignación, **no se crea otro boleto**: cambian su asiento, su salida y su tramo (`ordenSube`/`ordenBaja`) en la ruta de la nueva. Su código QR sigue valiendo, la venta y su factura no cambian (salvo entre empresas, abajo), no se cobra ni se devuelve nada y el precio vendido no se recalcula aunque cambie la clase del bus (como en ADR-031).
 
 ### Backend (`App\Salida\Traslado`)
 
@@ -41,6 +41,16 @@ A diferencia de la reasignación, **no se crea otro boleto**: cambian su asiento
 
 - Boleto: operación nueva `trasladado` (`RegistradorBitacora`, cuando cambian asiento o salida sin cambiar el estado) con `deSalida`/`aSalida`, `deBus`/`aBus`, `deAsiento`/`aAsiento`, el identificador del `traslado` y el `modo`. Salida: el `cambio_bus` de siempre más `traslado` y `boletosTrasladados`.
 - `InformeTraslado` arma el PDF (`templates/salida/informe_traslado.html.twig`) con las filas de la bitácora de ese traslado (índice `nat_bitacora_traslado`): por boleto, pasajero, documento, trayecto, antes y ahora (salida, bus y asiento), sombreando los que cambiaron de número. Sale igual cada vez que se pida.
+
+### Entre empresas
+
+La factura de una venta la emite la empresa de la salida de sus boletos (`Facturador`), así que una venta no puede quedar repartida entre dos empresas: **pasan todos sus boletos facturables juntos o ninguno** (`ReglasTraslado::ventasPartidas`; la pantalla no deja guardar y lo explica). Por cada venta que cambia de empresa:
+
+1. Antes de la transacción, se **anula su factura** en el certificador (motivo «Traslado de los boletos a una salida de otra empresa»). Si falla, no se traslada nada; las que ya se anularon en ese intento quedan por certificar (de nuevo por la empresa de siempre).
+2. En la transacción se vuelve a comprobar (las ventas que cambian tienen que ser las que se anularon; si no, se pide recargar) y la venta queda por certificar: sin factura y sin el número de acceso de contingencia de la empresa anterior. Si la transacción falla, igual que en 1.
+3. Ya guardado, se **certifica la factura nueva**, emitida por la empresa de la salida nueva. Si no sale, la venta queda pendiente con su error y la reintenta `app:venta:certificar-pendientes`. La respuesta trae `facturas` con lo que salió.
+
+El cobro no se mueve: el pago en línea (`PagoWeb`) guarda el comercio que cobró y una devolución sale de él, como ya pasaba con un regreso de otra empresa. Lo que la taquilla o la agencia cobró sigue en su caja y su saldo; repartir el dinero entre empresas queda fuera del sistema.
 
 ### Sincronización con el legado (ADR-042)
 

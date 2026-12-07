@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Salida\Traslado;
 
+use App\Acceso\Alcance;
 use App\Acceso\Capacidad;
+use App\Acceso\FiltroAlcance;
 use App\Bitacora\RegistradorBitacora;
 use App\Croquis\CroquisBus;
 use App\Entity\Asiento;
 use App\Entity\BoletoAsiento;
+use App\Entity\BoletoVenta;
 use App\Entity\Bus;
 use App\Entity\Cliente;
 use App\Entity\Enum\EstadoBoletoAsiento;
+use App\Entity\Enum\EstadoFacturacion;
 use App\Entity\ReservaAsiento;
 use App\Entity\Salida;
 use App\Salida\AgendaFlota;
@@ -20,6 +24,8 @@ use App\Salida\Esquemas;
 use App\Salida\SalidaRechazada;
 use App\Salida\VistaSalida;
 use App\Sincronizacion\Interruptor;
+use App\Venta\Facturacion\CertificacionFallida;
+use App\Venta\Facturacion\Facturador;
 use App\Venta\Itinerario;
 use App\Venta\Itinerarios;
 use App\Venta\PublicadorOcupacion;
@@ -28,6 +34,7 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -36,8 +43,14 @@ use Symfony\Component\Uid\Uuid;
  * - **Cambio de bus**: la salida toma otro bus (cualquier distribución) y sus
  *   boletos pasan a los asientos que se eligieron en el bus nuevo; en el
  *   anterior no puede quedar ninguno.
- * - **Pasar pasajeros a otra salida** (de la misma empresa): boletos de una
- *   salida pasan a asientos de la otra, en los dos sentidos.
+ * - **Pasar pasajeros a otra salida**, de la misma empresa o de otra:
+ *   boletos de una salida pasan a asientos de la otra, en los dos sentidos.
+ *   Entre empresas pasan todos los boletos de la venta juntos (la factura es
+ *   de una sola empresa). Se comprueba todo sin guardar; luego su factura
+ *   se anula en el certificador (si falla, no cambia nada) y, ya guardado, se
+ *   certifica otra emitida por la empresa nueva. Si esa no sale, la venta
+ *   queda por certificar y la reintenta `app:venta:certificar-pendientes`;
+ *   si el traslado no se guarda, también (de nuevo por la empresa de antes).
  *
  * El boleto es el mismo (su código QR sigue valiendo): cambian su asiento, su
  * salida y su tramo en la ruta de la salida nueva. No se cobra ni se
@@ -56,7 +69,9 @@ final class TrasladoBoletos
     public const MODO_BUS = "bus";
     public const MODO_SALIDA = "salida";
 
-    /** Hasta cuánto antes y después de la salida se ofrecen otras para pasar pasajeros. */
+    public const MOTIVO_ANULACION = "Traslado de los boletos a una salida de otra empresa";
+
+    /** Sin fecha elegida, hasta cuánto antes y después de la salida se ofrecen otras para pasar pasajeros. */
     private const VENTANA_ANTES = "-1 day";
     private const VENTANA_DESPUES = "+2 days";
     private const MAX_CANDIDATAS = 60;
@@ -73,6 +88,8 @@ final class TrasladoBoletos
         private readonly PublicadorOcupacion $ocupacion,
         private readonly ClockInterface $reloj,
         private readonly Interruptor $sincronizacion,
+        private readonly Facturador $facturador,
+        private readonly LoggerInterface $logger,
     ) {}
 
     /**
@@ -101,6 +118,7 @@ final class TrasladoBoletos
         $lado = fn(Salida $s) => [
             "salida" => VistaSalida::referencia($s) + ["estado" => $s->getEstado()->value],
             "salidaId" => (int) $s->getId(),
+            "empresa" => self::empresa($s),
             "bus" => VistaSalida::bus($s->getBus()),
             "croquis" => $this->croquis->leer($s->getBus())["elementos"],
             "boletos" => array_values(array_filter($vistas, static fn(array $v) => $v["salida"] === $s->getId())),
@@ -118,35 +136,41 @@ final class TrasladoBoletos
     }
 
     /**
-     * Salidas a las que se pueden pasar pasajeros: de la misma empresa, antes
-     * de salir, con bus y cerca de la fecha de la origen. `compatibles`:
-     * cuántos boletos de la origen viajan también en ella (su trayecto es un
-     * par de sus paradas).
+     * Salidas a las que se pueden pasar pasajeros: antes de salir, con bus,
+     * de las empresas donde el usuario puede editar salidas (`$alcance`).
+     * Filtros: `empresa` (sin ella, todas las del alcance), `ruta` y `fecha`
+     * (ese día; sin ella, entre un día antes y dos después de la origen). Las
+     * más cercanas a la hora de la origen, hasta `MAX_CANDIDATAS`.
+     * `compatibles`: cuántos boletos de la origen viajan también en ella (su
+     * trayecto es un par de sus paradas).
      *
      * @return list<array<string, mixed>>
      */
-    public function candidatas(Salida $origen): array
+    public function candidatas(Salida $origen, Alcance $alcance, ?int $empresaId = null, ?int $rutaId = null, ?\DateTimeImmutable $dia = null): array
     {
         ReglasTraslado::exigirTrasladable($origen);
         $fecha = \DateTimeImmutable::createFromMutable($origen->getFecha());
-        /** @var list<Salida> $salidas */
-        $salidas = $this->em->createQueryBuilder()
-            ->select("s", "r", "b")
+        $qb = $this->em->createQueryBuilder()
+            ->select("s", "r", "b", "e")
             ->from(Salida::class, "s")
             ->join("s.ruta", "r")
             ->join("s.bus", "b")
-            ->where("s.empresa = :empresa")
-            ->andWhere("s.estado IN (:estados)")
+            ->leftJoin("s.empresa", "e")
+            ->where("s.estado IN (:estados)")
             ->andWhere("s.id != :origen")
-            ->andWhere("s.fecha BETWEEN :desde AND :hasta")
-            ->setParameter("empresa", $origen->getEmpresa())
+            ->andWhere("s.fecha >= :desde AND s.fecha < :hasta")
             ->setParameter("estados", array_map(static fn($e) => $e->value, ReglasTraslado::ESTADOS))
             ->setParameter("origen", $origen->getId())
-            ->setParameter("desde", $fecha->modify(self::VENTANA_ANTES))
-            ->setParameter("hasta", $fecha->modify(self::VENTANA_DESPUES))
-            ->orderBy("s.fecha", "ASC")
-            ->getQuery()
-            ->getResult();
+            ->setParameter("desde", $dia ?? $fecha->modify(self::VENTANA_ANTES))
+            ->setParameter("hasta", $dia?->modify("+1 day") ?? $fecha->modify(self::VENTANA_DESPUES));
+        if ($empresaId !== null) {
+            $qb->andWhere("s.empresa = :empresa")->setParameter("empresa", $empresaId);
+        }
+        if ($rutaId !== null) {
+            $qb->andWhere("s.ruta = :ruta")->setParameter("ruta", $rutaId);
+        }
+        /** @var list<Salida> $salidas */
+        $salidas = FiltroAlcance::aplicar($qb, $alcance, "s.empresa", compartidos: true)->getQuery()->getResult();
         usort($salidas, static fn(Salida $a, Salida $b) => abs($a->getFecha()->getTimestamp() - $fecha->getTimestamp()) <=> abs($b->getFecha()->getTimestamp() - $fecha->getTimestamp()));
         $salidas = array_slice($salidas, 0, self::MAX_CANDIDATAS);
 
@@ -156,8 +180,11 @@ final class TrasladoBoletos
         $vendidos = $ids === [] ? [] : $this->vendidos->porSalida($ids);
         $capacidad = $this->capacidades($ids);
 
+        $empresa = $origen->getEmpresa()?->getId();
         $lista = array_map(static fn(Salida $s) => VistaSalida::referencia($s) + [
             "estado" => $s->getEstado()->value,
+            "empresa" => self::empresa($s),
+            "otraEmpresa" => $s->getEmpresa()?->getId() !== $empresa,
             "compatibles" => count(array_filter($trayectos, static fn(int $t) => $itinerarios[$s->getId()]->contieneTrayecto($t))),
             "vendidos" => $vendidos[$s->getId()] ?? 0,
             "capacidad" => $capacidad[$s->getId()] ?? 0,
@@ -168,28 +195,134 @@ final class TrasladoBoletos
     }
 
     /**
-     * Guarda el traslado.
+     * Guarda el traslado. Entre empresas, antes anula las facturas de las
+     * ventas que cambian de empresa y después certifica las nuevas.
      *
-     * @return array{traslado: string, movidos: int, salidas: list<int>}
+     * @return array{traslado: string, movidos: int, salidas: list<int>, facturas: list<array{venta: int, factura: ?array{serie: ?string, numero: ?int}, error: ?string}>}
      *
      * @throws SalidaRechazada
      */
     public function guardar(int $origenId, SolicitudTraslado $solicitud): array
     {
+        // Entre empresas, primero se comprueba todo sin guardar: las facturas solo se anulan si el traslado puede salir.
+        $ventas = $this->entreEmpresas($origenId, $solicitud)
+            ? $this->transaccion->ejecutar(fn() => $this->aplicar($origenId, $solicitud, null))["refacturar"]
+            : [];
+        $anuladas = $this->anularFacturas($ventas);
         try {
-            return $this->transaccion->ejecutar(fn() => $this->aplicar($origenId, $solicitud));
-        } catch (DriverException $e) {
+            /** @var array{traslado: string, movidos: int, salidas: list<int>} $resultado */
+            $resultado = $this->transaccion->ejecutar(fn() => $this->aplicar($origenId, $solicitud, $ventas));
+        } catch (\Throwable $e) {
+            $this->porCertificar($anuladas);
             // 23P01: la exclusión de asientos (ADR-030) al confirmar; la comprobación previa no lo vio. No cambió nada.
-            if ($e->getSQLState() !== "23P01") {
-                throw $e;
+            if ($e instanceof DriverException && $e->getSQLState() === "23P01") {
+                throw new SalidaRechazada("Un asiento elegido ya está ocupado. Recargue y vuelva a intentarlo.", "asiento_ocupado", 409);
             }
 
-            throw new SalidaRechazada("Un asiento elegido ya está ocupado. Recargue y vuelva a intentarlo.", "asiento_ocupado", 409);
+            throw $e;
+        }
+
+        return $resultado + ["facturas" => array_values(array_filter(array_map(fn(int $id) => $this->certificar($id), $ventas)))];
+    }
+
+    /** Pasar pasajeros a una salida de otra empresa. */
+    private function entreEmpresas(int $origenId, SolicitudTraslado $s): bool
+    {
+        if ($s->esCambioDeBus() || $s->salidaId === null) {
+            return false;
+        }
+        $origen = $this->em->find(Salida::class, $origenId);
+        $destino = $this->em->find(Salida::class, $s->salidaId);
+
+        return $origen !== null && $destino !== null && $origen->getEmpresa() !== $destino->getEmpresa();
+    }
+
+    /**
+     * Anula en el certificador las facturas de las ventas. Si una falla no se
+     * traslada nada: las que ya se anularon quedan por certificar de nuevo.
+     *
+     * @param list<int> $ventas
+     *
+     * @return list<int> las que se anularon aquí
+     *
+     * @throws SalidaRechazada
+     */
+    private function anularFacturas(array $ventas): array
+    {
+        $anuladas = [];
+        foreach ($ventas as $id) {
+            $venta = $this->em->find(BoletoVenta::class, $id);
+            $factura = $venta?->getFactura();
+            if ($factura === null || $factura->isAnulada()) {
+                continue;
+            }
+            try {
+                $this->facturador->anular($venta, self::MOTIVO_ANULACION);
+                $this->em->flush();
+                $anuladas[] = $id;
+            } catch (CertificacionFallida $e) {
+                $this->porCertificar($anuladas);
+
+                throw new SalidaRechazada(sprintf("No se pudo anular la factura de la venta %d en el certificador: %s No se trasladó nada.", $id, $e->getMessage()), "factura", 502);
+            }
+        }
+
+        return $anuladas;
+    }
+
+    /**
+     * Ventas con la factura ya anulada que no llegaron a trasladarse: quedan
+     * por certificar (documento nuevo, por la empresa de siempre).
+     *
+     * @param list<int> $ventas
+     */
+    private function porCertificar(array $ventas): void
+    {
+        foreach ($ventas as $id) {
+            $venta = $this->em->find(BoletoVenta::class, $id);
+            if ($venta?->getFactura()?->isAnulada()) {
+                $venta->setFactura(null)->setNumeroAcceso(null)->setEstadoFacturacion(EstadoFacturacion::PENDIENTE)->setErrorFacturacion(null);
+            }
+        }
+        $this->em->flush();
+        if ($ventas !== []) {
+            $this->logger->error("Traslado entre empresas sin guardar: las ventas {ventas} quedaron con la factura anulada y por certificar.", ["ventas" => implode(", ", $ventas)]);
         }
     }
 
-    /** @return array{traslado: string, movidos: int, salidas: list<int>} */
-    private function aplicar(int $origenId, SolicitudTraslado $s): array
+    /**
+     * Factura nueva de una venta que cambió de empresa (la emite la empresa
+     * de su salida nueva). Si falla, queda por certificar (la reintenta el
+     * cron). Null si la venta no estaba por certificar.
+     *
+     * @return ?array{venta: int, factura: ?array{serie: ?string, numero: ?int}, error: ?string}
+     */
+    private function certificar(int $id): ?array
+    {
+        $venta = $this->em->find(BoletoVenta::class, $id);
+        if ($venta === null || $venta->getEstadoFacturacion() !== EstadoFacturacion::PENDIENTE) {
+            return null;
+        }
+        try {
+            $factura = $this->facturador->certificar($venta);
+            $this->em->flush();
+
+            return ["venta" => $id, "factura" => ["serie" => $factura->getSerie(), "numero" => $factura->numeroDte()], "error" => null];
+        } catch (CertificacionFallida $e) {
+            $venta->setErrorFacturacion($e->getMessage());
+            $this->em->flush();
+            $this->logger->warning("La factura de la venta {venta} (traslado a otra empresa) no se certificó: {error}", ["venta" => $id, "error" => $e->getMessage()]);
+
+            return ["venta" => $id, "factura" => null, "error" => $e->getMessage()];
+        }
+    }
+
+    /**
+     * @param ?list<int> $refacturar ventas que cambian de empresa, con la factura ya anulada; null: solo comprobar
+     *
+     * @return array{traslado: string, movidos: int, salidas: list<int>}|array{refacturar: list<int>} con null, las ventas que cambiarían de empresa
+     */
+    private function aplicar(int $origenId, SolicitudTraslado $s, ?array $refacturar): array
     {
         $ids = array_values(array_unique(array_filter([$origenId, $s->salidaId])));
         sort($ids);
@@ -289,6 +422,10 @@ final class TrasladoBoletos
         }
 
         $this->exigirSincronizable($finales);
+        $cambian = $this->ventasEntreEmpresas($finales, $refacturar);
+        if ($refacturar === null) {
+            return ["refacturar" => $cambian];
+        }
 
         $this->em->getConnection()->executeStatement("SET CONSTRAINTS ex_boleto_asiento_tramo DEFERRED");
         $traslado = Uuid::v7()->toRfc4122();
@@ -405,9 +542,68 @@ final class TrasladoBoletos
             throw new SalidaRechazada("Elija otra salida: los pasajeros ya están en esta.", "sin_cambio");
         }
         ReglasTraslado::exigirTrasladable($destino);
-        if ($destino->getEmpresa()?->getId() !== $origen->getEmpresa()?->getId()) {
-            throw new SalidaRechazada("La salida elegida es de otra empresa: solo se pasan pasajeros entre salidas de la misma empresa.", "empresa_distinta");
+    }
+
+    /**
+     * Entre empresas pasan todos los boletos facturables de la venta, y solo
+     * las ventas cuya factura ya se anuló (`$refacturar`; null al solo
+     * comprobar). Esas quedan por certificar: documento nuevo, sin el acceso
+     * de contingencia de la empresa anterior.
+     *
+     * @param array<int, array{boleto: BoletoAsiento, asiento: Asiento, salida: Salida, sube: int, baja: int}> $finales
+     * @param ?list<int>                                                                                        $refacturar
+     *
+     * @return list<int> las ventas que cambian de empresa
+     *
+     * @throws SalidaRechazada
+     */
+    private function ventasEntreEmpresas(array $finales, ?array $refacturar): array
+    {
+        $cambian = [];
+        foreach ($finales as $f) {
+            if ($f["salida"]->getEmpresa() !== $f["boleto"]->getSalida()->getEmpresa()) {
+                $cambian[(int) $f["boleto"]->getBoletoVenta()->getId()] = $f["boleto"]->getBoletoVenta();
+            }
         }
+        if ($refacturar !== null && array_diff(array_keys($cambian), $refacturar) !== []) {
+            throw new SalidaRechazada("Las salidas cambiaron mientras se preparaba el traslado. Recargue y vuelva a intentarlo.", "conflicto", 409);
+        }
+        if ($cambian !== []) {
+            $boletos = [];
+            foreach ($cambian as $id => $venta) {
+                foreach ($venta->getAsientos() as $b) {
+                    if (!in_array($b->getEstado(), [EstadoBoletoAsiento::ANULADO, EstadoBoletoAsiento::REASIGNADO], true)) {
+                        $salida = $finales[(int) $b->getId()]["salida"] ?? $b->getSalida();
+                        $boletos[] = ["venta" => $id, "empresa" => $salida->getEmpresa()?->getId()];
+                    }
+                }
+            }
+            $partidas = ReglasTraslado::ventasPartidas($boletos);
+            if ($partidas !== []) {
+                throw new SalidaRechazada(
+                    "A otra empresa pasan todos los boletos de la venta juntos (su factura es de una sola empresa). Quedarían repartidas las ventas " . implode(", ", $partidas) . ".",
+                    "venta_partida",
+                );
+            }
+        }
+        foreach ($refacturar ?? [] as $id) {
+            $venta = $cambian[$id] ?? $this->em->find(BoletoVenta::class, $id);
+            if ($venta?->getFactura()?->isAnulada()) {
+                $venta->setFactura(null)->setNumeroAcceso(null)->setEstadoFacturacion(EstadoFacturacion::PENDIENTE)->setErrorFacturacion(null);
+            } elseif (isset($cambian[$id]) && $venta->getEstadoFacturacion() === EstadoFacturacion::PENDIENTE) {
+                $venta->setNumeroAcceso(null);
+            }
+        }
+
+        return array_keys($cambian);
+    }
+
+    /** @return array{id: int, nombre: ?string}|null */
+    private static function empresa(Salida $s): ?array
+    {
+        $e = $s->getEmpresa();
+
+        return $e === null ? null : ["id" => (int) $e->getId(), "nombre" => $e->getNombreCorto()];
     }
 
     /**

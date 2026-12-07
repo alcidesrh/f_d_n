@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { AsientoCroquis } from '@/core/croquis/types'
-import { cambiados, colocar, inicial, mover, pedido, pendientes, porPosicion } from '../plan'
+import {
+  cambiados,
+  colocar,
+  inicial,
+  mover,
+  pedido,
+  pendientes,
+  porPosicion,
+  ventasPartidas,
+  ventasQueCambian,
+} from '../plan'
 import type { BoletoTraslado, LadoTraslado, TramoTraslado, VistaTraslado } from '../types'
 
 const asiento = (
@@ -36,9 +46,11 @@ const lado = (
   croquis: AsientoCroquis[],
   boletos: BoletoTraslado[] = [],
   reservas: LadoTraslado['reservas'] = [],
+  empresa = 1,
 ): LadoTraslado => ({
   salida: null,
   salidaId,
+  empresa: { id: empresa, nombre: `E${empresa}` },
   bus: {
     id: salidaId * 10,
     codigo: `B${salidaId}`,
@@ -164,5 +176,42 @@ describe('traslado: pasar pasajeros a otra salida', () => {
   it('no intercambia si uno no viaja en la otra salida', () => {
     const r = colocar(v, inicial(v), [3], { lado: 'destino', asiento: 301 })
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('traslado: a una salida de otra empresa', () => {
+  // Venta 1: boletos 1 y 2; venta 2: boleto 3. La salida 2 es de la empresa 2.
+  const conVenta = (b: BoletoTraslado, venta: number) => ({ ...b, venta })
+  const v: VistaTraslado = {
+    modo: 'salida',
+    origen: lado(1, cuatro(100), [
+      conVenta(boleto(1, 1, 101, { '1': [0, 2], '2': [0, 2] }), 1),
+      conVenta(boleto(2, 1, 102, { '1': [0, 2], '2': [0, 2] }), 1),
+      conVenta(boleto(3, 1, 103, { '1': [0, 2], '2': [0, 2] }), 2),
+    ]),
+    destino: lado(2, cuatro(300), [], [], 2),
+    choque: null,
+    sincronizacion: false,
+  }
+
+  it('una venta no queda repartida entre las dos empresas', () => {
+    const r = mover(v, inicial(v), [1], { lado: 'destino', asiento: 301 })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(ventasPartidas(v, r.plan)).toEqual([1])
+    expect(ventasQueCambian(v, r.plan)).toEqual([1])
+  })
+
+  it('la venta entera pasa y se factura de nuevo', () => {
+    const p = porPosicion(v, inicial(v), [1, 2])
+    expect(ventasPartidas(v, p.plan)).toEqual([])
+    expect(ventasQueCambian(v, p.plan)).toEqual([1])
+  })
+
+  it('en la misma empresa no hay nada que facturar de nuevo', () => {
+    const misma = { ...v, destino: lado(2, cuatro(300)) }
+    const r = mover(misma, inicial(misma), [1], { lado: 'destino', asiento: 301 })
+    expect(r.ok && ventasPartidas(misma, r.plan)).toEqual([])
+    expect(r.ok && ventasQueCambian(misma, r.plan)).toEqual([])
   })
 })

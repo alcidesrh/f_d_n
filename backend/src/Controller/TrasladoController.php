@@ -24,8 +24,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Traslado de boletos (ADR-079): cambiar el bus de una salida con sus
- * boletos o pasar pasajeros a otra salida. Hace falta `salida.editar` sobre
- * cada salida que cambia; el informe, `salida.ver` sobre las del traslado.
+ * boletos o pasar pasajeros a otra salida, también de otra empresa. Hace
+ * falta `salida.editar` sobre cada salida que cambia; el informe,
+ * `salida.ver` sobre las del traslado.
  * Errores: `{ error, codigo }` (`SalidaRechazada`).
  */
 #[AsController]
@@ -53,16 +54,31 @@ final class TrasladoController extends AbstractController
         return $this->json($this->traslados->vista($origen, $bus, $destino === null ? null : $this->salida($destino)));
     }
 
-    /** Salidas de la misma empresa, cerca de la fecha, a las que se pueden pasar pasajeros. */
+    /**
+     * Salidas a las que se pueden pasar pasajeros, de las empresas donde el
+     * usuario edita salidas. `?empresa=`, `?ruta=` y `?fecha=YYYY-MM-DD` (ese
+     * día; sin ella, cerca de la fecha de la salida).
+     */
     #[Route("/{id<\d+>}/traslado/salidas", name: "candidatas", methods: ["GET"])]
-    public function candidatas(int $id): JsonResponse
+    public function candidatas(int $id, Request $request): JsonResponse
     {
         $this->denyAccessUnlessGranted(SalidaController::EDITAR);
+        $fecha = $request->query->getString("fecha");
+        $dia = \DateTimeImmutable::createFromFormat("!Y-m-d", $fecha);
+        if ($fecha !== "" && ($dia === false || $dia->format("Y-m-d") !== $fecha)) {
+            throw new SalidaRechazada("La fecha debe ser AAAA-MM-DD.", "fecha_invalida");
+        }
 
-        return $this->json(["items" => $this->traslados->candidatas($this->salida($id))]);
+        return $this->json(["items" => $this->traslados->candidatas(
+            $this->salida($id),
+            $this->autorizacion->alcance(Capacidad::SALIDA_EDITAR),
+            $request->query->getInt("empresa") ?: null,
+            $request->query->getInt("ruta") ?: null,
+            $dia ?: null,
+        )]);
     }
 
-    /** Body de `SolicitudTraslado::desdeArray`. Devuelve `{ traslado, movidos, salidas }`. */
+    /** Body de `SolicitudTraslado::desdeArray`. Devuelve `{ traslado, movidos, salidas, facturas }` (`facturas`: las nuevas de las ventas que pasaron a otra empresa). */
     #[Route("/{id<\d+>}/traslado", name: "guardar", methods: ["POST"])]
     public function guardar(int $id, Request $request): JsonResponse
     {

@@ -228,6 +228,38 @@ export function cambiados(v: VistaTraslado, plan: Plan): BoletoTraslado[] {
 export const pendientes = (v: VistaTraslado, plan: Plan): BoletoTraslado[] =>
   v.modo === 'bus' ? boletos(v).filter((b) => plan.get(b.id)?.lado === 'origen') : []
 
+/** Pasar a una salida de otra empresa: las ventas que cambian de empresa se facturan de nuevo. */
+export const entreEmpresas = (v: VistaTraslado): boolean =>
+  v.modo === 'salida' && v.origen.empresa?.id !== v.destino.empresa?.id
+
+/**
+ * Entre empresas, ventas que quedarían con boletos en las dos salidas: su
+ * factura es de una sola empresa, así que pasan enteras o no pasan.
+ */
+export function ventasPartidas(v: VistaTraslado, plan: Plan): number[] {
+  if (!entreEmpresas(v)) return []
+  const lados = new Map<number, Set<Lado>>()
+  for (const b of boletos(v)) {
+    const s = lados.get(b.venta) ?? new Set<Lado>()
+    s.add(plan.get(b.id)!.lado)
+    lados.set(b.venta, s)
+  }
+  return [...lados].filter(([, s]) => s.size > 1).map(([venta]) => venta)
+}
+
+/** Ventas que cambian de empresa (su factura se anula y se emite otra). */
+export function ventasQueCambian(v: VistaTraslado, plan: Plan): number[] {
+  if (!entreEmpresas(v)) return []
+  const antes = inicial(v)
+  return [
+    ...new Set(
+      boletos(v)
+        .filter((b) => plan.get(b.id)!.lado !== antes.get(b.id)!.lado)
+        .map((b) => b.venta),
+    ),
+  ]
+}
+
 /** Lo que se manda al guardar. En el cambio de bus van todos (todos cambian de asiento). */
 export function pedido(v: VistaTraslado, plan: Plan): PedidoTraslado {
   const movimientos: MovimientoTraslado[] = cambiados(v, plan).map((b) => {

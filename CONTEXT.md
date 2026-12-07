@@ -179,7 +179,7 @@ _Avoid_: salida bloqueada, salida cerrada (cerrar es iniciarla por la hora, ADR-
 Modelo: nuevo (`Salida.ventaPausada`, ADR-080)
 
 **Traslado de boletos**:
-Pasar boletos vendidos a otro lugar sin dejar de ser los mismos: al cambiar el bus de una salida (a otro de cualquier distribución) o de una salida a otra de la misma empresa. Se pasan por posición en el bus (o al asiento más cercano) y a mano; el cliente conserva su boleto, su código y su precio, y el informe le dice su asiento nuevo.
+Pasar boletos vendidos a otro lugar sin dejar de ser los mismos: al cambiar el bus de una salida (a otro de cualquier distribución) o de una salida a otra, también de otra empresa (cada venta pasa entera y se factura de nuevo por la otra empresa). Se pasan por posición en el bus (o al asiento más cercano) y a mano; el cliente conserva su boleto, su código y su precio, y el informe le dice su asiento nuevo.
 _Avoid_: reasignación (esa crea un boleto nuevo a pedido del cliente), transbordo
 Modelo: concepto (`App\Salida\Traslado`, bitácora `trasladado`, ADR-079)
 

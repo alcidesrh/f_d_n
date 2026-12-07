@@ -3,6 +3,7 @@ import { config } from '@/core/config'
 import { useSessionStore } from '@/core/auth/session'
 import { HttpError, http } from '@/core/http'
 import type {
+  FiltroCandidatas,
   ModoTraslado,
   PedidoTraslado,
   ResultadoTraslado,
@@ -16,8 +17,15 @@ const BASE = '/gestion-salidas'
 export const fetchVistaTraslado = (salidaId: number, modo: ModoTraslado, destinoId: number) =>
   http.get<VistaTraslado>(`${BASE}/${salidaId}/traslado?${modo}=${destinoId}`)
 
-export const fetchCandidatas = (salidaId: number) =>
-  http.get<{ items: SalidaCandidata[] }>(`${BASE}/${salidaId}/traslado/salidas`)
+/** Salidas a las que se pueden pasar pasajeros (de las empresas donde el usuario edita salidas). */
+export function fetchCandidatas(salidaId: number, filtro: FiltroCandidatas = {}) {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(filtro)) if (v) q.set(k, String(v))
+  const qs = q.toString()
+  return http.get<{ items: SalidaCandidata[] }>(
+    `${BASE}/${salidaId}/traslado/salidas${qs ? `?${qs}` : ''}`,
+  )
+}
 
 export const guardarTraslado = (salidaId: number, pedido: PedidoTraslado) =>
   http.post<ResultadoTraslado>(`${BASE}/${salidaId}/traslado`, pedido)
