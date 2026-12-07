@@ -94,8 +94,9 @@ prod-build: prod-env ## Construye las imágenes de producción y levanta el stac
 .PHONY: deploy reiniciar front pagina vendor imagen migraciones
 PROD_PHP = backend worker worker-pesadas programador
 
+# `set -e`: si un paso falla (pull, build, migración), el deploy se detiene antes de los siguientes y no reinicia PHP con código viejo.
 deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, vendor, migraciones, front, página, imagen y reinicio de PHP (`desde=<commit>` retoma uno detenido)
-	@antes=$(or $(desde),$$(git rev-parse HEAD)); git pull --ff-only; \
+	@set -e; antes=$(or $(desde),$$(git rev-parse HEAD)); git pull --ff-only || { echo "Deploy detenido: git pull --ff-only falló (¿cambios locales sin commit?). No se reinició nada." >&2; exit 1; }; \
 	cambio() { git diff --quiet "$$antes" HEAD -- "$$@" || return 0; return 1; }; \
 	if cambio backend/composer.lock; then $(MAKE) -s vendor; fi; \
 	if cambio backend/migrations; then $(MAKE) -s migraciones desde=$$antes || { echo "Deploy detenido antes de compilar y reiniciar. Resuelto, retoma con: make deploy desde=$$antes" >&2; exit 1; }; fi; \

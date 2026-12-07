@@ -19,7 +19,7 @@
       type="button"
       class="fecha"
       :disabled="!conTramo"
-      :aria-label="nombre"
+      :aria-label="etiqueta"
       :aria-describedby="numeros ? `${idCampo}-leyenda` : undefined"
       aria-haspopup="dialog"
       :aria-expanded="calendarioAbierto"
@@ -234,6 +234,14 @@ const numeros = computed(() =>
     .map((a) => a.numero)
     .join(", "),
 );
+
+/** La hora de la salida elegida en este sentido (con asientos), en el botón de la fecha. */
+const horaSalida = computed(() => {
+  const e = viaje.elegida[props.sentido];
+  return e && e.asientos.length && e.salida.salida
+    ? hora(e.salida.salida, region.value)
+    : "";
+});
 
 const calendario = ref<InstanceType<typeof Popover> | null>(null);
 const calendarioAbierto = ref(false);
