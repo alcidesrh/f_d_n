@@ -7,6 +7,7 @@ use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use App\Attribute\ApiResourcePaginationPage;
 use App\Entity\Base\Base;
+use App\Entity\Base\Traits\TimestampableEntityTrait;
 use App\Entity\Embeddable\Precio;
 use App\Entity\Enum\AsientoClase;
 use App\Filter\BoletoTarifaFilter;
@@ -32,6 +33,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Recurso(nombre: "Tarifas de boletos", area: "Rutas y tarifas", codigo: "tarifa", empresa: "empresa")]
 class BoletoTarifa extends Base
 {
+    use TimestampableEntityTrait;
+
     #[ORM\Column(length: 255)]
     private ?string $nombre = null;
 
