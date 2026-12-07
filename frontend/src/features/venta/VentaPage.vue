@@ -65,7 +65,7 @@
             </div>
 
             <div class="-my-1 flex flex-wrap items-center justify-start gap-2">
-              <button v-for="e in store.empresas.length > 1 ? store.empresas : []" :key="e.id" type="button" class="rounded-full border px-2 py-[0.1rem] text-[0.6875rem] font-semibold" :class="store.empresaIds.includes(e.id) ? 'border-primary bg-primary text-primary-contrast' : 'border-surface-300 bg-transparent text-color'" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">
+              <button v-for="e in store.empresas.length > 1 ? store.empresas : []" :key="e.id" type="button" class="rounded-full border border-surface-300 bg-transparent px-2.5 py-0.5 text-xs font-medium text-color" :class="store.empresaIds.includes(e.id) && 'border-primary! bg-primary! text-primary-contrast!'" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">
                 {{ e.nombre }}
               </button>
             </div>
