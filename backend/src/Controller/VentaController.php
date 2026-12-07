@@ -150,8 +150,8 @@ final class VentaController extends AbstractController
             $this->isGranted(Capacidad::BITACORA_VER->value),
             $request->query->getInt("destino") ?: null,
             $hasta,
-            // Con la venta pausada no se ofrece (ADR-080).
-            conVentaPausada: false,
+            // Con la venta pausada no se ofrece (ADR-080); quien edita salidas la ve marcada, para reanudarla.
+            conVentaPausada: $this->isGranted(Capacidad::SALIDA_EDITAR->value),
         ));
     }
 

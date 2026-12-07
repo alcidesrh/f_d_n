@@ -4,10 +4,11 @@
   lista o en el calendario (un día por fila, las horas en columnas) según el
   interruptor «Lista / Calendario» (recordado por usuario; `?vista=` lo
   fuerza). En la lista, de la más temprana a la más tardía, sin anuladas; por
-  fila: editar, anular (queda como cancelada) y eliminar, con la opción de
-  propagarlo a las futuras idénticas. Ver abre el croquis con la ocupación y
-  el resumen de venta; el menú PDF genera el manifiesto interno y el del
-  piloto. En el calendario, pulsar una salida abre su detalle y «Seleccionar»
+  fila, «Más acciones» (`AccionesSalida`, el mismo menú que en la venta):
+  editar, anular (queda como cancelada) y eliminar con la opción de
+  propagarlo a las futuras idénticas, pausar la venta, traslado de boletos,
+  bitácora y manifiestos. Ver abre el croquis con la ocupación y el resumen
+  de venta. En el calendario, pulsar una salida abre su detalle y «Seleccionar»
   marca varias para eliminarlas juntas.
   Contenido angosto: tarjetas; desde 56rem de ancho del contenido: tabla.
 -->
@@ -59,7 +60,7 @@
           <Button label="Ver" severity="secondary" text size="small" @click="verSalida = s">
             <template #icon><icon name="visibility-outline" class="mr-1" /></template>
           </Button>
-          <Button severity="secondary" text rounded size="small" class="tap-target" aria-label="Más acciones" aria-haspopup="menu" @click="abrirAcciones($event, s)">
+          <Button severity="secondary" text rounded size="small" class="tap-target" aria-label="Más acciones" aria-haspopup="menu" @click="acciones?.abrir($event, s)">
             <template #icon><icon name="more-vert" /></template>
           </Button>
         </div>
@@ -113,7 +114,7 @@
               <Button severity="secondary" text rounded size="small" aria-label="Ver" v-tooltip.top="'Ver croquis y resumen'" @click="verSalida = data">
                 <template #icon><icon name="visibility-outline" /></template>
               </Button>
-              <Button severity="secondary" text rounded size="small" aria-label="Más acciones" aria-haspopup="menu" @click="abrirAcciones($event, data)">
+              <Button severity="secondary" text rounded size="small" aria-label="Más acciones" aria-haspopup="menu" @click="acciones?.abrir($event, data)">
                 <template #icon><icon name="more-vert" /></template>
               </Button>
             </div>
@@ -126,20 +127,9 @@
     </template>
 
 
-    <Menu ref="menuAcciones" :model="itemsAcciones" popup>
-      <template #item="{ item, props: enlace }">
-        <a v-bind="enlace.action" class="flex items-center gap-2" :class="item.clase">
-          <icon :name="String(item.iconName)" size="1.1rem" class="text-inherit" />
-          <span>{{ item.label }}</span>
-        </a>
-      </template>
-    </Menu>
+    <AccionesSalida ref="acciones" :opciones="opciones" @cambio="alCambiar" />
     <VerSalidaDialog :salida="verSalida" @cerrar="cerrarVer" />
-    <BitacoraDialog v-if="bitacora !== null" :visible="true" tipo="salida" :id="bitacora" @update:visible="(v: boolean) => !v && (bitacora = null)" />
-    <EnviarPorChatDialog :visible="!!reportar" :referencias="reportar ? [{ tipo: 'Salida', id: reportar.id }] : []" @update:visible="(v: boolean) => !v && (reportar = null)" />
-    <EditarSalidaDialog v-if="opciones" :salida="operacion === 'editar' ? seleccion : null" :opciones="opciones" @cerrar="seleccion = null" @hecho="alTerminar" />
-    <ConfirmarOperacionDialog :salida="operacion !== 'editar' ? seleccion : null" :operacion="operacion === 'eliminar' ? 'eliminar' : 'anular'" @cerrar="seleccion = null" @hecho="alTerminar" />
-    <ResultadoOperacionDialog :resultado="resultado" :operacion="operacion" @cerrar="resultado = null" />
+    <ResultadoOperacionDialog :resultado="resultado" operacion="eliminar" @cerrar="resultado = null" />
     <SalidaPopover ref="popover" @ver="(s) => (verSalida = s)" @cerrado="activa = null" />
   </div>
 </template>
@@ -147,25 +137,20 @@
 <script setup lang="ts">
 import { useConfirm } from "primevue/useconfirm";
 import { claveDeUsuario } from "@/core/auth/alcanceSesion";
-import { eliminarSalidas, fetchOpciones, fetchSalidas, pausarVenta } from "@/core/salida/api";
+import { eliminarSalidas, fetchOpciones, fetchSalidas } from "@/core/salida/api";
 import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import { aQuery, etiquetaEstado, filtroInicial, type FiltroSalidas } from "@/core/salida/filtro";
-import { resumen, type Operacion } from "@/core/salida/resultado";
-import type { MenuItem } from "primevue/menuitem";
+import { resumen } from "@/core/salida/resultado";
 import type { OpcionesSalidas, PaginaSalidas, ResultadoOperacion, SalidaCalendario, SalidaFila } from "@/core/salida/types";
 import { HttpError } from "@/core/http";
 import { notify } from "@/core/notify";
 import CalendarioSalidas from "@/shared/salida-calendario/CalendarioSalidas.vue";
 import { useCalendarioSalidasStore } from "@/shared/salida-calendario/store";
 import SalidaPopover from "./calendario/SalidaPopover.vue";
-import ConfirmarOperacionDialog from "./ConfirmarOperacionDialog.vue";
-import EditarSalidaDialog from "./EditarSalidaDialog.vue";
+import AccionesSalida from "./AccionesSalida.vue";
 import ResultadoOperacionDialog from "./ResultadoOperacionDialog.vue";
 import VerSalidaDialog from "./VerSalidaDialog.vue";
-import BitacoraDialog from "@/shared/bitacora/BitacoraDialog.vue";
-import EnviarPorChatDialog from "@/shared/chat/EnviarPorChatDialog.vue";
 import { anunciarEnPantalla } from "@/shared/chat/integracion";
-import { abrirManifiesto, MANIFIESTOS } from "./manifiesto";
 
 const route = useRoute();
 const router = useRouter();
@@ -222,14 +207,9 @@ const datos = shallowRef<PaginaSalidas | null>(null);
 const opciones = shallowRef<OpcionesSalidas | null>(null);
 const cargando = ref(false);
 const error = ref("");
-const seleccion = ref<SalidaFila | null>(null);
-const operacion = ref<Operacion>("editar");
 const resultado = shallowRef<ResultadoOperacion | null>(null);
 /** La que muestra "Ver"; también llega por `?ver=id` (enlaces del chat). */
 const verSalida = ref<Pick<SalidaFila, "id"> | null>(null);
-const reportar = ref<SalidaFila | null>(null);
-/** Salida cuya bitácora se está viendo. */
-const bitacora = ref<number | null>(null);
 watch(
   () => Number(route.query.ver),
   (id) => {
@@ -248,78 +228,14 @@ function cerrarVer() {
   verSalida.value = null;
   if (route.query.ver) void router.replace({ query: { ...route.query, ver: undefined } });
 }
-const menuAcciones = ref<{ toggle: (e: Event) => void } | null>(null);
-const itemsAcciones = ref<MenuItem[]>([]);
+/** «Más acciones» de cada fila (editar, anular, pausar la venta, traslado…). */
+const acciones = ref<InstanceType<typeof AccionesSalida> | null>(null);
 
 const fechaHora = (iso: string) => new Intl.DateTimeFormat("es-GT", { weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 const ocupacion = (s: SalidaFila) => (s.capacidad ? `${s.vendidos} / ${s.capacidad}` : String(s.vendidos));
 
-/** Acciones de la fila: habilitadas según el estado de la salida y los permisos del usuario. */
-function acciones(s: SalidaFila) {
-  const p = opciones.value?.puede;
-  const programada = s.estado === "programada";
-  return [
-    { op: "editar" as const, icono: "edit-outline", etiqueta: "Editar", severidad: "secondary" as const, habilitada: !!p?.editar && programada },
-    { op: "anular" as const, icono: "block", etiqueta: "Anular", severidad: "warn" as const, habilitada: !!p?.anular && programada },
-    { op: "eliminar" as const, icono: "delete-outline", etiqueta: "Eliminar", severidad: "danger" as const, habilitada: !!p?.eliminar && (programada || s.estado === "cancelada") },
-  ];
-}
-
-/** Antes de salir (programada o abordando, con bus) se trasladan boletos (ADR-079) y se pausa la venta (ADR-080). */
-const antesDeSalir = (s: SalidaFila) => !!opciones.value?.puede.editar && !!s.bus && ["programada", "abordando"].includes(s.estado);
-
-/** Se chequean boletos (ADR-032) mientras la salida no ha terminado. */
-const chequeable = (s: SalidaFila) => ["programada", "abordando", "iniciada"].includes(s.estado);
-
-/** Lo que se le puede hacer a la salida, con su nombre: «Ver» queda a la vista en la fila. */
-function abrirAcciones(e: Event, s: SalidaFila) {
-  const operaciones = acciones(s).filter((a) => a.habilitada);
-  itemsAcciones.value = [
-    { label: "Reportar por chat", iconName: "forum-outline", command: () => (reportar.value = s) },
-    { label: "Bitácora", iconName: "history", command: () => (bitacora.value = s.id) },
-    ...(chequeable(s) ? [{ label: "Chequear boletos", iconName: "how-to-reg-outline", command: () => void router.push({ name: "salidas-chequeo", query: { salida: s.id } }) }] : []),
-    // ADR-080: no se ofrece ni se vende en ningún canal mientras esté pausada.
-    ...(antesDeSalir(s)
-      ? [
-          s.ventaPausada
-            ? { label: "Reanudar venta", iconName: "play-circle-outline", command: () => void alternarVenta(s) }
-            : { label: "Pausar venta", iconName: "pause-circle-outline", command: () => void alternarVenta(s) },
-        ]
-      : []),
-    // Traslado de boletos (ADR-079): antes de salir, con cualquier bus o hacia otra salida.
-    ...(antesDeSalir(s)
-      ? [
-          { label: "Cambiar bus", iconName: "directions-bus-outline", command: () => void router.push({ name: "salida-traslado", params: { id: s.id } }) },
-          { label: "Pasar pasajeros a otra salida", iconName: "swap-horiz", command: () => void router.push({ name: "salida-traslado", params: { id: s.id }, query: { modo: "salida" } }) },
-        ]
-      : []),
-    ...MANIFIESTOS.map((m) => ({ label: m.etiqueta, iconName: "picture-as-pdf-outline", command: () => void abrirManifiesto(s.id, m.tipo) })),
-    ...(operaciones.length ? [{ separator: true }] : []),
-    ...operaciones.map((a) => ({ label: a.etiqueta, iconName: a.icono, clase: a.severidad === "danger" ? "text-red-600" : "", command: () => abrir(a.op, s) })),
-  ];
-  menuAcciones.value?.toggle(e);
-}
-
-async function alternarVenta(s: SalidaFila) {
-  try {
-    const r = await pausarVenta(s.id, !s.ventaPausada);
-    notify.success(r.ventaPausada ? `Venta pausada: la salida #${s.id} ya no se ofrece en estaciones, agencias ni la página.` : `Venta reanudada en la salida #${s.id}.`);
-    void cargar();
-  } catch (e) {
-    notify.error(e instanceof Error ? e.message : String(e));
-  }
-}
-
-function abrir(op: Operacion, s: SalidaFila) {
-  operacion.value = op;
-  seleccion.value = s;
-}
-
-function alTerminar(r: ResultadoOperacion) {
-  seleccion.value = null;
-  const { texto, severidad } = resumen(r, operacion.value);
-  notify[severidad](texto);
-  if (r.omitidas.length) resultado.value = r;
+/** Tras editar, anular, eliminar o pausar la venta de una salida. */
+function alCambiar() {
   void cargar();
   void calendario.cargar();
 }
@@ -362,7 +278,6 @@ async function eliminar(ids: number[]) {
     const r = await eliminarSalidas(ids);
     const { texto, severidad } = resumen(r, "eliminar");
     notify[severidad](texto);
-    operacion.value = "eliminar";
     if (r.omitidas.length) resultado.value = r;
     calendario.salirDeSeleccion();
   } catch (e) {

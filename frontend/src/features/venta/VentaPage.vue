@@ -70,7 +70,7 @@
               </button>
             </div>
             <div class="relative">
-              <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" @elegir="elegirSalida" @crear-tarifa="crearTarifa" />
+              <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" :con-acciones="conAcciones" @elegir="elegirSalida" @crear-tarifa="crearTarifa" @acciones="abrirAcciones" />
               <!-- Flota en el borde entre la cabecera de la tabla y las salidas. -->
               <Button v-if="anteriores.length" :label="verAnteriores ? 'Ocultar anteriores' : `Ver anteriores (${anteriores.length})`" size="small" rounded severity="secondary" class="anteriores shadow-md hover:bg-surface-50!" @click="verAnteriores = !verAnteriores" />
             </div>
@@ -225,6 +225,7 @@
     <FacturacionFallidaDialog :fallo="store.falloFacturacion" :ocupado="store.vendiendo" :consecuencia="consecuenciaFallo" @cancelar="store.cancelarVenta()" @reintentar="reintentar" />
     <VentaExitosaDialog :comprobantes="store.falloFacturacion ? [] : store.comprobantes" :reasignacion="store.comprobanteReasignado" @cerrar="store.nuevaVenta()" />
     <AnularBoletosDialog :visible="anular.length > 0" :ids="anular" @update:visible="(v) => !v && (anular = [])" @listo="alAnular" />
+    <AccionesSalida v-if="conAcciones" ref="acciones" con-ver @cambio="alCambiarSalida" />
   </div>
 </template>
 
@@ -277,6 +278,27 @@ function elegirSalida(id: number) {
 /** Crear la tarifa del viaje sin tarifa: el formulario de tarifa llega con el viaje, la empresa y la clase de bus. */
 const acceso = useAccesoStore();
 const puedeCrearTarifa = computed(() => acceso.puedeRecurso("BoletoTarifa", "editar"));
+
+/**
+ * «Más acciones» de cada salida, las mismas que en `/salidas` (pausar la
+ * venta, cambiar bus, editar…), para quien ve la gestión de salidas. El menú
+ * es de la gestión de salidas: se baja solo cuando hace falta.
+ */
+const AccionesSalida = defineAsyncComponent(() => import("@/features/salida/AccionesSalida.vue"));
+const conAcciones = computed(() => acceso.puede("salida.ver"));
+const acciones = ref<{ abrir: (e: Event, salida: number) => Promise<void> } | null>(null);
+function abrirAcciones(e: MouseEvent, salida: SalidaResumen) {
+  void acciones.value?.abrir(e, salida.id);
+}
+/** Tras pausar, editar o cambiar el bus: la lista y, si está abierta, la salida elegida. */
+async function alCambiarSalida() {
+  const abierta = store.salidaId;
+  await store.cargarSalidas();
+  if (abierta != null && store.salidas.some((r) => r.id === abierta)) {
+    store.cerrarSalida();
+    await store.elegirSalida(abierta);
+  }
+}
 function crearTarifa(salida: SalidaResumen) {
   const trayecto = salida.viaje?.trayecto;
   if (trayecto == null) return;

@@ -32,6 +32,27 @@ final class ConsultaSalidas
      */
     public function buscar(FiltroSalidas $f, ?Alcance $alcance = null): array
     {
+        return $this->buscarEn($f, $alcance);
+    }
+
+    /**
+     * Una salida como fila del listado (las acciones de una salida fuera de
+     * `/salidas`, p. ej. desde la venta).
+     *
+     * @return array<string, mixed>
+     */
+    public function fila(Salida $s): array
+    {
+        $vendidos = $this->vendidos->porSalida([(int) $s->getId()]);
+        $capacidad = $s->getBus() === null ? [] : $this->capacidad([(int) $s->getBus()->getId()]);
+        $this->paradas->cargar([(int) $s->getRuta()->getId()]);
+
+        return VistaSalida::fila($s, $vendidos[$s->getId()] ?? 0, $capacidad[$s->getBus()?->getId()] ?? null, new \DateTimeImmutable());
+    }
+
+    /** @return array<string, mixed> */
+    private function buscarEn(FiltroSalidas $f, ?Alcance $alcance): array
+    {
         $base = $this->base($f);
         if ($alcance !== null) {
             FiltroAlcance::aplicar($base, $alcance, "s.empresa", compartidos: true);

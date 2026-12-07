@@ -497,6 +497,7 @@ final class ConsultaVenta
             "salida" => $r->getFecha()->format(DATE_ATOM),
             "salidaEstacion" => $estacionId !== null ? $this->horaEn($r, $it, $estacionId) : null,
             "estado" => $r->getEstado()->value,
+            "ventaPausada" => $r->isVentaPausada(),
             "empresa" => $r->getEmpresa() === null ? null : ["id" => $r->getEmpresa()->getId(), "nombre" => $r->getEmpresa()->getNombreCorto()],
             "bus" => $r->getBus() === null ? null : ["id" => $busId, "codigo" => $r->getBus()->getCodigo(), "gama" => $r->getBus()->getGama(), "claseId" => $r->getBus()->getClase()?->getId()],
             "ruta" => [

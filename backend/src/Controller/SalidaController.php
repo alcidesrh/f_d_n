@@ -213,6 +213,15 @@ final class SalidaController extends AbstractController
         });
     }
 
+    /** La salida como fila del listado: para ofrecer sus acciones desde otra pantalla (la venta). */
+    #[Route("/{id<\d+>}", name: "fila", methods: ["GET"])]
+    public function fila(int $id, ConsultaSalidas $consulta): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(self::VER);
+
+        return $this->responder(fn() => $consulta->fila($this->salida($id, Capacidad::SALIDA_VER)));
+    }
+
     /** Salida con paradas, croquis, estado de cada asiento y resumen de venta ("Ver"). */
     #[Route("/{id<\d+>}/detalle", name: "detalle", methods: ["GET"])]
     public function detalle(int $id, DetalleSalida $detalle): JsonResponse

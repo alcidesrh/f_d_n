@@ -14,6 +14,7 @@ import type {
   Propagacion,
   ResultadoOperacion,
   ResultadoProgramacion,
+  SalidaFila,
   SalidaRef,
   TipoManifiesto,
   VistaPrevia,
@@ -50,6 +51,9 @@ export const eliminarSalida = (id: number, propagar: boolean) => http.delete<Res
 
 /** Borra varias; las que tienen asientos, historial de boletos o ya salieron vuelven en `omitidas`. */
 export const eliminarSalidas = (ids: number[]) => http.post<ResultadoOperacion>(`${BASE}/eliminar`, { ids })
+
+/** La salida como fila del listado (las acciones desde otra pantalla). */
+export const fetchFila = (id: number) => http.get<SalidaFila>(`${BASE}/${id}`)
 
 export const fetchDetalle = (id: number) => http.get<DetalleSalida>(`${BASE}/${id}/detalle`)
 

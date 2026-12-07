@@ -93,7 +93,8 @@ export const useVentaStore = defineStore("venta", () => {
   /** Lo que se ofrece de una lista de salidas: sin canceladas, con el filtro de empresas y, reasignando, solo las que admiten los boletos. */
   function visibles(lista: SalidaResumen[]): SalidaResumen[] {
     const filtradas = lista.filter((r) => r.estado !== "cancelada" && (empresaIds.value.length === 0 || (r.empresa != null && empresaIds.value.includes(r.empresa.id))));
-    return reasignacion.value ? salidasReasignables(filtradas, reasignacion.value.boletos, new Date()) : filtradas;
+    // Con la venta pausada (ADR-080) no se reasigna a ella.
+    return reasignacion.value ? salidasReasignables(filtradas.filter((r) => !r.ventaPausada), reasignacion.value.boletos, new Date()) : filtradas;
   }
   const salidasVisibles = computed(() => visibles(salidas.value));
 

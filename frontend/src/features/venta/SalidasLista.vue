@@ -16,10 +16,15 @@
   día se distingue: fondo celeste en el anterior (alternando hacia atrás
   desde el último), una línea al empezar otro día y la fecha con el día de
   la semana en una etiqueta.
+
+  Con `conAcciones` (quien ve la gestión de salidas), cada salida tiene su
+  «Más acciones» (`acciones`: el mismo menú que en `/salidas`). Una salida con
+  la venta pausada (ADR-080) solo le llega a quien edita salidas: se marca y
+  no se vende.
 -->
 <template>
   <div class="salidas-lista">
-    <DataGrid :columns="columns" :rows="salidas" :row-key="rowKey" :loading="cargando" :selected-keys="seleccion" :row-class="rowClass" :cards-below="54" :density="ancho ? 'comfortable' : 'normal'" max-height="38rem" row-clickable class="salidas" @row-click="elegir($event as SalidaResumen)">
+    <DataGrid :columns="columns" :rows="salidas" :row-key="rowKey" :loading="cargando" :selected-keys="seleccion" :row-class="rowClass" :cards-below="54" :density="ancho ? 'comfortable' : 'normal'" :actions="conAcciones ? '2.75rem' : null" max-height="38rem" row-clickable class="salidas" @row-click="elegir($event as SalidaResumen)">
       <template #header="{ column }">
         <span v-if="column.key === 'asientos'" class="asientos" aria-label="Vendidos y libres">
           <icon name="airline_seat_recline_extra" size="1.1rem" class="asientos__vendidos" title="Vendidos" />
@@ -40,6 +45,7 @@
             {{ hora(s(row).salida) }}
           </div>
           <div v-if="variosDias" class="dia" :class="{ 'dia--alterno': alterno(s(row)) }">{{ diaSemana(s(row).salida) }}</div>
+          <div v-if="s(row).ventaPausada" class="pausada">Venta pausada</div>
           <!-- <div v-else class="text-xs tabular-nums whitespace-nowrap tracking-wider">
             {{ fecha(s(row).salida) }}
           </div> -->
@@ -74,6 +80,7 @@
           <div class="tarjeta__linea">
             <span v-if="variosDias" class="dia flex-none" :class="{ 'dia--alterno': alterno(s(row)) }">{{ diaSemana(s(row).salida) }}</span>
             <span class="flex-none font-semibold tabular-nums">{{ horaPunta(s(row), "sube") }}</span>
+            <span v-if="s(row).ventaPausada" class="pausada flex-none">Venta pausada</span>
             <span class="min-w-0 flex-1 truncate text-right font-medium" :title="viaje(s(row))">{{ viaje(s(row)) }}</span>
           </div>
           <div class="tarjeta__linea text-sm text-muted-color">
@@ -93,6 +100,12 @@
             </span>
           </div>
         </div>
+      </template>
+
+      <template #actions="{ row }">
+        <Button severity="secondary" text rounded size="small" class="tap-target" aria-label="Más acciones" aria-haspopup="menu" @click.stop="emit('acciones', $event, s(row))">
+          <template #icon><icon name="more-vert" /></template>
+        </Button>
       </template>
 
       <template #empty>
@@ -118,8 +131,10 @@ const props = defineProps<{
   salidaId: number | null;
   /** Quien puede crear tarifas: ofrece crear la del viaje en las salidas sin tarifa. */
   puedeCrearTarifa?: boolean;
+  /** «Más acciones» de cada salida (quien ve la gestión de salidas). */
+  conAcciones?: boolean;
 }>();
-const emit = defineEmits<{ elegir: [id: number]; crearTarifa: [salida: SalidaResumen] }>();
+const emit = defineEmits<{ elegir: [id: number]; crearTarifa: [salida: SalidaResumen]; acciones: [evento: MouseEvent, salida: SalidaResumen] }>();
 
 const columns: GridColumn[] = [
   { key: "hora", label: "Salida", width: "120px" },
@@ -171,7 +186,7 @@ const diaSemana = (iso: string) => {
   return `${de("weekday").replace(".", "")} ${de("day")}/${de("month")}`;
 };
 
-const vendible = (r: SalidaResumen) => ["programada", "abordando"].includes(r.estado) && !!r.bus;
+const vendible = (r: SalidaResumen) => ["programada", "abordando"].includes(r.estado) && !!r.bus && !r.ventaPausada;
 /** Hay tarifa para el viaje del cliente: sin ella no se vende, así que no se elige. */
 const conTarifa = (r: SalidaResumen) => !!r.precios?.length;
 /** Sin tarifa para el viaje, con su trayecto conocido: se puede crear desde aquí. */
@@ -215,6 +230,15 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
 </script>
 
 <style scoped>
+/* Venta pausada (ADR-080): rojo y en mayúsculas pequeñas, como una etiqueta. */
+.pausada {
+  margin-top: 0.15rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p-red-600);
+}
 /* Conteo bajo la lista, centrado. */
 .salidas-total {
   margin: 0.8rem 0 0;

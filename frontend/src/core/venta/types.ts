@@ -69,6 +69,8 @@ export interface SalidaResumen {
   /** Hora estimada en la estación elegida (ISO), si se conoce. */
   salidaEstacion: string | null
   estado: 'programada' | 'abordando' | 'iniciada' | 'finalizada' | 'cancelada'
+  /** Venta pausada (ADR-080): solo la ve, marcada, quien edita salidas; no se vende. */
+  ventaPausada?: boolean
   empresa: Opcion | null
   bus: { id: number; codigo: string; gama: string | null; claseId: number | null } | null
   ruta: RutaVenta
