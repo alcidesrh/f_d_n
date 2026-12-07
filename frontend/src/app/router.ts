@@ -320,6 +320,8 @@ export const router = createRouter({
       path: "/salidas",
       name: "salidas",
       component: () => import("@/features/salida/SalidasPage.vue"),
+      // Enlaces viejos `?vista=calendario`: la vista del calendario es su propia ruta.
+      beforeEnter: (to) => (to.query.vista === "calendario" ? { name: "salidas-calendario", query: { ...to.query, vista: undefined } } : true),
       meta: {
         capacidad: "salida.ver",
         title: "Salidas",
@@ -350,10 +352,10 @@ export const router = createRouter({
       },
     },
     {
-      // El calendario es una vista de «Salidas»: esta ruta queda para los menús y enlaces que la nombran.
+      // El calendario de salidas («Tablero» en el menú Salida): la misma pantalla que «Salidas», con el calendario.
       path: "/salidas/calendario",
       name: "salidas-calendario",
-      redirect: (to) => ({ name: "salidas", query: { ...to.query, vista: "calendario" } }),
+      component: () => import("@/features/salida/SalidasPage.vue"),
       meta: {
         capacidad: "salida.ver",
         title: "Calendario de salidas",

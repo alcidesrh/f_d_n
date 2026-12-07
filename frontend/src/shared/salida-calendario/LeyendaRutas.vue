@@ -8,7 +8,7 @@
     <button v-for="e in visibles" :key="e.ruta.id" type="button" role="listitem" class="leyenda__item" :class="{ 'leyenda__item--activa': store.fijada === e.ruta.id }" :title="e.ruta.nombre" :aria-pressed="store.fijada === e.ruta.id" @mouseenter="store.resaltada = e.ruta.id" @mouseleave="store.resaltada = null" @focus="store.resaltada = e.ruta.id" @blur="store.resaltada = null" @click="store.fijada = store.fijada === e.ruta.id ? null : e.ruta.id">
       <span class="leyenda__color" />
       <span class="truncate">{{ puntas(e.ruta) }}</span>
-      <span class="tabular-nums text-muted-color">{{ e.salidas }}</span>
+      <span class="leyenda__cuenta">{{ e.salidas }}</span>
     </button>
     <button v-if="store.rutas.length > LIMITE" type="button" class="leyenda__mas" @click="todas = !todas">
       {{ todas ? "Menos" : `+${store.rutas.length - LIMITE} rutas` }}
@@ -49,23 +49,26 @@ const visibles = computed(() => (todas.value ? store.rutas : store.rutas.slice(0
   display: inline-flex;
   max-width: 14rem;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.55rem 0.2rem 0.35rem;
-  border: 1px solid var(--p-content-border-color);
+  gap: 0.3rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.45rem;
+  border: 1px solid var(--p-surface-300);
   border-radius: 999px;
   background: transparent;
   color: var(--p-text-color);
   font-size: 0.75rem;
+  font-weight: 500;
   cursor: pointer;
-  box-shadow: var(--p-overlay-select-shadow);
 }
 .leyenda__item:hover,
 .leyenda__item:focus-visible {
-  border-color: var(--p-surface-400);
+  border-color: var(--p-primary-color);
 }
-.leyenda__item--activa {
-  background: var(--p-surface-100);
-  border: 3px dashed var(--p-primary-500);
+/* Como los chips de los filtros: el fondo primary y el contenido blanco, también la cuenta. */
+.leyenda__item--activa,
+.leyenda__item--activa:hover {
+  border-color: var(--p-primary-color);
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
 }
 .leyenda__color {
   width: 0.75rem;
@@ -73,6 +76,16 @@ const visibles = computed(() => (todas.value ? store.rutas : store.rutas.slice(0
   flex: none;
   border-radius: 0.2rem;
   background: var(--p-surface-500);
+}
+.leyenda__item--activa .leyenda__color {
+  background: var(--p-primary-contrast-color);
+}
+.leyenda__cuenta {
+  color: var(--p-text-muted-color);
+  font-variant-numeric: tabular-nums;
+}
+.leyenda__item--activa .leyenda__cuenta {
+  color: inherit;
 }
 .leyenda__mas {
   padding: 0.2rem 0.55rem;

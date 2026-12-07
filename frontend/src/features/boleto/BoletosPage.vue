@@ -704,14 +704,6 @@ onMounted(async () => {
   box-shadow: none;
   max-width: none;
 }
-:deep(.leyenda__item.leyenda__item--activa) {
-  border: 1px solid var(--p-primary-color);
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
-}
-:deep(.leyenda__item.leyenda__item--activa .leyenda__color) {
-  background: var(--p-primary-contrast-color);
-}
 :deep(.leyenda__mas) {
   padding: 0.125rem 0.625rem;
 }

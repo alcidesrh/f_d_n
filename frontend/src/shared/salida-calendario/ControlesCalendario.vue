@@ -151,16 +151,18 @@ const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.
 .controles__seleccion + .controles__extra {
   margin-left: 0;
 }
+/* Chip de filtro, igual que los de «Boletos»: fondo primary y contenido blanco cuando está activo. */
 .estado {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.65rem;
-  border: 1px solid var(--p-content-border-color);
+  gap: 0.3rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--p-surface-300);
   border-radius: 999px;
   background: transparent;
-  color: var(--p-text-muted-color);
-  font-size: 0.8rem;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -175,7 +177,7 @@ const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.
 }
 .estado--activo {
   border-color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
-  color: var(--p-text-color);
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
 }
 </style>

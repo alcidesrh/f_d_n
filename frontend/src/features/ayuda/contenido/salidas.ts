@@ -22,7 +22,7 @@ export const guiasSalidas: Guia[] = [
     pasos: [
       'Abra «Salidas» en el menú. Aparecen las de hoy, de la más temprana a la más tardía (sin las anuladas).',
       'Filtre con los controles de arriba: la fecha, cuántos días (1, 7, 15 o 30), una hora exacta y la empresa. Para una sola ruta, púlsela en la leyenda (otra vez para soltarla).',
-      'Con el interruptor «Lista / Calendario» pasa de la lista al calendario con los mismos filtros.',
+      'Para ver el calendario (un día por fila, las horas en columnas), abra «Tablero» en el menú Salida: es la misma pantalla con los mismos filtros.',
       'Pulse «Ver» en una fila para el detalle: boletos vendidos, horario de cada parada y ocupación.',
       'Desde la fila: «Manifiestos», «Reportar por chat», «Ver croquis» y, si tiene el permiso, «Editar», «Anular», «Eliminar» y «Bitácora».',
     ],
@@ -116,7 +116,7 @@ export const guiasSalidas: Guia[] = [
     resumen: 'Un día por fila y las horas en columnas: la operación del día (o de varios) de un vistazo.',
     para: [SALIDAS],
     pasos: [
-      'En «Salidas», pulse «Calendario» en el interruptor «Lista / Calendario» de arriba a la derecha (o ábralo desde el menú). Los mismos controles filtran la lista: fecha, días, hora, empresa y la ruta fijada en la leyenda.',
+      'Abra «Tablero» en el menú Salida. Es el calendario de salidas (un día por fila, las horas en columnas); sus controles son los de «Salidas»: fecha, días, hora, empresa y la ruta fijada en la leyenda.',
       'Cada día es una fila y las horas van en columnas. Al entrar se ve solo hoy, con la hora actual a la vista.',
       'Elija la fecha de arriba; el botón de al lado vuelve a hoy. En el menú elija cuántos días ver (1, 7, 15 o 30): con - y + pasa a los días anteriores o siguientes.',
       'Para ver solo una hora (por ejemplo 06:30) elíjala en «Todas las horas»: quedan solo las salidas a esa hora, en todos los días.',
@@ -128,7 +128,7 @@ export const guiasSalidas: Guia[] = [
     ojo: [
       'El calendario se actualiza solo cada minuto, así que un cambio hecho por otra persona aparece en un minuto como máximo.',
     ],
-    abrir: { etiqueta: 'Abrir Calendario', destino: { name: 'salidas', query: { vista: 'calendario' } } },
+    abrir: { etiqueta: 'Abrir Tablero', destino: { name: 'salidas-calendario' } },
     pantallas: ['salidas'],
     palabras: ['semana', 'dia', 'hora', 'ocupacion', 'planificar'],
   },

@@ -445,10 +445,10 @@ onMounted(() => {
   border: 1px solid var(--p-surface-300);
   border-radius: 9999px;
   background: transparent;
-  padding: 0.25rem 0.625rem;
+  padding: 0.125rem 0.625rem;
   color: var(--p-text-color);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition:
     background-color 0.15s,

@@ -1,9 +1,9 @@
 <!--
   Salidas (ADR-024): arriba, los controles del calendario (fecha, días, hora,
-  empresa y la ruta fijada en la leyenda) filtran las salidas, que se ven en
-  lista o en el calendario (un día por fila, las horas en columnas) según el
-  interruptor «Lista / Calendario» (recordado por usuario; `?vista=` lo
-  fuerza). En la lista, de la más temprana a la más tardía, sin anuladas; por
+  empresa y la ruta fijada en la leyenda) filtran las salidas. `/salidas` es la
+  lista; `/salidas/calendario` (el «Tablero» del menú Salida) es el calendario
+  (un día por fila, las horas en columnas), la misma pantalla con otra ruta. En
+  la lista, de la más temprana a la más tardía, sin anuladas; por
   fila, «Más acciones» (`AccionesSalida`, el mismo menú que en la venta):
   editar, anular (queda como cancelada) y eliminar con la opción de
   propagarlo a las futuras idénticas, pausar la venta, traslado de boletos,
@@ -22,17 +22,9 @@
       </RouterLink>
     </nav>
 
-    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion :activa="activa?.id ?? null" @abrir="abrirDetalle" @eliminar="confirmarEliminar">
-      <!-- Presentación de las salidas: lista o calendario. -->
-      <div class="vista" role="group" aria-label="Presentación de las salidas">
-        <button v-for="v in VISTAS" :key="v.valor" type="button" class="vista__boton" :class="{ 'vista__boton--activa': vista === v.valor }" :aria-pressed="vista === v.valor" :title="v.titulo" @click="elegirVista(v.valor)">
-          <icon :name="v.icono" size="1.1rem" />
-          <span class="hidden @md:inline">{{ v.etiqueta }}</span>
-        </button>
-      </div>
-    </CalendarioSalidas>
+    <CalendarioSalidas v-if="vista === 'calendario'" grilla seleccion :activa="activa?.id ?? null" @abrir="abrirDetalle" @eliminar="confirmarEliminar" />
 
-    <template v-if="vista === 'lista'">
+    <template v-else>
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
     <!-- Angosto: tarjetas -->
@@ -136,7 +128,6 @@
 
 <script setup lang="ts">
 import { useConfirm } from "primevue/useconfirm";
-import { claveDeUsuario } from "@/core/auth/alcanceSesion";
 import { eliminarSalidas, fetchOpciones, fetchSalidas } from "@/core/salida/api";
 import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import { aQuery, etiquetaEstado, filtroInicial, type FiltroSalidas } from "@/core/salida/filtro";
@@ -157,31 +148,9 @@ const router = useRouter();
 const confirm = useConfirm();
 const calendario = useCalendarioSalidasStore();
 
-/** Lista o calendario; se recuerda por usuario en este navegador y `?vista=` lo fuerza (enlaces al calendario). */
+/** `/salidas`: la lista; `/salidas/calendario` (el «Tablero» del menú): el calendario, con los mismos controles. */
 type Vista = "lista" | "calendario";
-const VISTAS: { valor: Vista; icono: string; etiqueta: string; titulo: string }[] = [
-  { valor: "lista", icono: "view-list-outline", etiqueta: "Lista", titulo: "Salidas en lista, de la más temprana a la más tardía" },
-  { valor: "calendario", icono: "view-week-outline", etiqueta: "Calendario", titulo: "Un día por fila y las horas en columnas" },
-];
-const PREFERENCIA_VISTA = "salidas.vista";
-function leerVista(): Vista {
-  if (route.query.vista === "calendario" || route.query.vista === "lista") return route.query.vista;
-  try {
-    return localStorage.getItem(claveDeUsuario(PREFERENCIA_VISTA)) === "calendario" ? "calendario" : "lista";
-  } catch {
-    return "lista";
-  }
-}
-const vista = ref<Vista>(leerVista());
-function elegirVista(v: Vista) {
-  vista.value = v;
-  try {
-    localStorage.setItem(claveDeUsuario(PREFERENCIA_VISTA), v);
-  } catch {
-    // Sin almacenamiento: solo dura la visita.
-  }
-  if (route.query.vista) void router.replace({ query: { ...route.query, vista: undefined } });
-}
+const vista = computed<Vista>(() => (route.name === "salidas-calendario" ? "calendario" : "lista"));
 
 /** Página de la lista; lo demás del filtro sale de los controles del calendario. */
 const pagina = ref(1);
@@ -311,43 +280,3 @@ onMounted(async () => {
   opciones.value = await fetchOpciones().catch(() => null);
 });
 </script>
-
-<style scoped>
-/* Selector de presentación (como en la venta): dos botones unidos, el activo en relieve. */
-.vista {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--p-surface-500) 6%, transparent);
-}
-.vista__boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.2rem 0.65rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--p-text-muted-color);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.vista__boton:hover {
-  color: var(--p-text-color);
-}
-.vista__boton:focus-visible {
-  outline: 2px solid var(--p-primary-color);
-  outline-offset: 1px;
-}
-.vista__boton--activa {
-  background: var(--p-content-background);
-  color: var(--p-text-color);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--p-surface-900) 18%, transparent);
-}
-</style>
