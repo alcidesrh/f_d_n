@@ -70,7 +70,7 @@
             <div class="relative">
               <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" :con-acciones="conAcciones" @elegir="elegirSalida" @crear-tarifa="crearTarifa" @acciones="abrirAcciones" />
               <!-- Flota en el borde entre la cabecera de la tabla y las salidas. -->
-              <Button v-if="anteriores.length" :label="verAnteriores ? 'Ocultar anteriores' : `Ver anteriores (${anteriores.length})`" size="small" rounded severity="secondary" class="anteriores shadow-md hover:bg-surface-50!" @click="verAnteriores = !verAnteriores" />
+              <Button v-if="anteriores.length" :label="verAnteriores ? 'Ocultar anteriores' : `Ver anteriores (${anteriores.length})`" size="small" rounded severity="secondary" class="anteriores" @click="verAnteriores = !verAnteriores" />
             </div>
             <div class="flex items-center justify-between gap-2 mt-5">
               <Button :label="etiquetaDia(-1)" severity="secondary" size="small" class="otro-dia" :disabled="store.cargandoSalidas" @click="moverDia(-1)">
@@ -549,9 +549,14 @@ const consecuenciaFallo = computed(() => {
   top: 0.55rem;
   z-index: 3;
   transform: translateX(-50%);
-  background: var(--p-surface-0) !important;
+  background: var(--p-surface-50) !important;
   padding: 1px 10px;
-
+  margin-top: -10px;
+  min-height: auto;
+  border: 1px solid var(--p-surface-300);
+  &:hover {
+    background: var(--p-surface-100) !important;
+  }
   & > :deep(span) {
     font-weight: 700 !important;
     font-size: 10px !important;
