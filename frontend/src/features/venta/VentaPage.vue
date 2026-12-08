@@ -64,10 +64,8 @@
               </label>
             </div>
 
-            <div class="-my-1 flex flex-wrap items-center justify-start gap-2">
-              <button v-for="e in store.empresas.length > 1 ? store.empresas : []" :key="e.id" type="button" class="rounded-full border border-surface-300 bg-transparent px-2.5 py-0.5 text-xs font-medium text-color" :class="store.empresaIds.includes(e.id) && 'border-primary! bg-primary! text-primary-contrast!'" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">
-                {{ e.nombre }}
-              </button>
+            <div v-if="store.empresas.length > 1" class="chips" role="group" aria-label="Empresa">
+              <button v-for="e in store.empresas" :key="e.id" type="button" class="chip" :class="{ 'chip-on': store.empresaIds.includes(e.id) }" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">{{ e.nombre }}</button>
             </div>
             <div class="relative">
               <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" :con-acciones="conAcciones" @elegir="elegirSalida" @crear-tarifa="crearTarifa" @acciones="abrirAcciones" />
@@ -572,6 +570,28 @@ const consecuenciaFallo = computed(() => {
 
 .filtro {
   position: relative;
+}
+/* Chips de empresa: las mismas medidas que en Boletos (features/boleto/BoletosPage.vue). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.chip {
+  border: 1px solid var(--p-surface-300);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--p-text-color);
+  padding: 0.125rem 0.625rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chip-on {
+  border-color: var(--p-primary-color);
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
 }
 /* Móvil: menos aire vertical (paneles, etiquetas e inputs) sin achicar la letra. */
 @media (width < 48rem) {
