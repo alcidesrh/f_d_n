@@ -61,6 +61,7 @@ enum Capacidad: string
 
     case CONFIG_EDITAR = 'config.editar';
     case CONFIG_PROVEEDORES = 'config.proveedores';
+    case SISTEMA_COMANDOS = 'sistema.comandos';
 
     case IAM_VER = 'iam.ver';
     case IAM_ASIGNAR = 'iam.asignar';
@@ -130,6 +131,7 @@ enum Capacidad: string
             self::PAGO_ENLACE => 'Generar enlaces de cobro con tarjeta (pagos sueltos a una empresa, con o sin factura)',
             self::CONFIG_EDITAR => 'Configurar la aplicación (entidades, menús, administración, publicación)',
             self::CONFIG_PROVEEDORES => 'Configurar el certificador FEL (Forcon) y la pasarela de pago (Cybersource)',
+            self::SISTEMA_COMANDOS => 'Ejecutar comandos del sistema y acciones sobre el legado (migraciones de la base, sincronización, mantenimiento)',
             self::IAM_VER => 'Ver usuarios, roles y asignaciones',
             self::IAM_ASIGNAR => 'Otorgar y revocar asignaciones de roles',
             self::IAM_ROLES => 'Crear y editar roles',

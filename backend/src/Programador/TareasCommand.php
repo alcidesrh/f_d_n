@@ -20,6 +20,7 @@ final class TareasCommand
         private readonly RegistroTareas $registro,
         private readonly EjecucionManual $ejecucion,
         private readonly ClockInterface $reloj,
+        private readonly AjustesTareas $ajustes,
     ) {}
 
     public function __invoke(
@@ -41,10 +42,10 @@ final class TareasCommand
 
         $ahora = \DateTimeImmutable::createFromInterface($this->reloj->now());
         $io->table(
-            ['Tarea', 'Cada', 'Último inicio', 'Última buena', 'Resultado', 'ms', 'Detenida'],
-            array_map(static fn(EstadoDeTarea $e) => [
-                $e->tarea->value,
-                $e->tarea->frecuencia(),
+            ['Tarea', 'Cuándo', 'Último inicio', 'Última buena', 'Resultado', 'ms', 'Detenida'],
+            array_map(fn(EstadoDeTarea $e) => [
+                $e->tarea->value . ($e->pausada ? ' (pausada)' : ''),
+                $this->ajustes->plan($e->tarea)->cuando(),
                 $e->ultimoInicio?->format('d/m H:i:s') ?? '—',
                 $e->ultimoExito?->format('d/m H:i:s') ?? '—',
                 $e->resultado === null ? '—' : $e->resultado . ($e->error !== null ? ': ' . mb_substr($e->error, 0, 60) : ''),

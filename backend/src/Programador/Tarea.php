@@ -113,16 +113,33 @@ enum Tarea: string
         };
     }
 
-    /** Cuándo corre, para la pantalla: «Cada 10 minutos», «Cada día a las 01:30». */
+    /** Cuándo corre sin ajustes, para la pantalla: «Cada 10 minutos», «Cada día a las 01:30». */
     public function cuando(string $horaReportes): string
     {
-        $hora = $this->hora($horaReportes);
-        if ($hora !== null) {
-            return "Cada día a las {$hora}";
-        }
-        [$n, $unidad] = explode(' ', $this->frecuencia());
+        return PlanTarea::de($this, $horaReportes)->cuando();
+    }
 
-        return $n === '1' ? 'Cada minuto' : "Cada {$n} minutos";
+    /**
+     * Los números que usa al correr y que se pueden ajustar desde la
+     * administración (`PlanTarea::parametro()`).
+     *
+     * @return list<ParametroTarea>
+     */
+    public function parametros(): array
+    {
+        return match ($this) {
+            self::PURGAR_LECTURAS_GPS => [
+                new ParametroTarea('antiguedadDias', 'Conservar las lecturas GPS', 90, 7, 3650, 'días', 'Las trayectorias más viejas ya no se pueden reproducir.'),
+            ],
+            self::PURGAR_ARCHIVOS_CHAT => [
+                new ParametroTarea('antiguedadHoras', 'Borrar archivos sin enviar después de', 24, 1, 720, 'horas'),
+            ],
+            self::CERRAR_SALIDAS => [
+                new ParametroTarea('minutosInicio', 'Iniciar las salidas pasada su hora', 15, 0, 240, 'minutos', 'Las que nadie inició: sus chequeados pasan a tránsito.'),
+                new ParametroTarea('minutosLlegada', 'Finalizar las salidas pasada su llegada', 60, 0, 1440, 'minutos', 'Desde la hora de su última parada.'),
+            ],
+            default => [],
+        };
     }
 
     /** Sin una corrida buena en este lapso, el programador se da por detenido. */

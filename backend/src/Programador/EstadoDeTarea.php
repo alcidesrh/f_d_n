@@ -28,13 +28,16 @@ final readonly class EstadoDeTarea
         public ?array $resumen = null,
         public int $corridas = 0,
         public int $fallosSeguidos = 0,
+        /** La ajustada en la administración; null: la del catálogo. */
+        public ?string $tolerancia = null,
+        public bool $pausada = false,
     ) {}
 
     /** @param array<string, mixed>|null $f */
-    public static function deFila(Tarea $tarea, ?array $f, ?\DateTimeImmutable $programadorDesde = null): self
+    public static function deFila(Tarea $tarea, ?array $f, ?\DateTimeImmutable $programadorDesde = null, ?string $tolerancia = null, bool $pausada = false): self
     {
         if ($f === null) {
-            return new self($tarea, $programadorDesde);
+            return new self($tarea, $programadorDesde, tolerancia: $tolerancia, pausada: $pausada);
         }
         $fecha = static fn(mixed $v) => is_string($v) ? new \DateTimeImmutable($v) : null;
         $resumen = is_string($f['resumen'] ?? null) ? json_decode($f['resumen'], true) : null;
@@ -52,15 +55,39 @@ final readonly class EstadoDeTarea
             is_array($resumen) ? $resumen : null,
             (int) ($f['corridas'] ?? 0),
             (int) ($f['fallos_seguidos'] ?? 0),
+            $tolerancia,
+            $pausada,
         );
     }
 
-    /** ¿Lleva más de su tolerancia sin terminar bien? */
+    /** ¿Lleva más de su tolerancia sin terminar bien? Una pausada no: nadie espera que corra. */
     public function detenida(\DateTimeImmutable $ahora): bool
     {
+        if ($this->pausada) {
+            return false;
+        }
         $desde = $this->ultimoExito ?? $this->primerInicio ?? $this->ultimoInicio ?? $this->programadorDesde;
 
-        return $desde !== null && $desde < $ahora->modify('-' . $this->tarea->tolerancia());
+        return $desde !== null && $desde < $ahora->modify('-' . ($this->tolerancia ?? $this->tarea->tolerancia()));
+    }
+
+    /**
+     * Empezó y no ha terminado. Pasada una hora (lo que dura el cerrojo) ya no
+     * se cuenta como en curso: el worker murió a medias (`interrumpida()`).
+     */
+    public function enCurso(\DateTimeImmutable $ahora): bool
+    {
+        return $this->sinTerminar() && $this->ultimoInicio >= $ahora->modify('-1 hour');
+    }
+
+    public function interrumpida(\DateTimeImmutable $ahora): bool
+    {
+        return $this->sinTerminar() && $this->ultimoInicio < $ahora->modify('-1 hour');
+    }
+
+    private function sinTerminar(): bool
+    {
+        return $this->ultimoInicio !== null && ($this->ultimoFin === null || $this->ultimoFin < $this->ultimoInicio);
     }
 
     /** @return array<string, mixed> */
@@ -82,6 +109,9 @@ final readonly class EstadoDeTarea
             'corridas' => $this->corridas,
             'fallosSeguidos' => $this->fallosSeguidos,
             'detenida' => $this->detenida($ahora),
+            'pausada' => $this->pausada,
+            'enCurso' => $this->enCurso($ahora),
+            'interrumpida' => $this->interrumpida($ahora),
         ];
     }
 }

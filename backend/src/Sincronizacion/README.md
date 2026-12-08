@@ -59,6 +59,10 @@ En este modo FDN no escribe en el legado fuera de `sync_*` (`ConexionLegado` rec
 
 Solo un FDN puede leer el `sync_cambio` del legado (lo marca como procesado). Antes de conectar el FDN de producción, desinstalar (`--desinstalar`) y volver a instalar desde él. Mientras tu FDN está apagado, el legado sigue anotando; al volver se pone al día.
 
+## Desde la aplicación
+
+Administración › Sistema › «Migración y sincronización» (`/administracion/sincronizacion`, ADR-081) muestra el interruptor, el último ciclo y barrido, la conexión y los triggers del legado, si la clave coincide, la configuración del servidor (sin secretos) y los cambios que esperan ir al legado (reintentar o descartar). Corre un ciclo o un barrido ya, cambia `si_falla` y lanza los comandos de este README (conciliar, instalar o quitar en el legado, precompras…) en el `worker-pesadas`, con su salida en pantalla. Ver pide `config.editar`; actuar, `sistema.comandos`.
+
 ## Si algo falla
 
 - **El legado no responde**: aquí no se venden asientos de salidas que existen en los dos sistemas (error «No se pudo confirmar el asiento en el sistema anterior») ni se crean clientes. Lo demás queda en `sync_cambio` y se reintenta. Apagar la sincronización deja vender aquí sin comprobar y crear clientes, que pasan al legado al encender.

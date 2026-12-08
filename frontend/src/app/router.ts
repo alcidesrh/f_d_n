@@ -96,9 +96,9 @@ export const router = createRouter({
       },
     },
     {
-      path: "/configuracion/programador",
-      name: "programador-tareas",
-      component: () => import("@/features/programador-tareas/ProgramadorTareasPage.vue"),
+      path: "/administracion/programador",
+      name: "administracion-programador",
+      component: () => import("@/features/programador-tareas/ProgramadorPage.vue"),
       meta: {
         capacidad: "config.editar",
         title: "Programador de tareas",
@@ -106,6 +106,30 @@ export const router = createRouter({
         icon: "schedule",
       },
     },
+    {
+      path: "/administracion/sincronizacion",
+      name: "administracion-sincronizacion",
+      component: () => import("@/features/sincronizacion-admin/SincronizacionPage.vue"),
+      meta: {
+        capacidad: "config.editar",
+        title: "Migración y sincronización",
+        label: "Migración y sincronización",
+        icon: "sync",
+      },
+    },
+    {
+      path: "/administracion/sistema",
+      name: "administracion-sistema",
+      component: () => import("@/features/sistema/SistemaPage.vue"),
+      meta: {
+        capacidad: "config.editar",
+        title: "Sistema",
+        label: "Sistema",
+        icon: "dns-outline",
+      },
+    },
+    // La pantalla vieja del programador (ADR-044) se reemplazó (ADR-081).
+    { path: "/configuracion/programador", redirect: { name: "administracion-programador" } },
     {
       path: "/configuracion/menus",
       name: "menu-builder",

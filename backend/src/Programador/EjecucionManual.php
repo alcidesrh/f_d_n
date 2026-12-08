@@ -12,8 +12,8 @@ final class EjecucionManual
 {
     public function __construct(private readonly MessageBusInterface $bus) {}
 
-    public function encolar(Tarea $tarea): void
+    public function encolar(Tarea $tarea, string $quien = 'consola'): void
     {
-        $this->bus->dispatch($tarea->mensaje(), [new TransportNamesStamp([Tarea::COLA_TAREAS])]);
+        $this->bus->dispatch($tarea->mensaje(), [new TransportNamesStamp([Tarea::COLA_TAREAS]), new EjecucionManualStamp($quien)]);
     }
 }

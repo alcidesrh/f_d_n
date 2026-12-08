@@ -1,0 +1,6 @@
+# Administración del sistema: comandos por tema y estado del servidor (ADR-081).
+consola:
+    resource:
+        path: ../../src/Consola/
+        namespace: App\Consola
+    type: attribute

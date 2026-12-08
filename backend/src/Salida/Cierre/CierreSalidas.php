@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Salida\Cierre;
 
+use App\Programador\AjustesTareas;
+use App\Programador\Tarea;
 use App\Entity\Enum\EstadoBoletoAsiento;
 use App\Entity\Enum\EstadoBoletoVenta;
 use App\Entity\Enum\EstadoEncomienda;
@@ -50,7 +52,14 @@ final class CierreSalidas
         private readonly Connection $db,
         private readonly ClockInterface $reloj,
         private readonly PublicadorOcupacion $ocupacion,
+        private readonly ?AjustesTareas $ajustes = null,
     ) {}
+
+    /** Los minutos ajustados en la administración (`Tarea::CERRAR_SALIDAS`), o los de siempre. */
+    private function minutos(string $clave, int $defecto): int
+    {
+        return $this->ajustes?->plan(Tarea::CERRAR_SALIDAS)->parametro($clave) ?? $defecto;
+    }
 
     /** @return array{finalizadas: int, iniciadas: int, boletos: int, encomiendas: int} */
     public function cerrar(): array
@@ -112,8 +121,8 @@ final class CierreSalidas
             [
                 "finalizada" => EstadoSalida::FINALIZADA->value,
                 "abiertas" => [EstadoSalida::PROGRAMADA->value, EstadoSalida::ABORDANDO->value, EstadoSalida::INICIADA->value],
-                "inicio" => self::fecha($ahora->modify("-" . self::MINUTOS_INICIO . " minutes")),
-                "llegada" => self::fecha($ahora->modify("-" . self::MINUTOS_LLEGADA . " minutes")),
+                "inicio" => self::fecha($ahora->modify("-" . $this->minutos("minutosInicio", self::MINUTOS_INICIO) . " minutes")),
+                "llegada" => self::fecha($ahora->modify("-" . $this->minutos("minutosLlegada", self::MINUTOS_LLEGADA) . " minutes")),
                 "sinHorario" => self::SIN_HORARIO,
                 "finalizado" => EstadoBoletoAsiento::FINALIZADO->value,
                 "confirmada" => EstadoBoletoVenta::CONFIRMADA->value,
@@ -161,7 +170,7 @@ final class CierreSalidas
             [
                 "iniciada" => EstadoSalida::INICIADA->value,
                 "porIniciar" => [EstadoSalida::PROGRAMADA->value, EstadoSalida::ABORDANDO->value],
-                "inicio" => self::fecha($ahora->modify("-" . self::MINUTOS_INICIO . " minutes")),
+                "inicio" => self::fecha($ahora->modify("-" . $this->minutos("minutosInicio", self::MINUTOS_INICIO) . " minutes")),
                 "transito" => EstadoBoletoAsiento::TRANSITO->value,
                 "chequeado" => EstadoBoletoAsiento::CHEQUEADO->value,
                 "encTransito" => EstadoEncomienda::TRANSITO->value,
