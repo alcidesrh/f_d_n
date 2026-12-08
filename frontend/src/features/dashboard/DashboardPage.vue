@@ -32,10 +32,6 @@
           </Button>
         </header>
         <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-        <template v-if="!datos && cargando">
-          <div class="fila-1-1"><Skeleton height="18rem" /><Skeleton height="18rem" /></div>
-          <div class="fila-1-1"><Skeleton height="18rem" /><Skeleton height="18rem" /></div>
-        </template>
 
         <template v-if="datos">
           <div class="fila-1-1">
@@ -49,9 +45,6 @@
                 <RendimientoRutas :rutas="datos.rutas" />
               </TableroPanel>
             </div>
-          </div>
-
-          <div class="fila-1-1">
             <div class="relleno">
               <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
                 <OperacionHoy :operacion="datos.operacionHoy" />
@@ -63,6 +56,19 @@
               </TableroPanel>
             </div>
           </div>
+
+          <!-- <div class="fila-1-1">
+            <div class="relleno">
+              <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
+                <OperacionHoy :operacion="datos.operacionHoy" />
+              </TableroPanel>
+            </div>
+            <div class="relleno">
+              <TableroPanel sin-borde titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
+                <CoberturaAgencias :agencias="datos.agencias" />
+              </TableroPanel>
+            </div>
+          </div> -->
         </template>
       </div>
     </template>
@@ -85,7 +91,6 @@ import RendimientoRutas from "./componentes/RendimientoRutas.vue";
 import TableroPanel from "./componentes/TableroPanel.vue";
 import VideosTutoriales from "./componentes/VideosTutoriales.vue";
 
-
 const PERIODOS: { dias: DiasTablero; etiqueta: string }[] = [
   { dias: 1, etiqueta: "Hoy" },
   { dias: 7, etiqueta: "7 días" },
@@ -103,9 +108,7 @@ const ACCESOS = [
 /** Solo las pantallas que el usuario puede abrir (ADR-039). */
 const acceso = useAccesoStore();
 const router = useRouter();
-const accesos = computed(() =>
-  ACCESOS.filter((a) => acceso.puedeEntrar(router.resolve(a.ruta))),
-);
+const accesos = computed(() => ACCESOS.filter((a) => acceso.puedeEntrar(router.resolve(a.ruta))));
 const ACTUALIZAR_MS = 5 * 60_000;
 const PREFERENCIAS = "tablero.preferencias";
 
@@ -216,7 +219,10 @@ onBeforeUnmount(() => {
 .fila-1-1 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 2rem;
+  rule-style: dashed;
+  rule-width: 2px;
+  rule-color: var(--p-surface-300);
 }
 /* Aire de cada panel `sinBorde`: sin él, su contenido queda pegado al marco y a los vecinos. */
 .relleno {
@@ -252,6 +258,7 @@ onBeforeUnmount(() => {
 @container (min-width: 56rem) {
   .fila-1-1 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
   }
 }
 </style>

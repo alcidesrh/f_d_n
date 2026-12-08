@@ -8,11 +8,7 @@
 -->
 <template>
   <TableroPanel titulo="Distribución de la venta" icono="donut-large" :subtitulo="subtitulo" :ayuda="AYUDAS[vista]">
-    <div class="flex flex-wrap items-center justify-end gap-2">
-      <SelectButton v-model="vista" :options="VISTAS" option-label="nombre" option-value="id" :allow-empty="false" size="small" aria-label="Ver la venta por" />
-      <DatePicker v-model="rango" selection-mode="range" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full @md:w-56" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy" />
-    </div>
-    <div v-if="empresas.length > 1" class="empresas" role="group" aria-label="Empresas">
+    <!-- <div v-if="empresas.length > 1" class="empresas" role="group" aria-label="Empresas">
       <label class="empresa" for="distribucion-empresa-todas">
         <Checkbox :model-value="!elegidas.length" binary input-id="distribucion-empresa-todas" @update:model-value="elegidas = []" />
         Todas
@@ -21,8 +17,21 @@
         <Checkbox :model-value="elegidas" :value="e.id" :input-id="`distribucion-empresa-${e.id}`" @update:model-value="marcar" />
         {{ e.nombre }}
       </label>
+    </div> -->
+    <div class="flex flex-wrap items-center gap-3 md:gap-5 mb-3">
+      <SelectButton v-model="vista" :options="VISTAS" option-label="nombre" option-value="id" :allow-empty="false" size="small" aria-label="Ver la venta por" />
+      <DatePicker v-model="rango" selection-mode="range" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full w-56!" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy" />
+      <span v-if="empresas.length > 1" class="grid grid-cols-2 md:flex flex-wrap gap-3 md:ml-3">
+        <label class="empresa" for="distribucion-empresa-todas">
+          <Checkbox :model-value="!elegidas.length" binary input-id="distribucion-empresa-todas" @update:model-value="elegidas = []" />
+          Todas
+        </label>
+        <label v-for="e in empresas" :key="e.id" class="empresa" :for="`distribucion-empresa-${e.id}`">
+          <Checkbox :model-value="elegidas" :value="e.id" :input-id="`distribucion-empresa-${e.id}`" @update:model-value="marcar" />
+          {{ e.nombre }}
+        </label></span
+      >
     </div>
-
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <Skeleton v-if="!datos && cargando" height="16rem" />
     <DonaPorciones v-else-if="datos" :key="`${vista}|${datos.desde}|${datos.hasta}|${datos.elegidas.join(',')}`" :porciones="porciones" :formato="formato" :total-rotulo="vista === 'tipo' ? 'boletos' : `${numero(datos.total.boletos)} boletos`" :agrupa="vista !== 'venta'" :fijo="vista === 'venta' || vista === 'tipo'" :nombre-resto="NOMBRE_RESTO[vista]" :titulo="`Venta ${VISTAS.find((v) => v.id === vista)!.titulo}, ${subtitulo}`" :class="{ 'opacity-60': cargando }" />
@@ -187,6 +196,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
+  justify-content: end;
 }
 .empresa {
   display: inline-flex;
