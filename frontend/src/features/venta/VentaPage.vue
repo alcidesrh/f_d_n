@@ -68,20 +68,9 @@
               <button v-for="e in store.empresas" :key="e.id" type="button" class="chip" :class="{ 'chip-on': store.empresaIds.includes(e.id) }" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">{{ e.nombre }}</button>
             </div>
             <div class="relative">
-              <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" :con-acciones="conAcciones" @elegir="elegirSalida" @crear-tarifa="crearTarifa" @acciones="abrirAcciones" />
+              <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" :con-acciones="conAcciones" :etiqueta-dia="etiquetaDia" @dia="moverDia" @elegir="elegirSalida" @crear-tarifa="crearTarifa" @acciones="abrirAcciones" />
               <!-- Flota en el borde entre la cabecera de la tabla y las salidas. -->
               <Button v-if="anteriores.length" :label="verAnteriores ? 'Ocultar anteriores' : `Ver anteriores (${anteriores.length})`" size="small" rounded severity="secondary" class="anteriores" @click="verAnteriores = !verAnteriores" />
-            </div>
-            <div class="flex items-center justify-between gap-2 mt-5">
-              <Button :label="etiquetaDia(-1)" severity="secondary" size="small" class="otro-dia" :disabled="store.cargandoSalidas" @click="moverDia(-1)">
-                <template #icon><icon name="chevron-left" /></template>
-              </Button>
-              <Button size="small" severity="secondary" class="otro-dia" :disabled="store.cargandoSalidas" @click="moverDia(1)">
-                <template #default>
-                  <span class="p-button-label" data-pc-section="label" data-p="small">{{ etiquetaDia(1) }}</span>
-                  <icon name="chevron-right"
-                /></template>
-              </Button>
             </div>
           </section>
         </div>
@@ -567,10 +556,6 @@ const consecuenciaFallo = computed(() => {
   .anteriores {
     top: 2.5rem;
   }
-}
-/* Día anterior y siguiente: contorno apagado a la izquierda, relleno primario a la derecha. */
-.otro-dia {
-  color: var(--p-text-muted-color);
 }
 
 .filtro {

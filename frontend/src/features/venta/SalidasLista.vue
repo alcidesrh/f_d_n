@@ -15,7 +15,8 @@
   Si la lista junta salidas de más de un día (por la hora de salida), cada
   día se distingue: fondo celeste en el anterior (alternando hacia atrás
   desde el último), una línea al empezar otro día y la fecha con el día de
-  la semana en una etiqueta.
+  la semana en una etiqueta. Con `etiquetaDia`, flechas junto al conteo de
+  abajo pasan al día anterior o siguiente (`dia`).
 
   Con `conAcciones` (quien ve la gestión de salidas), cada salida tiene su
   «Más acciones» (`acciones`: el mismo menú que en `/salidas`). Una salida con
@@ -113,7 +114,11 @@
         <span>No hay salidas para esa fecha y estación.</span>
       </template>
     </DataGrid>
-    <p class="salidas-total" role="status">{{ total }}</p>
+    <div class="salidas-total">
+      <Button v-if="etiquetaDia" text rounded size="small" severity="secondary" :aria-label="`Ver ${etiquetaDia(-1)}`" v-tooltip.bottom="etiquetaDia(-1)" :disabled="cargando" @click="emit('dia', -1)"><template #icon><icon name="chevron-left" /></template></Button>
+      <span role="status">{{ total }}</span>
+      <Button v-if="etiquetaDia" text rounded size="small" severity="secondary" :aria-label="`Ver ${etiquetaDia(1)}`" v-tooltip.bottom="etiquetaDia(1)" :disabled="cargando" @click="emit('dia', 1)"><template #icon><icon name="chevron-right" /></template></Button>
+    </div>
   </div>
 </template>
 
@@ -133,8 +138,10 @@ const props = defineProps<{
   puedeCrearTarifa?: boolean;
   /** «Más acciones» de cada salida (quien ve la gestión de salidas). */
   conAcciones?: boolean;
+  /** Con ella, flechas al día anterior y siguiente junto al conteo (`dia`); da el nombre de ese día. */
+  etiquetaDia?: (delta: number) => string;
 }>();
-const emit = defineEmits<{ elegir: [id: number]; crearTarifa: [salida: SalidaResumen]; acciones: [evento: MouseEvent, salida: SalidaResumen] }>();
+const emit = defineEmits<{ dia: [delta: number]; elegir: [id: number]; crearTarifa: [salida: SalidaResumen]; acciones: [evento: MouseEvent, salida: SalidaResumen] }>();
 
 const columns: GridColumn[] = [
   { key: "hora", label: "Salida", width: "120px" },
@@ -241,14 +248,14 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
 }
 /* Conteo bajo la lista, centrado. */
 .salidas-total {
-  margin: 0.8rem 0 0;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
   font-size: 0.9125rem;
   color: var(--p-text-muted-color);
   font-variant-numeric: tabular-nums;
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
 }
 
 /* Cancelada: tachada (fila y tarjeta). */
