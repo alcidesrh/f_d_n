@@ -190,6 +190,44 @@ export function horaMinuto(iso: string | Date): string {
 /** Mueve la fecha `n` días. */
 export const desplazar = (fecha: string, n: number) => sumarDias(fecha, n);
 
+/** Rango de horas de la grilla (`HH:MM`, ambos extremos incluidos). */
+export interface RangoHoras {
+  desde: string;
+  hasta: string;
+}
+
+/** Las horas distintas (`HH:MM`) de las salidas de `dias`, de la más temprana a la más tardía: las muescas del rango de horas. */
+export function muescasDe(items: readonly SalidaCalendario[], dias: readonly string[]): string[] {
+  const enVentana = new Set(dias);
+  const horas = new Set<string>();
+  for (const s of items) if (enVentana.has(aDia(new Date(s.fecha)))) horas.add(horaMinuto(s.fecha));
+  return [...horas].sort();
+}
+
+/** ¿`hora` (`HH:MM`) cae en el rango, extremos incluidos? Sin rango, sí. */
+export const enRango = (hora: string, r: RangoHoras | null) => !r || (hora >= r.desde && hora <= r.hasta);
+
+/**
+ * Dónde van las palancas: la primera muesca desde `r.desde` y la última hasta
+ * `r.hasta` (sin rango, los extremos). Null si ninguna muesca cae en el rango.
+ */
+export function indicesDeRango(muescas: readonly string[], r: RangoHoras | null): [number, number] | null {
+  if (!muescas.length) return null;
+  if (!r) return [0, muescas.length - 1];
+  const i = muescas.findIndex((h) => h >= r.desde);
+  let j = muescas.length - 1;
+  while (j >= 0 && muescas[j]! > r.hasta) j--;
+  return i < 0 || j < 0 || i > j ? null : [i, j];
+}
+
+/** El rango entre las muescas `i` y `j`; null si va de la primera a la última (no filtra nada). */
+export function rangoEntre(muescas: readonly string[], i: number, j: number): RangoHoras | null {
+  return i <= 0 && j >= muescas.length - 1 ? null : { desde: muescas[i]!, hasta: muescas[j]! };
+}
+
+/** La muesca más cercana a `x` px (con `paso` px entre muescas), sin salir de `min`..`max`. */
+export const muescaCercana = (x: number, paso: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(paso > 0 ? x / paso : 0)));
+
 /** ¿`dia` cae en la ventana de `f`? */
 /** Fin de semana (sáb o dom), para atenuar la columna. */
 export const finDeSemana = (dia: string) => [0, 6].includes(deDia(dia).getDay());

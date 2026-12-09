@@ -17,17 +17,7 @@
 -->
 <template>
   <div ref="marco" class="cal-marco" :class="{ 'cal-marco--cargando': store.cargando }">
-    <div
-      ref="scroller"
-      class="cal"
-      :class="{ 'cal--seleccion': store.seleccionando, 'cal--ajustada': store.dias === 'ajustar' }"
-      :style="{ '--n': store.columnas.length, '--col': `${COLUMNA_REM}rem`, '--horas': `${HORAS_REM}rem` }"
-      role="grid"
-      :aria-rowcount="store.filas.length + 1"
-      :aria-colcount="store.columnas.length + 1"
-      :aria-multiselectable="store.seleccionando || undefined"
-      aria-label="Calendario de salidas: días en columnas, horas en filas"
-    >
+    <div ref="scroller" class="cal" :class="{ 'cal--seleccion': store.seleccionando, 'cal--ajustada': store.dias === 'ajustar' }" :style="{ '--n': store.columnas.length, '--col': `${COLUMNA_REM}rem`, '--horas': `${HORAS_REM}rem` }" role="grid" :aria-rowcount="store.filas.length + 1" :aria-colcount="store.columnas.length + 1" :aria-multiselectable="store.seleccionando || undefined" aria-label="Calendario de salidas: días en columnas, horas en filas">
       <div role="row" class="cal__fila">
         <div class="cal__esquina" role="columnheader" aria-label="Hora"><icon name="schedule-outline" /></div>
         <div v-for="d in store.columnas" :key="d" role="columnheader" class="cal__dia" :class="claseDia(d)" :data-dia="d" :aria-current="d === ahora.dia ? 'date' : undefined" :aria-label="`${diaLargo(d)}: ${resumenDia(d)}`">
@@ -391,9 +381,9 @@ defineExpose({ centrar });
   align-items: baseline;
   justify-content: space-between;
   gap: 0.3rem;
-  padding: 0.1rem 0.3rem;
+  padding: 0.1rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--borde) 45%, transparent);
-  border-left: 3px solid var(--borde);
+  /*border-left: 3px solid var(--borde);*/
   border-radius: 0.35rem;
   background: linear-gradient(to right, var(--lleno) var(--f), var(--vacio) var(--f));
   color: var(--tinta);

@@ -12,7 +12,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { fetchCalendario, fetchOpciones } from '@/core/salida/api'
-import { aQueryCalendario, type Dias, ESTADOS_CALENDARIO, desplazar, filasPorHora, horaMinuto, leyenda, type ModoOcupacion, ventana, ventanaCentrada } from '@/core/salida/calendario'
+import { aQueryCalendario, type Dias, ESTADOS_CALENDARIO, desplazar, enRango, filasPorHora, horaMinuto, indicesDeRango, leyenda, type ModoOcupacion, muescasDe, type RangoHoras, ventana, ventanaCentrada } from '@/core/salida/calendario'
 import { aDia } from '@/core/salida/filtro'
 import type { Calendario, OpcionesSalidas } from '@/core/salida/types'
 
@@ -27,6 +27,8 @@ export const useCalendarioSalidasStore = defineStore(
     const fecha = ref(aDia(new Date()))
     /** Solo las salidas a esta hora exacta (`HH:MM`), en todos los días; null = todas. */
     const hora = ref<string | null>(null)
+    /** Solo las de este rango de horas (la línea de tiempo sobre la grilla; filtra solo con ella a la vista); null = todo el día. */
+    const rango = ref<RangoHoras | null>(null)
     const dias = ref<Dias>(1)
     /** La grilla a la vista: los días van alrededor de la fecha y «ajustar» se puede elegir. */
     const grilla = ref(false)
@@ -60,10 +62,20 @@ export const useCalendarioSalidasStore = defineStore(
     })
     const filtro = computed(() => ({ dias: columnas.value, estados: ESTADOS_CALENDARIO, empresa: empresa.value, ruta: null, bus: null }))
     /** Las salidas recibidas son de la ventana pedida; si se cambió el filtro y aún no llega lo nuevo, se muestran igual. */
-    /** Las recibidas, a la hora filtrada si la hay. */
+    /** Las recibidas, a la hora filtrada si la hay y, en la grilla, en el rango de horas. */
     const items = computed(() => {
       const todas = datos.value?.items ?? []
-      return hora.value ? todas.filter((s) => horaMinuto(s.fecha) === hora.value) : todas
+      const r = grilla.value ? rango.value : null
+      if (!hora.value && !r) return todas
+      return todas.filter((s) => {
+        const h = horaMinuto(s.fecha)
+        return (!hora.value || h === hora.value) && enRango(h, r)
+      })
+    })
+    /** Las muescas del rango de horas: las horas de las salidas a la vista (con la ruta fijada, las suyas), sin el rango ni la hora exacta. */
+    const muescas = computed(() => {
+      const todas = datos.value?.items ?? []
+      return muescasDe(fijada.value === null ? todas : todas.filter((s) => s.rutaId === fijada.value), columnas.value)
     })
     /** Las filas de la grilla: con una ruta fijada en la leyenda, solo sus salidas (y sus horas). */
     const filas = computed(() => filasPorHora(fijada.value === null ? items.value : items.value.filter((s) => s.rutaId === fijada.value), columnas.value))
@@ -81,6 +93,11 @@ export const useCalendarioSalidasStore = defineStore(
     // La ruta fijada que se queda sin salidas (otra empresa, hora o días) sale de la leyenda: se suelta, para no seguir filtrando sin verse.
     watch(rutas, (r) => {
       if (fijada.value !== null && datos.value && !r.some((e) => e.ruta.id === fijada.value)) fijada.value = null
+    })
+
+    // Un rango en el que ya no cae ninguna salida (otros días, empresa o ruta) se suelta: filtraría todo sin que se vea por qué.
+    watch(muescas, (m) => {
+      if (rango.value && datos.value && !indicesDeRango(m, rango.value)) rango.value = null
     })
 
     // Lo seleccionado que deja de verse (otra ventana u hora, eliminado) deja de estarlo: no se borra lo que no se ve.
@@ -159,6 +176,7 @@ export const useCalendarioSalidasStore = defineStore(
     return {
       fecha,
       hora,
+      rango,
       dias,
       grilla,
       caben,
@@ -177,6 +195,7 @@ export const useCalendarioSalidasStore = defineStore(
       ahora,
       filtro,
       columnas,
+      muescas,
       filas,
       rutas,
       rutaPorId,

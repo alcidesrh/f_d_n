@@ -110,7 +110,8 @@ const horas = computed(() => {
 });
 const ayudaTodas = computed(() => {
   const ruta = store.fijada !== null ? store.rutaPorId.get(store.fijada)?.nombre : null;
-  return `Las ${store.seleccionables.length} salidas a la vista${ruta ? ` de ${ruta}` : ""}${store.hora ? ` a las ${store.hora}` : ""}`;
+  const rango = store.rango ? ` de ${store.rango.desde} a ${store.rango.hasta}` : "";
+  return `Las ${store.seleccionables.length} salidas a la vista${ruta ? ` de ${ruta}` : ""}${store.hora ? ` a las ${store.hora}` : rango}`;
 });
 /** Con la grilla, primero «Los que quepan» a lo ancho. */
 const opcionesDias = computed(() => (props.ajustar ? [{ v: "ajustar" as const, l: "Los que quepan" }, ...OPCIONES_DIAS] : OPCIONES_DIAS));

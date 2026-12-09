@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ESTADOS_CALENDARIO, aQueryCalendario, ahoraEn, diasQueCaben, filasPorHora, horaMinuto, leyenda, nivel, textoOcupacion, tonoRuta, totales, ventana, ventanaCentrada } from '../calendario'
+import { ESTADOS_CALENDARIO, aQueryCalendario, ahoraEn, diasQueCaben, enRango, filasPorHora, horaMinuto, indicesDeRango, leyenda, muescaCercana, muescasDe, nivel, rangoEntre, textoOcupacion, tonoRuta, totales, ventana, ventanaCentrada } from '../calendario'
 import type { RutaCalendario, SalidaCalendario } from '../types'
 
 const salida = (id: number, fecha: string, extra: Partial<SalidaCalendario> = {}): SalidaCalendario => ({
@@ -122,5 +122,49 @@ describe('calendario de salidas', () => {
 
   it('ubica el ahora', () => {
     expect(ahoraEn(new Date(2026, 9, 22, 14, 30, 40))).toEqual({ dia: '2026-10-22', hora: '14:30' })
+  })
+
+  describe('rango de horas', () => {
+    const local = (d: number, h: number, min: number) => new Date(2026, 9, d, h, min).toISOString()
+    const muescas = ['05:45', '06:00', '06:30', '10:15', '22:00']
+
+    it('las muescas son las horas distintas de los días a la vista, en orden', () => {
+      const items = [salida(1, local(22, 10, 15)), salida(2, local(22, 6, 0)), salida(3, local(23, 6, 0)), salida(4, local(30, 4, 0))]
+      expect(muescasDe(items, ['2026-10-22', '2026-10-23'])).toEqual(['06:00', '10:15'])
+    })
+
+    it('incluye los dos extremos; sin rango, todo cae', () => {
+      const r = { desde: '06:00', hasta: '10:15' }
+      expect(['05:45', '06:00', '08:00', '10:15', '10:16'].map((h) => enRango(h, r))).toEqual([false, true, true, true, false])
+      expect(enRango('23:59', null)).toBe(true)
+    })
+
+    it('ubica las palancas en las muescas que caen en el rango', () => {
+      expect(indicesDeRango(muescas, null)).toEqual([0, 4])
+      expect(indicesDeRango(muescas, { desde: '06:00', hasta: '10:15' })).toEqual([1, 3])
+      // Con otras muescas (otros días), la primera desde y la última hasta.
+      expect(indicesDeRango(muescas, { desde: '06:10', hasta: '21:00' })).toEqual([2, 3])
+      // Las dos en la misma muesca: un solo horario.
+      expect(indicesDeRango(muescas, { desde: '06:30', hasta: '06:30' })).toEqual([2, 2])
+      // Ninguna muesca en el rango.
+      expect(indicesDeRango(muescas, { desde: '07:00', hasta: '09:00' })).toBeNull()
+      expect(indicesDeRango([], null)).toBeNull()
+    })
+
+    it('de la primera a la última muesca no filtra', () => {
+      expect(rangoEntre(muescas, 0, 4)).toBeNull()
+      expect(rangoEntre(muescas, 1, 4)).toEqual({ desde: '06:00', hasta: '22:00' })
+      expect(rangoEntre(muescas, 2, 2)).toEqual({ desde: '06:30', hasta: '06:30' })
+    })
+
+    it('al soltar, la muesca más cercana sin pasar de la otra palanca', () => {
+      expect(muescaCercana(0, 25, 0, 4)).toBe(0)
+      expect(muescaCercana(37, 25, 0, 4)).toBe(1)
+      expect(muescaCercana(38, 25, 0, 4)).toBe(2)
+      // La de la izquierda no cruza a la de la derecha (en la 2).
+      expect(muescaCercana(90, 25, 0, 2)).toBe(2)
+      // La de la derecha no cruza a la de la izquierda (en la 3).
+      expect(muescaCercana(10, 25, 3, 4)).toBe(3)
+    })
   })
 })

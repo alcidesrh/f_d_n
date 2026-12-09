@@ -1,6 +1,7 @@
 <!--
   El calendario de salidas listo para una pantalla: los controles (fecha,
-  días, hora, empresa), la leyenda de rutas, los avisos y la grilla (un día
+  días, hora, empresa), la leyenda de rutas, los avisos, el rango de horas
+  (`RangoHoras`, solo con la grilla) y la grilla (un día
   por columna con la fecha en medio, una fila por hora de salida). Lo usan
   las salidas (como grilla o solo como filtro del listado, `grilla=false`) y
   los boletos (pulsar una salida filtra sus boletos).
@@ -24,6 +25,7 @@
       <slot name="bajoLeyenda" />
       <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
       <Message v-if="grilla && store.datos?.truncado" severity="warn" :closable="false">Hay más salidas de las que se pueden mostrar: acote el filtro o elija menos días.</Message>
+      <RangoHoras v-if="grilla" />
     </div>
 
     <GrillaCalendario v-if="grilla" ref="grillaRef" :ocupacion="ocupacion" :style="{ '--cal-arriba': `${arriba}px`, '--cal-max': maxAlto }" @abrir="(e, s) => emit('abrir', e, s)" />
@@ -36,6 +38,7 @@ import type { SalidaCalendario } from '@/core/salida/types'
 import ControlesCalendario from './ControlesCalendario.vue'
 import GrillaCalendario from './GrillaCalendario.vue'
 import LeyendaRutas from './LeyendaRutas.vue'
+import RangoHoras from './RangoHoras.vue'
 import { useCalendarioSalidasStore } from './store'
 
 const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; vaciable?: boolean; maxAlto?: string }>(), { vaciable: false, grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, maxAlto: undefined })
@@ -94,7 +97,7 @@ watch(
   () => listo && void cargarYCentrar(),
 )
 watch(
-  () => store.hora,
+  () => [store.hora, store.rango],
   () => listo && void nextTick(() => grillaRef.value?.centrar({ suave: true })),
 )
 watch(
