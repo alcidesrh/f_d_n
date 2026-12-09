@@ -13,19 +13,6 @@
 -->
 <template>
   <div class="@container flex flex-col gap-4">
-    <nav class="flex flex-wrap justify-end gap-1" aria-label="Otras vistas de salidas">
-      <RouterLink :to="{ name: 'salidas', query: { vista: 'calendario' } }" class="no-underline">
-        <Button label="Calendario" severity="secondary" text size="small">
-          <template #icon><icon name="calendar-view-week" class="mr-1" /></template>
-        </Button>
-      </RouterLink>
-      <RouterLink :to="{ name: 'salidas' }" class="no-underline">
-        <Button label="Ver salidas" severity="secondary" text size="small">
-          <template #icon><icon name="list" class="mr-1" /></template>
-        </Button>
-      </RouterLink>
-    </nav>
-
     <Message v-if="store.sinPermiso" severity="warn" :closable="false">No tiene permiso para programar salidas (salida.crear).</Message>
 
     <div v-else class="programador">
@@ -43,17 +30,17 @@
 </template>
 
 <script setup lang="ts">
-import DiasPanel from './programador/DiasPanel.vue'
-import EsquemaPanel from './programador/EsquemaPanel.vue'
-import HorasPanel from './programador/HorasPanel.vue'
-import RutaPanel from './programador/RutaPanel.vue'
-import VistaPreviaPanel from './programador/VistaPreviaPanel.vue'
-import { useProgramadorStore } from './programador/store'
+import DiasPanel from "./programador/DiasPanel.vue";
+import EsquemaPanel from "./programador/EsquemaPanel.vue";
+import HorasPanel from "./programador/HorasPanel.vue";
+import RutaPanel from "./programador/RutaPanel.vue";
+import VistaPreviaPanel from "./programador/VistaPreviaPanel.vue";
+import { useProgramadorStore } from "./programador/store";
 
-const route = useRoute()
-const store = useProgramadorStore()
+const route = useRoute();
+const store = useProgramadorStore();
 
-onMounted(() => void store.iniciar(Number(route.query.esquema) || null))
+onMounted(() => void store.iniciar(Number(route.query.esquema) || null));
 </script>
 
 <style scoped>
