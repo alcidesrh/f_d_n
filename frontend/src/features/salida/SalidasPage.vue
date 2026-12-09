@@ -4,13 +4,13 @@
   lista; `/salidas/calendario` (el «Tablero» del menú Salida) es el calendario
   (un día por columna con la fecha elegida en medio, una fila por hora de
   salida), la misma pantalla con otra ruta. En
-  la lista, de la más temprana a la más tardía, sin anuladas; por
-  fila, «Más acciones» (`AccionesSalida`, el mismo menú que en la venta):
-  editar, anular (queda como cancelada) y eliminar con la opción de
-  propagarlo a las futuras idénticas, pausar la venta, traslado de boletos,
-  bitácora y manifiestos. Ver abre el croquis con la ocupación y el resumen
-  de venta. En el calendario, pulsar una salida abre su detalle y «Seleccionar»
-  marca varias para eliminarlas juntas.
+  la lista, de la más temprana a la más tardía, sin anuladas; por fila,
+  «Más acciones», y en el calendario, pulsar una salida: el mismo menú que en
+  la venta (`AccionesSalida` con «Ver croquis y resumen»): ver el croquis con
+  la ocupación y el resumen de venta, editar, anular (queda como cancelada) y
+  eliminar con la opción de propagarlo a las futuras idénticas, pausar la
+  venta, traslado de boletos, bitácora y manifiestos. En el calendario,
+  «Seleccionar» marca varias para eliminarlas juntas.
   Contenido angosto: tarjetas; desde 56rem de ancho del contenido: tabla.
 -->
 <template>
@@ -23,7 +23,7 @@
       </RouterLink>
     </nav>
 
-    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion :activa="activa?.id ?? null" @abrir="abrirDetalle" @eliminar="confirmarEliminar" />
+    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar" />
 
     <template v-if="vista === 'lista'">
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
@@ -50,9 +50,6 @@
           </div>
         </div>
         <div class="flex items-center justify-end gap-1">
-          <Button label="Ver" severity="secondary" text size="small" @click="verSalida = s">
-            <template #icon><icon name="visibility-outline" class="mr-1" /></template>
-          </Button>
           <Button severity="secondary" text rounded size="small" class="tap-target" aria-label="Más acciones" aria-haspopup="menu" @click="acciones?.abrir($event, s)">
             <template #icon><icon name="more-vert" /></template>
           </Button>
@@ -107,9 +104,6 @@
         <Column header="" class="w-0">
           <template #body="{ data }">
             <div class="flex justify-end gap-0.5">
-              <Button severity="secondary" text rounded size="small" aria-label="Ver" v-tooltip.top="'Ver croquis y resumen'" @click="verSalida = data">
-                <template #icon><icon name="visibility-outline" /></template>
-              </Button>
               <Button severity="secondary" text rounded size="small" aria-label="Más acciones" aria-haspopup="menu" @click="acciones?.abrir($event, data)">
                 <template #icon><icon name="more-vert" /></template>
               </Button>
@@ -126,10 +120,8 @@
     </template>
 
 
-    <AccionesSalida ref="acciones" :opciones="opciones" @cambio="alCambiar" />
-    <VerSalidaDialog :salida="verSalida" @cerrar="cerrarVer" />
+    <AccionesSalida ref="acciones" v-model:ver="verSalida" :opciones="opciones" con-ver @cambio="alCambiar" />
     <ResultadoOperacionDialog :resultado="resultado" operacion="eliminar" @cerrar="resultado = null" />
-    <SalidaPopover ref="popover" @ver="(s) => (verSalida = s)" @cerrado="activa = null" />
   </div>
 </template>
 
@@ -139,15 +131,13 @@ import { eliminarSalidas, fetchOpciones, fetchSalidas } from "@/core/salida/api"
 import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import { aQuery, etiquetaEstado, filtroInicial, type FiltroSalidas } from "@/core/salida/filtro";
 import { resumen } from "@/core/salida/resultado";
-import type { OpcionesSalidas, PaginaSalidas, ResultadoOperacion, SalidaCalendario, SalidaFila } from "@/core/salida/types";
+import type { OpcionesSalidas, PaginaSalidas, ResultadoOperacion, SalidaFila } from "@/core/salida/types";
 import { HttpError } from "@/core/http";
 import { notify } from "@/core/notify";
 import CalendarioSalidas from "@/shared/salida-calendario/CalendarioSalidas.vue";
 import { useCalendarioSalidasStore } from "@/shared/salida-calendario/store";
-import SalidaPopover from "./calendario/SalidaPopover.vue";
 import AccionesSalida from "./AccionesSalida.vue";
 import ResultadoOperacionDialog from "./ResultadoOperacionDialog.vue";
-import VerSalidaDialog from "./VerSalidaDialog.vue";
 import { anunciarEnPantalla } from "@/shared/chat/integracion";
 
 const route = useRoute();
@@ -184,7 +174,7 @@ const opciones = shallowRef<OpcionesSalidas | null>(null);
 const cargando = ref(false);
 const error = ref("");
 const resultado = shallowRef<ResultadoOperacion | null>(null);
-/** La que muestra "Ver"; también llega por `?ver=id` (enlaces del chat). */
+/** La que muestra «Ver croquis y resumen» del menú; también llega por `?ver=id` (enlaces del chat). */
 const verSalida = ref<Pick<SalidaFila, "id"> | null>(null);
 watch(
   () => Number(route.query.ver),
@@ -193,6 +183,8 @@ watch(
   },
   { immediate: true },
 );
+// Al cerrarla, el enlace deja de pedirla.
+watch(verSalida, (v) => !v && route.query.ver && void router.replace({ query: { ...route.query, ver: undefined } }));
 // Con el chat encima, la salida abierta se ofrece para adjuntar.
 anunciarEnPantalla(() => {
   const v = verSalida.value;
@@ -200,11 +192,7 @@ anunciarEnPantalla(() => {
   const fila = "ruta" in v ? (v as SalidaFila) : datos.value?.items.find((s) => s.id === v.id);
   return [{ tipo: "Salida", id: v.id, etiqueta: fila ? `${fila.ruta.nombre} · ${new Date(fila.fecha).toLocaleString("es-GT", { dateStyle: "short", timeStyle: "short" })}` : `Salida ${v.id}` }];
 });
-function cerrarVer() {
-  verSalida.value = null;
-  if (route.query.ver) void router.replace({ query: { ...route.query, ver: undefined } });
-}
-/** «Más acciones» de cada fila (editar, anular, pausar la venta, traslado…). */
+/** «Más acciones» de cada fila y de cada salida del calendario (ver, editar, anular, pausar la venta, traslado…). */
 const acciones = ref<InstanceType<typeof AccionesSalida> | null>(null);
 
 const fechaHora = (iso: string) => new Intl.DateTimeFormat("es-GT", { weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -227,15 +215,7 @@ watch(
   () => (pagina.value = 1),
 );
 
-// —— Calendario: el detalle de una salida y eliminar varias ——
-const popover = ref<InstanceType<typeof SalidaPopover> | null>(null);
-const activa = shallowRef<SalidaCalendario | null>(null);
-
-function abrirDetalle(evento: MouseEvent, s: SalidaCalendario) {
-  activa.value = s;
-  void popover.value?.abrir(evento, s);
-}
-
+// —— Calendario: eliminar varias ——
 /** Pide confirmación y elimina las seleccionadas; las que no se pudieron (con boletos, ya salieron) se listan. */
 function confirmarEliminar() {
   const ids = [...calendario.seleccion];

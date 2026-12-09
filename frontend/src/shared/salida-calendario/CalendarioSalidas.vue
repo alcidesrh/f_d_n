@@ -9,8 +9,8 @@
   los que quepan) y la hora actual a la vista; cualquier cambio del filtro vuelve a pedir y la fecha
   elegida queda en la URL. Se refresca solo cada minuto. Pulsar una salida
   emite `abrir` (en modo selección, la marca); `eliminar` pide borrar las
-  marcadas. Sin `ocupacion` no se ofrece verla en porciento (siempre en
-  asientos). Sin `empresas`, el filtro de empresa lo pone la pantalla; con `extraEnLinea`, lo del slot sigue a los controles en la misma fila. El slot va al final de la fila de controles. `maxAlto` acota la
+  marcadas. Lo ocupado de cada salida se ve solo con el interruptor
+  «Ocupación» (apagado por defecto); sin `ocupacion` ni se ofrece. Sin `empresas`, el filtro de empresa lo pone la pantalla; con `extraEnLinea`, lo del slot sigue a los controles en la misma fila. El slot va al final de la fila de controles. `maxAlto` acota la
   grilla cuando hay algo debajo (si no, ocupa el resto de la ventana).
   Estado en `store.ts`; reglas en `core/salida/calendario`.
 -->
@@ -26,7 +26,7 @@
       <Message v-if="grilla && store.datos?.truncado" severity="warn" :closable="false">Hay más salidas de las que se pueden mostrar: acote el filtro o elija menos días.</Message>
     </div>
 
-    <GrillaCalendario v-if="grilla" ref="grillaRef" :activa="activa ?? null" :modo="ocupacion ? undefined : 'asientos'" :style="{ '--cal-arriba': `${arriba}px`, '--cal-max': maxAlto }" @abrir="(e, s) => emit('abrir', e, s)" />
+    <GrillaCalendario v-if="grilla" ref="grillaRef" :ocupacion="ocupacion" :style="{ '--cal-arriba': `${arriba}px`, '--cal-max': maxAlto }" @abrir="(e, s) => emit('abrir', e, s)" />
   </div>
 </template>
 
@@ -38,7 +38,7 @@ import GrillaCalendario from './GrillaCalendario.vue'
 import LeyendaRutas from './LeyendaRutas.vue'
 import { useCalendarioSalidasStore } from './store'
 
-const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; vaciable?: boolean; activa?: number | null; maxAlto?: string }>(), { vaciable: false, grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, activa: null, maxAlto: undefined })
+const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; vaciable?: boolean; maxAlto?: string }>(), { vaciable: false, grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, maxAlto: undefined })
 const emit = defineEmits<{ abrir: [evento: MouseEvent, salida: SalidaCalendario]; eliminar: [] }>()
 /** Sin fecha (con `vaciable`): cualquier día. */
 const sinFecha = defineModel<boolean>('sinFecha', { default: false })

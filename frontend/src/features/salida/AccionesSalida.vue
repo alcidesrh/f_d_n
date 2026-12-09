@@ -8,6 +8,9 @@
   backend; así la venta, que tiene otro resumen, ofrece lo mismo). Las
   opciones de la gestión (permisos, buses para editar) se piden una vez si
   no llegan por `opciones`. Emite `cambio` tras lo que modifica la salida.
+  Con `conVer`, la salida que muestra «Ver croquis y resumen» es
+  `v-model:ver`: la pantalla puede abrirla (un enlace) o saber cuál está a
+  la vista; si no lo enlaza, queda aquí.
 -->
 <template>
   <Menu ref="menu" :model="items" popup>
@@ -58,7 +61,7 @@ const items = ref<MenuItem[]>([]);
 const propias = shallowRef<OpcionesSalidas | null>(null);
 const opcionesEfectivas = computed(() => props.opciones ?? propias.value);
 
-const ver = ref<Pick<SalidaFila, "id"> | null>(null);
+const ver = defineModel<Pick<SalidaFila, "id"> | null>("ver", { default: null });
 const bitacora = ref<number | null>(null);
 const reportar = ref<SalidaFila | null>(null);
 const seleccion = ref<SalidaFila | null>(null);

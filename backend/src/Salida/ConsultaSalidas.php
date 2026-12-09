@@ -104,8 +104,8 @@ final class ConsultaSalidas
     /**
      * Calendario de salidas (días × horas): todas las del rango que cumplen el
      * filtro, sin paginar y compactas (ids en lugar de objetos), con lo
-     * comprometido, la capacidad del bus y la llegada estimada según la clase
-     * de su bus. Las rutas que aparecen van aparte, una vez cada una.
+     * comprometido y la capacidad del bus. Las rutas que aparecen van aparte,
+     * una vez cada una.
      *
      * @return array{items: list<array<string, mixed>>, rutas: list<array<string, mixed>>, porEstado: array<string, int>, truncado: bool}
      */
@@ -120,7 +120,7 @@ final class ConsultaSalidas
             $porEstado[$c["estado"] instanceof \BackedEnum ? $c["estado"]->value : (string) $c["estado"]] = (int) $c["n"];
         }
 
-        $qb = (clone $base)->select("s", "r", "b", "k")->leftJoin("b.clase", "k");
+        $qb = (clone $base)->select("s", "r", "b");
         if ($f->estados !== []) {
             $qb->andWhere("s.estado IN (:estados)")->setParameter("estados", array_map(static fn($e) => $e->value, $f->estados));
         }
@@ -145,14 +145,11 @@ final class ConsultaSalidas
                 "destino" => $ruta->getDestino()?->getNombre(),
                 "origenAlias" => $ruta->getOrigen()?->getAlias(),
                 "destinoAlias" => $ruta->getDestino()?->getAlias(),
-                "paradas" => $ruta->getParadas()->count(),
             ];
             $fecha = $s->getFecha();
-            $duracion = $ruta->duracionPara($s->getBus()?->getClase());
             $items[] = [
                 "id" => (int) $s->getId(),
                 "fecha" => $fecha?->format(DATE_ATOM),
-                "llegada" => $fecha !== null && $duracion !== null ? \DateTimeImmutable::createFromInterface($fecha)->modify("+{$duracion} minutes")->format(DATE_ATOM) : null,
                 "estado" => $s->getEstado()->value,
                 "atrasada" => $s->getEstado() === EstadoSalida::PROGRAMADA && $fecha < $ahora,
                 "rutaId" => (int) $ruta->getId(),

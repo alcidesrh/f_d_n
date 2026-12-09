@@ -3,14 +3,15 @@
   medio y sutilmente resaltada; hoy, con su número en el color primario) y una
   fila por cada hora (`HH:MM`) con alguna salida en los días a la vista. En
   cada cruce, las salidas de esa hora una debajo de otra, como fichas con la
-  ruta, lo ocupado (asientos o porciento) y una barra de fondo que se llena con
-  la ocupación; el alto de la fila lo da la celda con más salidas. Las
+  ruta sobre el color de su empresa; con el interruptor «Ocupación», también
+  lo ocupado (asientos o porciento) y una barra de fondo que se llena con la
+  ocupación. El alto de la fila lo da la celda con más salidas. Las
   columnas tienen un ancho fijo: con «Los que quepan» son tantas como entran a
   lo ancho (lo mide la grilla, `store.caben`) y se reparten el sobrante. Una
   línea entre las filas marca el ahora.
 
-  Pulsar una ficha la abre (`abrir`) o, en modo selección, la marca o
-  desmarca. Al pasar sobre una ruta de la leyenda se atenúan las demás fichas;
+  Pulsar una ficha emite `abrir` (la pantalla ofrece sus acciones) o, en
+  modo selección, la marca o desmarca. Al pasar sobre una ruta de la leyenda se atenúan las demás fichas;
   la ruta fijada deja solo sus salidas (y sus horas). `centrar()` lleva a la
   vista la línea del ahora (o la hora filtrada) y la columna de la fecha.
 -->
@@ -33,7 +34,7 @@
           <span class="cal__dia-nombre">{{ semana(d) }}</span>
           <span class="cal__dia-num">{{ numero(d) }}</span>
           <span class="cal__dia-resumen tabular-nums">{{ resumenDia(d) }}</span>
-          <span class="cal__dia-barra" aria-hidden="true"><span :style="{ width: `${porcientoDia(d)}%` }" /></span>
+          <span v-if="conOcupacion" class="cal__dia-barra" aria-hidden="true"><span :style="{ width: `${porcientoDia(d)}%` }" /></span>
         </div>
       </div>
 
@@ -42,7 +43,7 @@
         <div v-for="d in store.columnas" :key="d" role="gridcell" class="cal__celda" :class="claseDia(d)" :data-dia="d" :data-fila="i">
           <button v-for="s in f.celdas.get(d) ?? []" :key="s.id" type="button" class="chip" :class="claseChip(s)" :data-ruta="s.rutaId" :style="estiloChip(s)" :aria-label="etiquetaChip(s)" :aria-pressed="store.seleccionando ? store.seleccion.has(s.id) : undefined" @click="pulsar($event, s)">
             <span class="chip__ruta">{{ rutaCorta(s) }}</span>
-            <span class="chip__valor tabular-nums">{{ textoOcupacion(s, modo) }}</span>
+            <span v-if="conOcupacion" class="chip__valor tabular-nums">{{ textoOcupacion(s, store.modo) }}</span>
           </button>
         </div>
       </div>
@@ -56,13 +57,13 @@
 
 <script setup lang="ts">
 import { tonoEmpresa } from "@/core/empresa/color";
-import { detalleOcupacion, diasQueCaben, finDeSemana, fraccion, nivel, puntas, textoOcupacion, totales, ahoraEn, type ModoOcupacion } from "@/core/salida/calendario";
+import { detalleOcupacion, diasQueCaben, finDeSemana, fraccion, nivel, puntas, textoOcupacion, totales, ahoraEn } from "@/core/salida/calendario";
 import { deDia, etiquetaEstado, horaDe } from "@/core/salida/filtro";
 import type { SalidaCalendario } from "@/core/salida/types";
 import { useCalendarioSalidasStore } from "./store";
 
-/** `modo` fija cómo se muestra lo ocupado; sin él, el elegido en los controles. */
-const props = defineProps<{ activa?: number | null; modo?: ModoOcupacion }>();
+/** Sin `ocupacion`, lo ocupado no se muestra aunque el interruptor esté encendido. */
+const props = withDefaults(defineProps<{ ocupacion?: boolean }>(), { ocupacion: true });
 const emit = defineEmits<{ abrir: [evento: MouseEvent, salida: SalidaCalendario] }>();
 
 /** Ancho de cada día y de la columna de las horas, en rem. */
@@ -76,7 +77,8 @@ const marco = ref<HTMLElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
 
 const ahora = computed(() => ahoraEn(store.ahora));
-const modo = computed(() => props.modo ?? store.modo);
+/** Lo ocupado (relleno, número y nivel en cada ficha; total y barra en cada día): con el interruptor «Ocupación». */
+const conOcupacion = computed(() => props.ocupacion && store.verOcupacion);
 /** La línea del ahora va encima de esta fila: la primera con una hora por venir (todas pasaron: debajo de la última). */
 const filaAhora = computed(() => {
   const i = store.filas.findIndex((f) => f.hora > ahora.value.hora);
@@ -108,12 +110,13 @@ function porcientoDia(d: string): number {
   return t?.capacidad ? Math.round((t.vendidos / t.capacidad) * 100) : 0;
 }
 
-/** «44 salidas · 823» o «44 salidas · 61 %». */
+/** «44 salidas» y, con la ocupación a la vista, «· 823 ocup.» o «· 61 %». */
 function resumenDia(d: string): string {
   const t = totalesDia.value.get(d);
   if (!t?.salidas) return "Sin salidas";
-  const ocupado = modo.value === "porciento" ? `${porcientoDia(d)} %` : `${t.vendidos} ocup.`;
-  return `${t.salidas} ${t.salidas === 1 ? "salida" : "salidas"} · ${ocupado}`;
+  const salidas = `${t.salidas} ${t.salidas === 1 ? "salida" : "salidas"}`;
+  if (!conOcupacion.value) return salidas;
+  return `${salidas} · ${store.modo === "porciento" ? `${porcientoDia(d)} %` : `${t.vendidos} ocup.`}`;
 }
 
 function claseDia(d: string) {
@@ -126,22 +129,21 @@ function claseDia(d: string) {
 }
 
 function claseChip(s: SalidaCalendario) {
-  const n = nivel(s);
+  const n = conOcupacion.value ? nivel(s) : null;
   return [
     `chip--${s.estado}`,
     n ? `chip--${n}` : "",
     {
       "chip--atrasada": s.atrasada,
       "chip--atenuada": store.resaltadaEfectiva !== null && store.resaltadaEfectiva !== s.rutaId,
-      "chip--activa": props.activa === s.id,
       "chip--seleccionada": store.seleccionando && store.seleccion.has(s.id),
     },
   ];
 }
 
-/** La ocupación (`--f`) y, si la salida tiene empresa, su color para el fondo sin ocupar (`--vacio`). */
+/** Con la ocupación a la vista, lo ocupado (`--f`); si la salida tiene empresa, su color para el fondo sin ocupar (`--vacio`). */
 function estiloChip(s: SalidaCalendario): Record<string, string | number> {
-  const estilo: Record<string, string | number> = { "--f": `${(fraccion(s) ?? 0) * 100}%` };
+  const estilo: Record<string, string | number> = { "--f": conOcupacion.value ? `${(fraccion(s) ?? 0) * 100}%` : "0%" };
   const color = s.empresaId !== null ? store.coloresEmpresa.get(s.empresaId) : undefined;
   if (color) estilo["--vacio"] = tonoEmpresa(color, 100);
   return estilo;
@@ -150,7 +152,7 @@ function estiloChip(s: SalidaCalendario): Record<string, string | number> {
 function etiquetaChip(s: SalidaCalendario): string {
   const r = store.rutaPorId.get(s.rutaId);
   const empresa = s.empresaId !== null ? store.empresas.get(s.empresaId) : null;
-  return [horaDe(s.fecha), r ? `${r.nombre} (${puntas(r)})` : null, empresa, etiquetaEstado(s.estado).etiqueta, s.atrasada ? "atrasada" : null, detalleOcupacion(s)].filter(Boolean).join(", ");
+  return [horaDe(s.fecha), r ? `${r.nombre} (${puntas(r)})` : null, empresa, etiquetaEstado(s.estado).etiqueta, s.atrasada ? "atrasada" : null, conOcupacion.value ? detalleOcupacion(s) : null].filter(Boolean).join(", ");
 }
 
 /** Cuántos días caben a lo ancho (para «Los que quepan»). */
@@ -425,10 +427,6 @@ defineExpose({ centrar });
 .chip__valor {
   flex: none;
   font-weight: 600;
-}
-.chip--activa {
-  outline: 2px solid var(--borde);
-  outline-offset: 1px;
 }
 .chip--atenuada {
   opacity: 0.18;

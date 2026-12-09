@@ -5,8 +5,8 @@
  * «Todas»), las salidas seleccionadas (para eliminarlas) y el reloj del
  * «ahora». Con la grilla a la vista (`grilla`) los días van alrededor de la
  * fecha (ella en medio) y «ajustar» son los que quepan (`caben`, lo mide la
- * grilla); si no, de la fecha en adelante. Se recuerda por usuario el modo de
- * ocupación; los días vuelven al valor de cada vista en cada visita. La lógica
+ * grilla); si no, de la fecha en adelante. Se recuerdan por usuario si se ve
+ * lo ocupado (apagado por defecto) y cómo; los días vuelven al valor de cada vista en cada visita. La lógica
  * pura está en `core/salida/calendario`.
  */
 import { defineStore } from 'pinia'
@@ -33,6 +33,8 @@ export const useCalendarioSalidasStore = defineStore(
     /** Cuántos días caben a lo ancho de la grilla (impar). */
     const caben = ref(1)
     const empresa = ref<number | null>(null)
+    /** Lo ocupado en la grilla (relleno, número y totales del día): apagado por defecto, con el interruptor «Ocupación». */
+    const verOcupacion = ref(false)
     const modo = ref<ModoOcupacion>('asientos')
 
     const opciones = shallowRef<OpcionesSalidas | null>(null)
@@ -47,7 +49,7 @@ export const useCalendarioSalidasStore = defineStore(
     const resaltadaEfectiva = computed(() => fijada.value ?? resaltada.value)
     const ahora = ref(new Date())
 
-    /** Modo selección: pulsar una ficha la marca en vez de abrir su detalle. */
+    /** Modo selección: pulsar una ficha la marca en vez de abrir sus acciones. */
     const seleccionando = ref(false)
     const seleccion = ref<ReadonlySet<number>>(new Set())
 
@@ -70,9 +72,7 @@ export const useCalendarioSalidasStore = defineStore(
     const empresas = computed(() => new Map((opciones.value?.empresas ?? []).map((e) => [e.id, e.nombre])))
     /** El color de cada empresa (`Empresa.color`): tiñe el fondo de sus fichas. */
     const coloresEmpresa = computed(() => new Map((opciones.value?.empresas ?? []).map((e) => [e.id, e.color])))
-    const clases = computed(() => new Map((opciones.value?.clases ?? []).map((c) => [c.id, c.nombre])))
     const busPorId = computed(() => new Map((opciones.value?.buses ?? []).map((b) => [b.id, b])))
-    const croquisPorId = computed(() => new Map((opciones.value?.croquis ?? []).map((c) => [c.id, c])))
     /** Las salidas que se ven en la grilla (las de los días de la ventana y la ruta fijada). */
     const visibles = computed(() => filas.value.flatMap((f) => [...f.celdas.values()].flat()))
     /** Lo que marca «Todas»: las visibles (con una ruta fijada en la leyenda, ya solo las de esa ruta). */
@@ -164,6 +164,7 @@ export const useCalendarioSalidasStore = defineStore(
       caben,
       empresa,
       modo,
+      verOcupacion,
       seleccionando,
       seleccion,
       opciones,
@@ -181,9 +182,7 @@ export const useCalendarioSalidasStore = defineStore(
       rutaPorId,
       empresas,
       coloresEmpresa,
-      clases,
       busPorId,
-      croquisPorId,
       visibles,
       seleccionables,
       todasMarcadas,
@@ -199,5 +198,5 @@ export const useCalendarioSalidasStore = defineStore(
       desactivar,
     }
   },
-  { persist: { pick: ['modo'] } },
+  { persist: { pick: ['modo', 'verOcupacion'] } },
 )

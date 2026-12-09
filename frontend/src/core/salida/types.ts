@@ -300,8 +300,6 @@ export interface SalidaCalendario {
   id: number
   /** ISO con zona */
   fecha: string
-  /** Llegada estimada a la última parada (según la clase del bus); null si la ruta no tiene duración. */
-  llegada: string | null
   estado: EstadoSalida
   /** Programada y ya debió salir. */
   atrasada: boolean
@@ -322,7 +320,6 @@ export interface RutaCalendario {
   /** Siglas de las puntas (GUA, SEP). */
   origenAlias: string | null
   destinoAlias: string | null
-  paradas: number
 }
 
 export interface Calendario {

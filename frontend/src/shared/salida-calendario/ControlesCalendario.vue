@@ -5,7 +5,8 @@
   hoy; con `vaciable`, se limpia y queda sin fecha: `v-model:sin-fecha`),
   cuántos días se ven (con `ajustar`, también «Los que quepan»; `dias` lo
   oculta, y también las flechas), una hora exacta (solo
-  las salidas a esa hora, en todos los días), ocupación en asientos o en
+  las salidas a esa hora, en todos los días), si se ve lo ocupado de cada
+  salida («Ocupación», apagado por defecto) y, encendido, en asientos o en
   porciento, la empresa y la selección de salidas para eliminarlas («Todas»
   marca las que cumplen el filtro y la ruta fijada en la leyenda).
   `ocupacion` y `seleccion` muestran esos controles (solo tienen sentido con
@@ -37,6 +38,10 @@
       </Select>
 
       <label v-if="ocupacion" class="flex items-center gap-2 text-sm">
+        <ToggleSwitch v-model="store.verOcupacion" input-id="cal-ocupacion" />
+        <span>Ocupación</span>
+      </label>
+      <label v-if="ocupacion && store.verOcupacion" class="flex items-center gap-2 text-sm">
         <ToggleSwitch v-model="porciento" input-id="cal-porciento" />
         <span>En porciento</span>
       </label>

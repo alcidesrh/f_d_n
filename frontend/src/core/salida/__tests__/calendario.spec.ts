@@ -5,7 +5,6 @@ import type { RutaCalendario, SalidaCalendario } from '../types'
 const salida = (id: number, fecha: string, extra: Partial<SalidaCalendario> = {}): SalidaCalendario => ({
   id,
   fecha,
-  llegada: null,
   estado: 'programada',
   atrasada: false,
   rutaId: 1,
@@ -16,7 +15,7 @@ const salida = (id: number, fecha: string, extra: Partial<SalidaCalendario> = {}
   ...extra,
 })
 
-const ruta = (id: number, nombre: string): RutaCalendario => ({ id, nombre, origen: 'Guatemala', destino: 'Flores', origenAlias: 'GUA', destinoAlias: 'FLO', paradas: 2 })
+const ruta = (id: number, nombre: string): RutaCalendario => ({ id, nombre, origen: 'Guatemala', destino: 'Flores', origenAlias: 'GUA', destinoAlias: 'FLO' })
 
 describe('calendario de salidas', () => {
   it('la ventana empieza en la fecha elegida', () => {
