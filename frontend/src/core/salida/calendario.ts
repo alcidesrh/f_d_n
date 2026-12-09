@@ -130,9 +130,6 @@ export function totales(items: readonly SalidaCalendario[]): Totales {
 /** Tono (0–359) de una ruta: estable por id y bien separado entre ids vecinos (ángulo áureo). */
 export const tonoRuta = (id: number) => Math.round((id * 137.508) % 360);
 
-/** Tono (0–359) de una empresa para el fondo tenue de sus fichas: estable por id, desfasado del de las rutas. */
-export const tonoEmpresa = (id: number) => Math.round(((id + 3) * 137.508 + 200) % 360);
-
 export interface EntradaLeyenda {
   ruta: RutaCalendario;
   tono: number;

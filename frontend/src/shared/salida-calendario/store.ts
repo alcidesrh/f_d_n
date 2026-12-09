@@ -68,6 +68,8 @@ export const useCalendarioSalidasStore = defineStore(
     const rutas = computed(() => leyenda(items.value, datos.value?.rutas ?? []))
     const rutaPorId = computed(() => new Map((datos.value?.rutas ?? []).map((r) => [r.id, r])))
     const empresas = computed(() => new Map((opciones.value?.empresas ?? []).map((e) => [e.id, e.nombre])))
+    /** El color de cada empresa (`Empresa.color`): tiñe el fondo de sus fichas. */
+    const coloresEmpresa = computed(() => new Map((opciones.value?.empresas ?? []).map((e) => [e.id, e.color])))
     const clases = computed(() => new Map((opciones.value?.clases ?? []).map((c) => [c.id, c.nombre])))
     const busPorId = computed(() => new Map((opciones.value?.buses ?? []).map((b) => [b.id, b])))
     const croquisPorId = computed(() => new Map((opciones.value?.croquis ?? []).map((c) => [c.id, c])))
@@ -75,6 +77,11 @@ export const useCalendarioSalidasStore = defineStore(
     const visibles = computed(() => filas.value.flatMap((f) => [...f.celdas.values()].flat()))
     /** Lo que marca «Todas»: las visibles (con una ruta fijada en la leyenda, ya solo las de esa ruta). */
     const seleccionables = visibles
+
+    // La ruta fijada que se queda sin salidas (otra empresa, hora o días) sale de la leyenda: se suelta, para no seguir filtrando sin verse.
+    watch(rutas, (r) => {
+      if (fijada.value !== null && datos.value && !r.some((e) => e.ruta.id === fijada.value)) fijada.value = null
+    })
 
     // Lo seleccionado que deja de verse (otra ventana u hora, eliminado) deja de estarlo: no se borra lo que no se ve.
     watch(visibles, (v) => {
@@ -111,8 +118,8 @@ export const useCalendarioSalidasStore = defineStore(
     }
     /** Vuelve al día actual. */
     const hoy = () => irA(aDia(new Date()))
-    /** Pasa a los días anteriores (-1) o siguientes (1) a los que se ven: la fecha se mueve otro tanto. */
-    const mover = (sentido: -1 | 1) => irA(desplazar(fecha.value, sentido * columnas.value.length))
+    /** Pasa al día anterior (-1) o al siguiente (1); los días a la vista se corren uno. */
+    const mover = (sentido: -1 | 1) => irA(desplazar(fecha.value, sentido))
 
     function alternarSeleccion(id: number) {
       const s = new Set(seleccion.value)
@@ -173,6 +180,7 @@ export const useCalendarioSalidasStore = defineStore(
       rutas,
       rutaPorId,
       empresas,
+      coloresEmpresa,
       clases,
       busPorId,
       croquisPorId,

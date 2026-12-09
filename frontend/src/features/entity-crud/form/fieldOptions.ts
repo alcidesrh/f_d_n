@@ -1,10 +1,12 @@
 /**
  * Campos que no son relaciones pero se eligen de una lista que da el backend
- * (p. ej. códigos de capacidad). Con sus opciones, el formulario genérico los
- * muestra como `Select` (o `MultiSelect` si guardan una lista) en vez de
- * texto. Si la lista no carga, el campo queda como texto.
+ * (p. ej. códigos de capacidad) o una fija del frontend (los colores de la
+ * paleta). Con sus opciones, el formulario genérico los muestra como `Select`
+ * (o `MultiSelect` si guardan una lista) en vez de texto. Si la lista no
+ * carga, el campo queda como texto.
  */
 import { fetchCapacidades } from '@/core/afectacion/api'
+import { COLORES_EMPRESA } from '@/core/empresa/color'
 import type { FormFieldSource, FieldOption } from './formSchema'
 
 export interface EntityFieldOptions {
@@ -18,6 +20,11 @@ export const entityFieldOptions: Record<string, EntityFieldOptions> = {
   TipoAfectacion: {
     campos: ['owner', 'target', 'escalamiento'],
     cargar: async () => (await fetchCapacidades()).map((c) => ({ label: `${c.area} · ${c.nombre}`, value: c.codigo })),
+  },
+  // El color que la distingue en el calendario de salidas y el seguimiento: una rampa de la paleta.
+  Empresa: {
+    campos: ['color'],
+    cargar: async () => COLORES_EMPRESA.map((c) => ({ label: c.etiqueta, value: c.valor })),
   },
 }
 

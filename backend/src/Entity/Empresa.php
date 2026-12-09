@@ -3,23 +3,38 @@
 namespace App\Entity;
 
 use App\Acceso\Recurso;
+use App\Administracion\Datos;
 use App\Attribute\ApiResourceNoPagination;
 use App\Entity\Base\Base;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ApiResourceNoPagination]
 #[Recurso(nombre: "Empresas", area: "Empresas", lecturaLibre: true, empresa: "@id")]
 class Empresa extends Base
 {
+    /** Colores por defecto, por id: la empresa que no eligió uno toma el de `id % 10`. */
+    public const PALETA = ["blue", "teal", "red", "amber", "purple", "cyan", "pink", "green", "orange", "indigo"];
+
     #[ORM\Column(length: 255)]
     private ?string $nombre = null;
 
     /** Nombre corto para listas y pantallas. */
     #[ORM\Column(length: 15, nullable: true)]
     private ?string $alias = null;
+
+    /**
+     * Rampa de la paleta del frontend (`blue`, `orange`…, las de
+     * `Datos::COLORES`) que distingue a la empresa en el calendario de
+     * salidas y en el seguimiento; sigue sola al modo claro u oscuro. Sin
+     * elegir (las que trae la sincronización), la de su id en `PALETA`.
+     */
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Assert\Choice(choices: Datos::COLORES, message: "Elija un color de la paleta.")]
+    private ?string $color = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $nombreComercial = null;
@@ -104,6 +119,25 @@ class Empresa extends Base
     public function getLabel(): string
     {
         return $this->getNombreCorto() ?? (string) $this->getId();
+    }
+
+    /** El color elegido o, sin él, el de su id en la paleta por defecto. */
+    public function getColor(): string
+    {
+        return $this->color ?? self::colorPorDefecto((int) $this->id);
+    }
+
+    /** El de la empresa `id` que no eligió color (también para quien lee la tabla sin la entidad). */
+    public static function colorPorDefecto(int $id): string
+    {
+        return self::PALETA[abs($id) % \count(self::PALETA)];
+    }
+
+    public function setColor(?string $color): static
+    {
+        $this->color = $color ?: null;
+
+        return $this;
     }
 
     public function getNombreComercial(): ?string

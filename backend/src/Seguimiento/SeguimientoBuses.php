@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Seguimiento;
 
+use App\Entity\Empresa;
 use App\Entity\Enum\EstadoSalida;
 use App\Entity\Salida;
 
@@ -29,7 +30,7 @@ final class SeguimientoBuses
     ) {}
 
     /**
-     * @return array{generado: int, buses: list<array<string, mixed>>, empresas: list<array{id: int, nombre: string}>, sinTrazado: int}
+     * @return array{generado: int, buses: list<array<string, mixed>>, empresas: list<array{id: int, nombre: string, color: string}>, sinTrazado: int}
      */
     public function enRecorrido(\DateTimeImmutable $ahora): array
     {
@@ -72,7 +73,7 @@ final class SeguimientoBuses
 
             $empresa = $salida->getEmpresa();
             $empresaId = (int) $empresa?->getId();
-            $empresas[$empresaId] = ['id' => $empresaId, 'nombre' => (string) ($empresa?->getNombreCorto() ?? "Empresa $empresaId")];
+            $empresas[$empresaId] = ['id' => $empresaId, 'nombre' => (string) ($empresa?->getNombreCorto() ?? "Empresa $empresaId"), 'color' => $empresa?->getColor() ?? Empresa::colorPorDefecto($empresaId)];
             $piloto = $bus->getPiloto();
             $estado = $salida->getEstado();
 
@@ -83,6 +84,7 @@ final class SeguimientoBuses
                 'estadoSistema' => match ($estado) { EstadoSalida::PROGRAMADA => 'programada', EstadoSalida::ABORDANDO => 'abordando', EstadoSalida::INICIADA => 'iniciada', default => 'otro' },
                 'empresaId' => $empresaId,
                 'empresa' => $empresas[$empresaId]['nombre'],
+                'empresaColor' => $empresas[$empresaId]['color'],
                 'bus' => (string) $bus->getCodigo(),
                 'placa' => $bus->getMatricula(),
                 'piloto' => $piloto ? trim($piloto->getNombre() . ' ' . $piloto->getApellido()) : null,

@@ -135,7 +135,7 @@ final class SalidaController extends AbstractController
 
         return $this->json([
             "empresas" => array_map(
-                static fn(Empresa $e) => ["id" => $e->getId(), "nombre" => $e->getNombreCorto()],
+                static fn(Empresa $e) => ["id" => $e->getId(), "nombre" => $e->getNombreCorto(), "color" => $e->getColor()],
                 $this->em->getRepository(Empresa::class)->findBy(["activa" => true] + ($empresasVisibles === null ? [] : ["id" => $empresasVisibles]), ["nombre" => "ASC"]),
             ),
             // Con una sola empresa donde programa, esa; si no, el programador ofrece elegirla para filtrar distribuciones y buses.

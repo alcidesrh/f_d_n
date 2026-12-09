@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Seguimiento;
 
+use App\Entity\Empresa;
 use App\Entity\Salida;
 use Doctrine\DBAL\Connection;
 
@@ -145,7 +146,7 @@ final class Trayectorias
         return $this->db->fetchAllAssociative(<<<SQL
             SELECT s.id, s.fecha, s.estado, s.bus_id, s.empresa_id, s.ruta_id,
                    b.codigo AS bus, b.matricula AS placa,
-                   COALESCE(NULLIF(e.alias, ''), e.nombre) AS empresa,
+                   COALESCE(NULLIF(e.alias, ''), e.nombre) AS empresa, e.color AS empresa_color,
                    r.nombre AS ruta_nombre,
                    (SELECT MAX(sp.hora) FROM salida_parada sp WHERE sp.salida_id = s.id) AS llegada,
                    (SELECT en.nombre FROM salida_parada sp JOIN enclave en ON en.id = sp.enclave_id WHERE sp.salida_id = s.id ORDER BY sp.orden LIMIT 1) AS origen,
@@ -180,6 +181,7 @@ final class Trayectorias
             'estadoSistema' => (string) $f['estado'],
             'empresaId' => (int) $f['empresa_id'],
             'empresa' => (string) ($f['empresa'] ?? 'Empresa ' . $f['empresa_id']),
+            'empresaColor' => (string) ($f['empresa_color'] ?: Empresa::colorPorDefecto((int) $f['empresa_id'])),
             'bus' => (string) $f['bus'],
             'placa' => $f['placa'],
             'ruta' => (string) $f['ruta_id'],

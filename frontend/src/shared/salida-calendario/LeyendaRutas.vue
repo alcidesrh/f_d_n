@@ -1,7 +1,8 @@
 <!--
   Leyenda del calendario: cada ruta con salidas en la ventana y cuántas tiene.
-  Pasar sobre una resalta sus salidas y atenúa las demás; pulsarla fija ese
-  resaltado hasta que se vuelva a pulsar. El filtro por ruta está en los controles.
+  Pasar sobre una resalta sus salidas y atenúa las demás; pulsarla la fija:
+  filtra por esa ruta hasta que se vuelva a pulsar (contraída la leyenda, la
+  fijada se ve igual, al final).
 -->
 <template>
   <div v-if="store.rutas.length" class="leyenda" role="list" aria-label="Rutas">
@@ -11,7 +12,7 @@
       <span class="leyenda__cuenta">{{ e.salidas }}</span>
     </button>
     <button v-if="store.rutas.length > LIMITE" type="button" class="leyenda__mas" @click="todas = !todas">
-      {{ todas ? "Menos" : `+${store.rutas.length - LIMITE} rutas` }}
+      {{ todas ? "Menos" : `+${store.rutas.length - visibles.length} rutas` }}
     </button>
   </div>
 </template>
@@ -23,7 +24,13 @@ import { useCalendarioSalidasStore } from "./store";
 const LIMITE = 12;
 const store = useCalendarioSalidasStore();
 const todas = ref(false);
-const visibles = computed(() => (todas.value ? store.rutas : store.rutas.slice(0, LIMITE)));
+/** Contraída, las primeras `LIMITE` y la fijada si quedó más abajo: lo que filtra siempre se ve marcado. */
+const visibles = computed(() => {
+  if (todas.value) return store.rutas;
+  const primeras = store.rutas.slice(0, LIMITE);
+  const fijada = store.rutas.find((e) => e.ruta.id === store.fijada);
+  return fijada && !primeras.includes(fijada) ? [...primeras, fijada] : primeras;
+});
 </script>
 
 <style scoped>

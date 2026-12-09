@@ -50,8 +50,13 @@ export interface Opcion {
   nombre: string
 }
 
+/** Empresa de los filtros, con su color (`Empresa.color`, una rampa de la paleta). */
+export interface EmpresaOpcion extends Opcion {
+  color: string
+}
+
 export interface OpcionesSalidas {
-  empresas: Opcion[]
+  empresas: EmpresaOpcion[]
   /** Empresa del usuario; null = puede elegirla en el programador para filtrar distribuciones y buses. */
   miEmpresaId: number | null
   buses: BusOpcion[]

@@ -55,7 +55,8 @@
 </template>
 
 <script setup lang="ts">
-import { detalleOcupacion, diasQueCaben, finDeSemana, fraccion, nivel, puntas, textoOcupacion, tonoEmpresa, totales, ahoraEn, type ModoOcupacion } from "@/core/salida/calendario";
+import { tonoEmpresa } from "@/core/empresa/color";
+import { detalleOcupacion, diasQueCaben, finDeSemana, fraccion, nivel, puntas, textoOcupacion, totales, ahoraEn, type ModoOcupacion } from "@/core/salida/calendario";
 import { deDia, etiquetaEstado, horaDe } from "@/core/salida/filtro";
 import type { SalidaCalendario } from "@/core/salida/types";
 import { useCalendarioSalidasStore } from "./store";
@@ -131,7 +132,6 @@ function claseChip(s: SalidaCalendario) {
     n ? `chip--${n}` : "",
     {
       "chip--atrasada": s.atrasada,
-      "chip--empresa": s.empresaId !== null,
       "chip--atenuada": store.resaltadaEfectiva !== null && store.resaltadaEfectiva !== s.rutaId,
       "chip--activa": props.activa === s.id,
       "chip--seleccionada": store.seleccionando && store.seleccion.has(s.id),
@@ -139,10 +139,11 @@ function claseChip(s: SalidaCalendario) {
   ];
 }
 
-/** La ocupación (`--f`) y, si la salida tiene empresa, su tono (`--tono`) para el fondo tenue. */
+/** La ocupación (`--f`) y, si la salida tiene empresa, su color para el fondo sin ocupar (`--vacio`). */
 function estiloChip(s: SalidaCalendario): Record<string, string | number> {
   const estilo: Record<string, string | number> = { "--f": `${(fraccion(s) ?? 0) * 100}%` };
-  if (s.empresaId !== null) estilo["--tono"] = tonoEmpresa(s.empresaId);
+  const color = s.empresaId !== null ? store.coloresEmpresa.get(s.empresaId) : undefined;
+  if (color) estilo["--vacio"] = tonoEmpresa(color, 100);
   return estilo;
 }
 
@@ -370,9 +371,10 @@ defineExpose({ centrar });
 
 /*
  * Ficha de una salida: en la paleta `surface` (la de cada ruta se distingue
- * por su nombre, no por el color), con el fondo sin ocupar teñido tenue por
- * su empresa (`chip--empresa`). La paleta se invierte sola en modo oscuro.
- * El fondo se llena de izquierda a derecha con la ocupación (`--f`).
+ * por su nombre, no por el color), con el fondo sin ocupar teñido tenue con
+ * el color de su empresa (`--vacio`, el paso 100 de su rampa, en `estiloChip`).
+ * La paleta se invierte sola en modo oscuro. El fondo se llena de izquierda a
+ * derecha con la ocupación (`--f`).
  */
 .chip {
   --borde: var(--p-surface-500);
@@ -402,10 +404,6 @@ defineExpose({ centrar });
     opacity 0.15s,
     transform 0.1s,
     box-shadow 0.15s;
-}
-/* El fondo sin ocupar, tenue con el tono de la empresa (generado: no es rampa, de ahí `light-dark()`). */
-.chip--empresa {
-  --vacio: light-dark(hsl(calc(var(--tono) * 1deg) 70% 94%), hsl(calc(var(--tono) * 1deg) 30% 20%));
 }
 .chip:hover,
 .chip:focus-visible {

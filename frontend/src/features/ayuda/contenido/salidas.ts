@@ -118,12 +118,12 @@ export const guiasSalidas: Guia[] = [
     pasos: [
       'Abra «Tablero» en el menú Salida. Es el calendario de salidas (un día por columna, una fila por hora de salida); sus controles son los de «Salidas»: fecha, días, hora, empresa y la ruta fijada en la leyenda.',
       'Cada día es una columna, con la fecha elegida en medio y resaltada. Las filas son las horas (06:30, 07:15…) a las que sale algo en alguno de esos días. Al entrar se ven todos los días que caben, alrededor de hoy, con la hora actual a la vista.',
-      'Elija la fecha de arriba; el botón de al lado vuelve a hoy. En el menú elija cuántos días ver («Los que quepan», 1, 7, 15 o 30): con - y + pasa a los días anteriores o siguientes.',
+      'Elija la fecha de arriba; las flechas de los lados pasan al día anterior o al siguiente y el botón de al lado vuelve a hoy. En el menú elija cuántos días ver («Los que quepan», 1, 7, 15 o 30).',
       'Para ver solo una hora (por ejemplo 06:30) elíjala en «Todas las horas»: queda solo esa fila.',
-      'En cada cruce aparecen las salidas de esa hora, una debajo de otra, con su ruta y lo ocupado en asientos o en porciento.',
+      'En cada cruce aparecen las salidas de esa hora, una debajo de otra, con su ruta y lo ocupado en asientos o en porciento. El fondo de cada salida lleva el color de su empresa (el mismo de los botones de empresa de arriba); se cambia en el formulario de la empresa.',
       'Pulse una salida para ver su detalle, o «Ver croquis».',
       'Para eliminar salidas: pulse «Seleccionar» y marque las que quiera, o «Todas» para todas las que se ven; luego «Eliminar». «Todas» respeta los filtros: si fijó una ruta en la leyenda o eligió una hora, marca solo esas. Las que tienen boletos o asientos apartados no se eliminan: se le avisa cuáles quedaron.',
-      'La leyenda resalta y filtra por ruta: fijada una, quedan solo sus salidas y sus horas. La línea roja entre las filas marca la hora actual.',
+      'La leyenda resalta y filtra por ruta: fijada una, quedan solo sus salidas y sus horas. Si al cambiar la empresa, la hora o los días esa ruta se queda sin salidas, se suelta sola. La línea roja entre las filas marca la hora actual.',
     ],
     ojo: [
       'El calendario se actualiza solo cada minuto, así que un cambio hecho por otra persona aparece en un minuto como máximo.',

@@ -41,6 +41,8 @@ export interface BusEnRecorrido {
   estadoSistema: 'programada' | 'abordando' | 'iniciada' | 'otro'
   empresaId: number
   empresa: string
+  /** Rampa de la paleta de su empresa (`Empresa.color`). */
+  empresaColor: string
   bus: string
   placa: string | null
   piloto: string | null
@@ -63,6 +65,8 @@ export interface BusEnRecorrido {
 export interface Empresa {
   id: number
   nombre: string
+  /** Rampa de la paleta (`Empresa.color`). */
+  color: string
 }
 
 export interface RespuestaSeguimiento {
@@ -116,6 +120,8 @@ export interface SalidaConTrayectoria {
   estadoSistema: string
   empresaId: number
   empresa: string
+  /** Rampa de la paleta de su empresa (`Empresa.color`). */
+  empresaColor: string
   bus: string
   placa: string | null
   ruta: string

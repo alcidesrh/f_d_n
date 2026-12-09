@@ -140,7 +140,7 @@ import { BLANCO, GRIS_LUGAR, asegurarCapas, encuadrar, fijarDatos, globoAlPasar 
 import { aLngLat, coleccion, dentroDe, linea, lineas, punto, type LatLng } from "@/shared/mapa/geo";
 import { maplibregl } from "@/shared/mapa/maplibre";
 import { useMapa } from "@/shared/mapa/useMapa";
-import { COLOR_TELEFONO, colorEmpresa, oscurecer } from "./colores";
+import { COLOR_TELEFONO, colorEmpresaEnMapa, oscurecer } from "./colores";
 import { ORIGEN_COORDENADA, diaDe, horaDe, horaSegundosDe } from "./formato";
 import { elementoBus, pintarBus } from "./marcador";
 
@@ -197,8 +197,8 @@ const enMarcha = computed(() => enMarchaAcumulado(puntos.value));
 const promedios = computed(() => promediosEn(puntos.value, km.value, enMarcha.value, t.value));
 const kmhDe = (v: number | null) => (v === null ? "—" : `${v.toFixed(0)} km/h`);
 const progreso = computed(() => (fin.value > inicio.value ? (t.value - inicio.value) / (fin.value - inicio.value) : 0));
-const color = computed(() => (trayectoria.value ? colorEmpresa(trayectoria.value.empresaId, trayectoria.value.empresa) : telefono.value ? COLOR_TELEFONO : "#115e59"));
-const colorRaya = computed(() => oscurecer(color.value, 0.4));
+const color = computed(() => (trayectoria.value ? colorEmpresaEnMapa(mapaEl.value, trayectoria.value.empresaColor) : telefono.value ? COLOR_TELEFONO : "#115e59"));
+const colorRaya = computed(() => (trayectoria.value ? colorEmpresaEnMapa(mapaEl.value, trayectoria.value.empresaColor, 800) : oscurecer(color.value, 0.4)));
 const telefonosDelDia = computed(() => delDia.value?.telefonos ?? []);
 /** La ✕ de cada opción: borrar exige `salida.eliminar` (las de teléfonos, en todas las empresas; lo decide el backend). */
 const puedeBorrar = computed(() => acceso.puede("salida.eliminar"));

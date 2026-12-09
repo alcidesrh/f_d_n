@@ -35,7 +35,9 @@
           <Select v-model="filtro.salidaId" :options="opcionesSalida" option-label="etiqueta" option-value="id" show-clear filter placeholder="Todas" fluid :disabled="opcionesSalida.length === 0" @change="alCambiarSalida" />
         </label>
         <div v-if="(datos?.empresas.length ?? 0) > 1" class="flex flex-wrap items-center justify-end gap-2">
-          <button v-for="e in datos?.empresas" :key="e.id" type="button" class="rounded-full border px-2.5 py-1 text-xs pointer-coarse:py-2 font-semibold" :class="filtro.empresaId === e.id ? 'border-primary bg-primary text-primary-contrast' : 'border-surface-300 bg-transparent text-color'" :aria-pressed="filtro.empresaId === e.id" @click="alternarEmpresa(e.id)">
+          <!-- El punto es el color de la empresa en el mapa: la leyenda de los buses. -->
+          <button v-for="e in datos?.empresas" :key="e.id" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs pointer-coarse:py-2 font-semibold" :class="filtro.empresaId === e.id ? 'border-primary bg-primary text-primary-contrast' : 'border-surface-300 bg-transparent text-color'" :aria-pressed="filtro.empresaId === e.id" @click="alternarEmpresa(e.id)">
+            <span class="inline-block size-2.5 shrink-0 rounded-full ring-1 ring-surface-0" :style="{ background: colorEmpresa(e.color) }" aria-hidden="true" />
             {{ e.nombre }}
           </button>
         </div>
@@ -140,7 +142,7 @@
         <ul class="m-0 flex list-none flex-col gap-1.5 p-0" :class="maximizado ? '' : 'max-h-[28rem] overflow-y-auto'" aria-label="Buses en recorrido">
           <li v-for="b in visibles" :key="b.salidaId">
             <button type="button" class="flex w-full items-center gap-2 rounded-border border bg-transparent p-2 text-left text-sm" :class="b.salidaId === seleccionadoId ? 'border-primary' : 'border-surface-200'" :aria-pressed="b.salidaId === seleccionadoId" @click="elegir(b.salidaId, true)">
-              <span class="inline-block size-3 shrink-0 rounded-full" :style="{ background: colorEmpresa(b.empresaId, b.empresa) }" />
+              <span class="inline-block size-3 shrink-0 rounded-full" :style="{ background: colorEmpresa(b.empresaColor) }" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{{ b.origen }} → {{ b.destino }}</span>
                 <span class="block truncate text-xs text-muted-color">{{ b.empresa }} · bus {{ b.bus }} · {{ horaDe(b.partida) }}</span>
@@ -168,7 +170,7 @@ import { BLANCO, Etiquetas, asegurarCapas, encuadrar, fijarDatos, globoAlPasar }
 import { aLngLat, coleccion, linea, lineas, punto, type LatLng } from "@/shared/mapa/geo";
 import { maplibregl } from "@/shared/mapa/maplibre";
 import { useMapa } from "@/shared/mapa/useMapa";
-import { COLOR_TELEFONO, colorEmpresa } from "./colores";
+import { COLOR_TELEFONO, colorEmpresa, colorEmpresaEnMapa } from "./colores";
 import { elementoBus, pintarBus } from "./marcador";
 import { ETIQUETA_ESTADO, ORIGEN_COORDENADA, duracion, horaDe } from "./formato";
 
@@ -249,7 +251,7 @@ watch(seleccionadoId, () => {
   void cargarLlegadas();
 });
 
-const pintar = (el: HTMLElement, b: BusEnRecorrido, p: PosicionEstimada, activo: boolean) => pintarBus(el, { color: colorEmpresa(b.empresaId, b.empresa), rumbo: p.rumbo, activo, quieto: p.estado !== "en_ruta" });
+const pintar = (el: HTMLElement, b: BusEnRecorrido, p: PosicionEstimada, activo: boolean) => pintarBus(el, { color: colorEmpresa(b.empresaColor), rumbo: p.rumbo, activo, quieto: p.estado !== "en_ruta" });
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -287,7 +289,7 @@ function registrarTrayectorias(buses: BusEnRecorrido[]) {
 function dibujarTrayectorias() {
   const m = mapa.value;
   if (!m || !listo.value) return;
-  const lista = filtro.soloGps ? visibles.value.map((b) => linea(trayectorias.get(b.salidaId)?.puntos ?? [], { color: colorEmpresa(b.empresaId, b.empresa) })) : [];
+  const lista = filtro.soloGps ? visibles.value.map((b) => linea(trayectorias.get(b.salidaId)?.puntos ?? [], { color: colorEmpresaEnMapa(mapaEl.value, b.empresaColor) })) : [];
   fijarDatos(m, "seg-trayectorias", lineas(lista));
 }
 
@@ -365,7 +367,7 @@ function dibujarRutas() {
   for (const b of buses) {
     if (vistas.has(b.ruta)) continue;
     vistas.add(b.ruta);
-    const color = colorEmpresa(b.empresaId, b.empresa);
+    const color = colorEmpresaEnMapa(mapaEl.value, b.empresaColor);
     const estilo = estilos.value.get(b.ruta);
     rutas.push(linea(trazadoArqueado(b.trazado, estilo?.k ?? 0), { color, fase: estilo?.fase ?? 0 }));
     for (const e of b.estaciones) {

@@ -142,6 +142,12 @@ export function colorPrimario(el: Element | null): string {
   return (valor && colorParaMapa(valor)) || PRIMARIO_POR_DEFECTO
 }
 
+/** Un paso de una rampa de la paleta (`orange`, 600) en el elemento, en un formato que MapLibre entiende. */
+export function colorDeRampa(el: Element | null, rampa: string, paso: number): string {
+  const valor = el ? getComputedStyle(el).getPropertyValue(`--p-${rampa}-${paso}`).trim() : ''
+  return (valor && colorParaMapa(valor)) || PRIMARIO_POR_DEFECTO
+}
+
 /** Gris del borde de un lugar que no es parada, y el relleno blanco de los puntos (en ambos temas). */
 export const GRIS_LUGAR = '#64748b'
 export const BLANCO = '#ffffff'

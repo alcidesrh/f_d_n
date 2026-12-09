@@ -1,9 +1,10 @@
 <!--
   Panel de control del calendario de salidas: la fecha (los días van de esa
-  fecha en adelante, o en la grilla alrededor de ella; el botón de al lado
-  vuelve a hoy; con `vaciable`, se limpia y queda sin fecha:
-  `v-model:sin-fecha`), cuántos días se ven (con `ajustar`, también «Los que
-  quepan»; con - y + se pasa a los anteriores o siguientes; `dias` lo oculta), una hora exacta (solo
+  fecha en adelante, o en la grilla alrededor de ella; las flechas de los
+  lados pasan al día anterior o al siguiente; el botón de al lado vuelve a
+  hoy; con `vaciable`, se limpia y queda sin fecha: `v-model:sin-fecha`),
+  cuántos días se ven (con `ajustar`, también «Los que quepan»; `dias` lo
+  oculta, y también las flechas), una hora exacta (solo
   las salidas a esa hora, en todos los días), ocupación en asientos o en
   porciento, la empresa y la selección de salidas para eliminarlas («Todas»
   marca las que cumplen el filtro y la ruta fijada en la leyenda).
@@ -17,21 +18,19 @@
   <section class="controles" aria-label="Controles del calendario">
     <div class="controles__nav">
       <div class="flex items-center gap-1">
+        <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día anterior" v-tooltip.bottom="'Día anterior'" @click="store.mover(-1)">
+          <template #icon><icon name="chevron-left" /></template>
+        </Button>
         <DatePicker v-model="fecha" date-format="dd/mm/yy" show-icon icon-display="input" :show-clear="vaciable" :placeholder="vaciable ? 'Cualquier fecha' : undefined" :class="vaciable ? 'w-[11rem]' : 'w-[9.5rem]'" size="small" input-class="tabular-nums" aria-label="Fecha" />
+        <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día siguiente" v-tooltip.bottom="'Día siguiente'" @click="store.mover(1)">
+          <template #icon><icon name="chevron-right" /></template>
+        </Button>
         <Button severity="secondary" outlined size="small" class="tap-target" aria-label="Volver a hoy" v-tooltip.bottom="'Hoy'" @click="emit('hoy')">
           <template #icon><icon name="refresh" /></template>
         </Button>
       </div>
 
-      <div v-if="dias" class="flex items-center gap-1" role="group" aria-label="Días visibles">
-        <Button severity="secondary" outlined size="small" class="tap-target" :aria-label="`${etiquetaDias} antes`" v-tooltip.bottom="`${etiquetaDias} antes`" @click="store.mover(-1)">
-          <template #icon><icon name="remove" /></template>
-        </Button>
-        <Select v-model="store.dias" :options="opcionesDias" option-label="l" option-value="v" size="small" :class="ajustar ? 'w-[12rem]' : 'w-[7.5rem]'" aria-label="Días visibles" />
-        <Button severity="secondary" outlined size="small" class="tap-target" :aria-label="`${etiquetaDias} después`" v-tooltip.bottom="`${etiquetaDias} después`" @click="store.mover(1)">
-          <template #icon><icon name="add" /></template>
-        </Button>
-      </div>
+      <Select v-if="dias" v-model="store.dias" :options="opcionesDias" option-label="l" option-value="v" size="small" :class="ajustar ? 'w-[12rem]' : 'w-[7.5rem]'" aria-label="Días visibles" />
 
       <Select v-model="store.hora" :options="horas" option-label="l" option-value="v" filter show-clear size="small" class="w-[9rem]" placeholder="Todas las horas" empty-message="Sin salidas" empty-filter-message="Ninguna" aria-label="Hora de salida">
         <template #dropdownicon><icon name="schedule-outline" /></template>
@@ -61,7 +60,7 @@
 
     <div v-if="empresas && (store.opciones?.empresas.length ?? 0) > 1" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Empresas">
       <button v-for="e in store.opciones?.empresas ?? []" :key="e.id" type="button" class="estado" :class="{ 'estado--activo': store.empresa === e.id }" :aria-pressed="store.empresa === e.id" @click="store.empresa = store.empresa === e.id ? null : e.id">
-        <span class="estado__tono" :style="{ '--tono': tonoEmpresa(e.id) }" aria-hidden="true" />
+        <span class="estado__tono" :style="{ '--muestra': tonoEmpresa(e.color, 200), '--muestra-borde': tonoEmpresa(e.color, 400) }" aria-hidden="true" />
         {{ e.nombre }}
       </button>
     </div>
@@ -69,7 +68,8 @@
 </template>
 
 <script setup lang="ts">
-import { type Dias, horaMinuto, tonoEmpresa } from "@/core/salida/calendario";
+import { tonoEmpresa } from "@/core/empresa/color";
+import { type Dias, horaMinuto } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
 import { useCalendarioSalidasStore } from "./store";
 
@@ -109,8 +109,6 @@ const ayudaTodas = computed(() => {
 });
 /** Con la grilla, primero «Los que quepan» a lo ancho. */
 const opcionesDias = computed(() => (props.ajustar ? [{ v: "ajustar" as const, l: "Los que quepan" }, ...OPCIONES_DIAS] : OPCIONES_DIAS));
-/** Lo que salta - o +: los días que se ven. */
-const etiquetaDias = computed(() => (store.columnas.length === 1 ? "1 día" : `${store.columnas.length} días`));
 const porciento = computed({ get: () => store.modo === "porciento", set: (v: boolean) => (store.modo = v ? "porciento" : "asientos") });
 const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.eliminar);
 </script>
@@ -170,14 +168,14 @@ const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.
   font-weight: 500;
   cursor: pointer;
 }
-/* El tono de la empresa, el mismo del fondo de sus fichas (algo más intenso para verse como muestra). */
+/* El color de la empresa, el del fondo de sus fichas (unos pasos más intenso para verse como muestra; rampa: se invierte sola). */
 .estado__tono {
   width: 0.75rem;
   height: 0.75rem;
   flex: none;
-  border: 1px solid light-dark(hsl(calc(var(--tono) * 1deg) 40% 70%), hsl(calc(var(--tono) * 1deg) 30% 40%));
+  border: 1px solid var(--muestra-borde);
   border-radius: 0.2rem;
-  background: light-dark(hsl(calc(var(--tono) * 1deg) 70% 88%), hsl(calc(var(--tono) * 1deg) 30% 26%));
+  background: var(--muestra);
 }
 .estado--activo {
   border-color: var(--p-primary-color);

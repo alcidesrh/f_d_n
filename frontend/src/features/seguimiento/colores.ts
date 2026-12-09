@@ -1,11 +1,17 @@
-/** Color estable por empresa para los marcadores del mapa. */
-const PALETA = ['#115e59', '#1d4ed8', '#b91c1c', '#b45309', '#7e22ce', '#0e7490', '#be185d', '#15803d', '#c2410c', '#3730a3']
+import { colorDeRampa } from '@/shared/mapa/capas'
 
-/** Colores fijos por nombre de empresa (orange-600 para Maya de Oro). */
-const POR_NOMBRE: Record<string, string> = { 'maya de oro': '#ea580c' }
+/**
+ * Cada empresa en su color (`Empresa.color`, una rampa de la paleta; sin
+ * elegir, el backend da el de su id), en el paso `PASO`: en el DOM, su
+ * variable (sigue al modo claro u oscuro); en el mapa, que no lee variables,
+ * su valor en el elemento del mapa.
+ */
+const PASO = 600
 
-export const colorEmpresa = (empresaId: number, nombre?: string): string =>
-  POR_NOMBRE[nombre?.trim().toLowerCase() ?? ''] ?? PALETA[Math.abs(empresaId) % PALETA.length]!
+export const colorEmpresa = (color: string): string => `var(--p-${color}-${PASO})`
+
+/** Un paso más alto que `PASO` la oscurece (en modo oscuro, la aclara): la raya fina de una trayectoria resalta más sobre el mapa. */
+export const colorEmpresaEnMapa = (el: Element | null, color: string, paso = PASO): string => colorDeRampa(el, color, paso)
 
 /** `#rrggbb` mezclado con negro (`cuanto` de 0 a 1): la raya fina de una trayectoria resalta más sobre el mapa. */
 export const oscurecer = (hex: string, cuanto: number): string =>

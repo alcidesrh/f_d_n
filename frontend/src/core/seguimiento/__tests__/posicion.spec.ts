@@ -15,6 +15,7 @@ function bus(extra: Partial<BusEnRecorrido> = {}): BusEnRecorrido {
     estadoSistema: 'iniciada',
     empresaId: 1,
     empresa: 'E',
+    empresaColor: 'blue',
     bus: '1',
     placa: null,
     piloto: null,
