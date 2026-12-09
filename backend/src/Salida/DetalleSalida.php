@@ -16,7 +16,8 @@ use Money\Money;
 /**
  * Lo que muestra "Ver" en la gestión de salidas: la salida con sus paradas
  * y croquis (como la taquilla), el estado de cada asiento para el viaje
- * completo y un resumen de la venta (por clase, por canal, ingresos).
+ * completo, un resumen de la venta (por clase, por canal, ingresos) y sus
+ * boletos agrupados (`BoletosSalida`).
  */
 final class DetalleSalida
 {
@@ -25,6 +26,7 @@ final class DetalleSalida
         private readonly Itinerarios $itinerarios,
         private readonly ManifiestoSalida $manifiestos,
         private readonly CostoSalida $combustible,
+        private readonly BoletosSalida $boletos,
     ) {}
 
     /** @return array<string, mixed> */
@@ -46,6 +48,7 @@ final class DetalleSalida
             "creadaEn" => $salida->getCreatedAt()?->format(DATE_ATOM),
             "resumen" => self::resumen($detalle["croquis"], $ocupados, $manifiesto),
             "costoCombustible" => $this->combustible->de($salida),
+            "boletos" => $this->boletos->de($salida),
         ];
     }
 

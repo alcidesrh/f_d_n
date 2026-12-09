@@ -259,6 +259,35 @@ export interface DetalleSalida {
   creadaEn: string | null
   resumen: ResumenSalida
   costoCombustible: CostoCombustible
+  boletos: BoletosSalida
+}
+
+/** Un boleto en "Ver" una salida. */
+export interface BoletoSalida {
+  id: number
+  asiento: number
+  /** Quien lo vendió; no viene en los de la página web. */
+  usuario?: string | null
+  cliente: string | null
+  /** ISO con zona; en uno reasignado, cuando se reasignó. */
+  creado: string | null
+  /** Solo en los vendidos por agencia. */
+  agencia?: string | null
+  /** Solo en los reasignados: la salida de la que vino o a la que se fue. */
+  salida?: { id: number; fecha: string }
+}
+
+/** Boletos de una salida agrupados (`App\Salida\BoletosSalida`). */
+export interface BoletosSalida {
+  /** Los que ocupan asiento. */
+  vigentes: {
+    estaciones: { estacion: string; facturados: BoletoSalida[]; cortesia: BoletoSalida[]; voucher: BoletoSalida[] }[]
+    web: BoletoSalida[]
+    agencias: BoletoSalida[]
+  }
+  /** Vinieron de otra salida (`recibidos`) o se fueron a otra (`enviados`). */
+  reasignados: { recibidos: BoletoSalida[]; enviados: BoletoSalida[] }
+  anulados: BoletoSalida[]
 }
 
 /** Una salida en el calendario (`GET /gestion-salidas/calendario`): compacta, con ids en lugar de objetos. */

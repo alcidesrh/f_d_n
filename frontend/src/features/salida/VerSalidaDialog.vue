@@ -1,7 +1,7 @@
 <!--
   "Ver" una salida: el croquis del bus con el estado de cada asiento (como en
-  taquilla), cuánto se vendió por clase y canal, lo cobrado, la tripulación,
-  quién la programó y los dos manifiestos en PDF (interno y del piloto).
+  taquilla), la ocupación, sus boletos agrupados (vigentes, reasignados,
+  anulados), quién la programó y los manifiestos en PDF.
   Contenido angosto: una columna; desde 40rem: croquis a la izquierda.
 -->
 <template>
@@ -24,9 +24,7 @@
           <div class="col-span-2"><dt class="text-xs text-muted-color">Salida</dt><dd class="m-0 first-letter:uppercase">{{ fechaHora(detalle.salida) }}</dd></div>
           <div><dt class="text-xs text-muted-color">Empresa</dt><dd class="m-0">{{ detalle.empresa?.nombre ?? '—' }}</dd></div>
           <div><dt class="text-xs text-muted-color">Bus</dt><dd class="m-0">{{ detalle.bus ? detalle.bus.codigo : 'Sin bus' }}<span v-if="detalle.bus?.gama" class="text-muted-color"> · {{ detalle.bus.gama }}</span></dd></div>
-          <div><dt class="text-xs text-muted-color">Piloto</dt><dd class="m-0">{{ detalle.pilotos[0] }}</dd></div>
-          <div><dt class="text-xs text-muted-color">Copiloto</dt><dd class="m-0">{{ detalle.pilotos[1] }}</dd></div>
-          <div class="col-span-2"><dt class="text-xs text-muted-color">Programada por</dt><dd class="m-0">{{ detalle.creadaPor ?? 'Sistema anterior' }}<span v-if="detalle.creadaEn" class="text-muted-color"> · {{ fechaCorta(detalle.creadaEn) }}</span></dd></div>
+          <div class="col-span-2"><dt class="text-xs text-muted-color">Programada por</dt><dd class="m-0">{{ detalle.creadaPor ?? 'Sistema anterior' }}<div v-if="detalle.creadaEn" class="text-xs text-muted-color">{{ fechaCorta(detalle.creadaEn) }}</div></dd></div>
         </dl>
       </header>
 
@@ -52,38 +50,7 @@
             <div class="text-right text-xs text-muted-color">{{ resumen.vendidos + resumen.reservados }} de {{ resumen.asientos }} asientos ({{ porcentaje }} %)</div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <div class="!p-3"><div class="text-xs text-muted-color">Cobrado</div><div class="text-lg font-semibold tabular-nums">{{ resumen.ingresos?.texto ?? 'Q 0.00' }}</div></div>
-            <div class="!p-3"><div class="text-xs text-muted-color">Boletos vigentes</div><div class="text-lg font-semibold tabular-nums">{{ totalBoletos }}</div></div>
-          </div>
-
-          <div class="!p-3">
-            <div class="text-xs text-muted-color">Combustible</div>
-            <div class="text-lg font-semibold tabular-nums">{{ textoCombustible.principal }}</div>
-            <div class="text-xs text-muted-color">{{ textoCombustible.detalle }}</div>
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <span class="text-sm font-medium">Por clase</span>
-            <table class="w-full text-sm">
-              <thead><tr class="text-left text-xs text-muted-color"><th class="font-normal">Clase</th><th class="text-right font-normal">Asientos</th><th class="text-right font-normal">Vendidos</th><th class="text-right font-normal">Libres</th></tr></thead>
-              <tbody>
-                <tr v-for="c in resumen.clases" :key="c.clase" class="border-t border-surface">
-                  <td class="py-1">Clase {{ c.clase }}</td>
-                  <td class="text-right tabular-nums">{{ c.asientos }}</td>
-                  <td class="text-right tabular-nums">{{ c.vendidos }}<span v-if="c.reservados" class="text-muted-color"> +{{ c.reservados }}</span></td>
-                  <td class="text-right tabular-nums">{{ c.asientos - c.vendidos - c.reservados }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div v-if="canales.length" class="flex flex-col gap-1">
-            <span class="text-sm font-medium">Por canal</span>
-            <div class="flex flex-wrap gap-1.5">
-              <Tag v-for="c in canales" :key="c.etiqueta" severity="secondary" :value="`${c.etiqueta}: ${c.n}`" />
-            </div>
-          </div>
+          <BoletosSalidaPanel :boletos="detalle.boletos" />
         </section>
       </div>
     </div>
@@ -106,6 +73,7 @@ import AnularBoletosDialog from '@/shared/boleto/AnularBoletosDialog.vue'
 import AsientoOcupadoPopover from '@/shared/bus-map/AsientoOcupadoPopover.vue'
 import BusMap from '@/shared/bus-map/BusMap.vue'
 import BusMapLegend, { type ItemLeyenda } from '@/shared/bus-map/BusMapLegend.vue'
+import BoletosSalidaPanel from './BoletosSalidaPanel.vue'
 import { etiquetaEstado } from '@/core/salida/filtro'
 import { fetchDetalle } from '@/core/salida/api'
 import type { DetalleSalida, SalidaFila, TipoManifiesto } from '@/core/salida/types'
@@ -140,34 +108,7 @@ const estado = computed(() => estadoEnMapa(detalle.value?.ocupados ?? [], []))
 const conteos = computed(() => conteosPorEstado(detalle.value?.croquis ?? [], estado.value))
 const libres = computed(() => Math.max(0, resumen.value.asientos - resumen.value.vendidos - resumen.value.reservados))
 const porcentaje = computed(() => (resumen.value.asientos ? Math.round(((resumen.value.vendidos + resumen.value.reservados) / resumen.value.asientos) * 100) : 0))
-const totalBoletos = computed(() => Object.values(resumen.value.boletosPorEstado).reduce<number>((a, n) => a + (n ?? 0), 0))
 
-/** Por qué una salida no tiene costo de combustible (ADR-073). */
-const MOTIVO_COMBUSTIBLE: Record<string, string> = {
-  sin_bus: 'La salida no tiene bus: no hay rendimiento con que calcularlo.',
-  ruta_sin_km: 'La ruta no tiene kilómetros calculados.',
-  sin_precio: 'Falta el precio del combustible de ese día.',
-}
-const quetzales = (n: number) => `Q ${n.toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const textoCombustible = computed(() => {
-  const c = detalle.value!.costoCombustible
-  if (c.costo === null) return { principal: 'Sin costo', detalle: MOTIVO_COMBUSTIBLE[c.motivo ?? ''] ?? '' }
-  const dia = c.precioEstimado && c.precioFecha ? ` · precio del ${c.precioFecha.split('-').reverse().join('/')}` : ''
-  return {
-    principal: quetzales(c.costo),
-    detalle: `${c.kilometros} km · ${c.galones} gal a ${quetzales(c.precioGalon!)}/gal${dia}`,
-  }
-})
-const canales = computed(() => {
-  const c = resumen.value.canales
-  return [
-    { etiqueta: 'Estación', n: c.estacion },
-    { etiqueta: 'Agencia', n: c.agencia },
-    { etiqueta: 'Página web', n: c.web },
-    { etiqueta: 'Cortesía', n: c.cortesia },
-    { etiqueta: 'Voucher', n: c.voucher },
-  ].filter((x) => x.n > 0)
-})
 
 const fechaHora = (iso: string) => new Intl.DateTimeFormat('es-GT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 

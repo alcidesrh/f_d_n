@@ -112,12 +112,10 @@ body {
 }
 
 /*
-  Select agrupado (estaciones por departamento): las opciones llevan un fondo
-  apenas distinto del de los grupos para separarlas a la vista. Sin efecto en la
-  opción elegida ni en la que tiene el foco o el puntero. Misma regla que
+  Select agrupado (estaciones por departamento): las opciones se distinguen de
+  su grupo por la sangría, sin fondo propio. Misma regla que
   frontend/src/styles/primevue/select.css: cambiar las dos.
 */
-.p-select-list:has(> .p-select-option-group)
-  > .p-select-option:not(.p-select-option-selected, .p-focus, :hover) {
-  background: color-mix(in srgb, var(--p-surface-400) 12%, transparent);
+.p-select-list:has(> .p-select-option-group) > .p-select-option {
+  padding-inline-start: 3rem;
 }

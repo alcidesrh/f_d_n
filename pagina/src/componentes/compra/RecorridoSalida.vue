@@ -307,11 +307,13 @@ onBeforeUnmount(() => observador?.disconnect());
 .linea {
   position: absolute;
   top: var(--camino);
-  height: 1px;
+  /*height: 2px;*/
+  border-top: 4px double var(--color-marca-700);
   /*margin-top: -1.5px;*/
   border-radius: 999px;
-  background: var(--color-marca-700);
-  /*opacity: 0.5;*/
+  /*background: var(--color-marca-700);*/
+  opacity: 0.2;
+  margin-top: -2px;
 }
 .linea--fuera {
   height: 1px;
@@ -397,7 +399,7 @@ onBeforeUnmount(() => observador?.disconnect());
   bottom: calc(50% + 0.3rem);
   width: 1.25rem;
   height: 1rem;
-  opacity: 0.5;
+  opacity: 0.6;
   transform: translateX(-50%);
 }
 .parada--fuera .bus--tenue {

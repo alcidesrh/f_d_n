@@ -150,7 +150,6 @@ const ptSelect = {
   overlay: { class: `!bg-white ${SELECT_PANEL}` },
   // Departamento con fondo tenue; sus estaciones sangradas para marcar la jerarquía.
   optionGroup: { class: "!py-1.5" },
-  option: { class: "!pl-9" },
 };
 
 const nombrePorId = computed(
