@@ -44,6 +44,7 @@ declare module 'vue' {
     MultiSelect: typeof import('primevue/multiselect')['default']
     OverlayBadge: typeof import('primevue/overlaybadge')['default']
     PageHead: typeof import('./shared/ui/PageHead.vue')['default']
+    PaginadorLista: typeof import('./shared/ui/PaginadorLista.vue')['default']
     Paginator: typeof import('primevue/paginator')['default']
     Password: typeof import('primevue/password')['default']
     Popover: typeof import('primevue/popover')['default']

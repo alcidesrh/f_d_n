@@ -88,6 +88,10 @@
 
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
+    <div v-if="datos" class="flex justify-end">
+      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
+    </div>
+
     <DataGrid :columns="columnasGrid" :rows="datos?.items ?? []" :row-key="(r) => String((r as BoletoFila).id)" :loading="cargando" :selected-keys="seleccion" density="compact" :card-fields="4" max-height="calc(100dvh - 14rem)" row-clickable resizable hideable :row-class="claseFila" @row-click="elegir($event as BoletoFila)" @sort="ordenar" @resize="redimensionar" @hide="ocultar">
       <!-- El asiento se titula con su ícono solo (el nombre queda en el tooltip y en «Columnas»). -->
       <template #header="{ column }">
@@ -120,8 +124,8 @@
       </template>
     </DataGrid>
 
-    <div class="flex flex-wrap items-center justify-end gap-2">
-      <Paginator v-if="datos" :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" template="FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink RowsPerPageDropdown" current-page-report-template="{first}–{last} de {totalRecords}" @page="paginar" />
+    <div v-if="datos" class="flex justify-end">
+      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
     </div>
 
     <ConsultarBoletoDialog :visible="dialogo === 'consultar'" :id="consultarId" @update:visible="cerrar" @ver="(id) => (consultarId = id)" @bitacora="bitacoraId = consultarId" />

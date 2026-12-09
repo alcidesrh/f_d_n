@@ -61,7 +61,10 @@
 
     <!-- Ancho: tabla -->
     <div class="hidden @4xl:block">
-      <DataTable :value="datos?.items ?? []" data-key="id" lazy paginator :rows="porPagina" :first="(pagina - 1) * porPagina" :total-records="datos?.total ?? 0" :rows-per-page-options="[25, 50, 100]" size="small" striped-rows @page="alPaginar">
+      <div v-if="datos?.total" class="flex justify-end pb-2">
+        <PaginadorLista :rows="porPagina" :first="(pagina - 1) * porPagina" :total-records="datos.total" :rows-per-page-options="[25, 50, 100]" @page="alPaginar" />
+      </div>
+      <DataTable :value="datos?.items ?? []" data-key="id" lazy size="small" striped-rows>
         <template #empty><p class="m-0 py-6 text-center text-sm text-muted-color">No hay salidas con estos filtros.</p></template>
         <Column header="Salida">
           <template #body="{ data }">
@@ -113,6 +116,9 @@
           </template>
         </Column>
       </DataTable>
+      <div v-if="datos?.total" class="flex justify-end pt-2">
+        <PaginadorLista :rows="porPagina" :first="(pagina - 1) * porPagina" :total-records="datos.total" :rows-per-page-options="[25, 50, 100]" @page="alPaginar" />
+      </div>
     </div>
 
     <Paginator v-if="datos && datos.total > porPagina" class="@4xl:hidden" :rows="porPagina" :first="(pagina - 1) * porPagina" :total-records="datos.total" template="PrevPageLink CurrentPageReport NextPageLink" current-page-report-template="{currentPage} / {totalPages}" @page="alPaginar" />
