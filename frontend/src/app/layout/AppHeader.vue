@@ -94,7 +94,7 @@
         </Menu>
       </div>
       <div v-if="rightSidebar" class="flex btn-siderbar-header">
-        <Divider layout="vertical" class="mx-[5px]! lg:mx-0!" />
+        <Divider layout="vertical" class="mx-0!" />
         <button type="button" class="icon-btn right" title="Mostrar/ocultar panel" aria-label="Panel lateral derecho" :aria-expanded="ui.isMobile ? rightSidebar.drawer : rightSidebar.mode !== 'close'" @click="rightSidebar.toggle()">
           <icon :name="pantalla.meta.panel ? 'tune' : 'apps'" size="24" :weight="300" color="text-surface-500" />
         </button>

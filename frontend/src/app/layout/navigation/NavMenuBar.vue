@@ -84,7 +84,7 @@ function onRoot(event: MouseEvent, item: NavItem) {
 .nav-menubar {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--cabecera-sep, 0.5rem);
 }
 .nav-menubar-btn {
   display: flex;
