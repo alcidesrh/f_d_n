@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ESTADOS_CALENDARIO, aQueryCalendario, ahoraEn, horaMinuto, leyenda, matriz, nivel, textoOcupacion, tonoRuta, totales, ventana } from '../calendario'
+import { ESTADOS_CALENDARIO, aQueryCalendario, ahoraEn, diasQueCaben, filasPorHora, horaMinuto, leyenda, nivel, textoOcupacion, tonoRuta, totales, ventana, ventanaCentrada } from '../calendario'
 import type { RutaCalendario, SalidaCalendario } from '../types'
 
 const salida = (id: number, fecha: string, extra: Partial<SalidaCalendario> = {}): SalidaCalendario => ({
@@ -28,8 +28,21 @@ describe('calendario de salidas', () => {
     expect(quince[14]).toBe('2026-11-14')
   })
 
+  it('en la grilla la fecha elegida queda en medio; con un número par, sobra un día después', () => {
+    expect(ventanaCentrada('2026-10-22', 1)).toEqual(['2026-10-22'])
+    expect(ventanaCentrada('2026-11-01', 5)).toEqual(['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03'])
+    expect(ventanaCentrada('2026-10-22', 4)).toEqual(['2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24'])
+  })
+
+  it('caben tantas columnas como entren a lo ancho, en número impar y al menos una', () => {
+    expect(diasQueCaben(1000, 136)).toBe(7)
+    expect(diasQueCaben(1100, 136)).toBe(7)
+    expect(diasQueCaben(1240, 136)).toBe(9)
+    expect(diasQueCaben(50, 136)).toBe(1)
+  })
+
   it('arma la query con el rango de la ventana; sin estados pide todos', () => {
-    const f = { fecha: '2026-10-22', dias: 7 as const, estados: [...ESTADOS_CALENDARIO], empresa: 2, ruta: null, bus: null }
+    const f = { dias: ventana('2026-10-22', 7), estados: [...ESTADOS_CALENDARIO], empresa: 2, ruta: null, bus: null }
     const q = new URLSearchParams(aQueryCalendario(f))
     expect(q.get('desde')).toBe('2026-10-22')
     expect(q.get('hasta')).toBe('2026-10-28')
@@ -52,17 +65,20 @@ describe('calendario de salidas', () => {
     expect(nivel({ vendidos: 5, capacidad: null })).toBeNull()
   })
 
-  it('reparte por día y hora local, ordenadas por minuto y ruta', () => {
+  it('una fila por cada hora y minuto con salidas en los días a la vista; en cada celda, por ruta', () => {
     const local = (d: number, h: number, min: number) => new Date(2026, 9, d, h, min).toISOString()
-    const m = matriz(
-      [salida(3, local(22, 6, 30), { rutaId: 2 }), salida(1, local(22, 6, 30), { rutaId: 1 }), salida(2, local(22, 6, 5)), salida(5, local(23, 0, 15)), salida(4, local(30, 6, 0))],
+    const filas = filasPorHora(
+      [salida(3, local(22, 6, 30), { rutaId: 2 }), salida(1, local(22, 6, 30), { rutaId: 1 }), salida(2, local(22, 6, 5)), salida(5, local(23, 0, 15)), salida(6, local(23, 6, 30)), salida(4, local(30, 7, 0))],
       ['2026-10-22', '2026-10-23'],
     )
-    expect([...m.keys()]).toEqual(['2026-10-22', '2026-10-23'])
-    expect(m.get('2026-10-22')![6]!.map((s) => s.id)).toEqual([2, 1, 3])
-    expect(m.get('2026-10-23')![0]!.map((s) => s.id)).toEqual([5])
-    // Fuera de la ventana no aparece.
-    expect([...m.values()].flat(2).some((s) => s.id === 4)).toBe(false)
+    expect(filas.map((f) => f.hora)).toEqual(['00:15', '06:05', '06:30'])
+    const seisYMedia = filas[2]!.celdas
+    expect(seisYMedia.get('2026-10-22')!.map((s) => s.id)).toEqual([1, 3])
+    expect(seisYMedia.get('2026-10-23')!.map((s) => s.id)).toEqual([6])
+    // Un día sin salidas a esa hora no tiene celda.
+    expect(filas[0]!.celdas.has('2026-10-22')).toBe(false)
+    // Fuera de la ventana no aparece ni abre fila (las 07:00 del 30).
+    expect(filas.some((f) => f.hora === '07:00')).toBe(false)
   })
 
   it('totaliza sin contar la capacidad de las anuladas', () => {
@@ -106,6 +122,6 @@ describe('calendario de salidas', () => {
   })
 
   it('ubica el ahora', () => {
-    expect(ahoraEn(new Date(2026, 9, 22, 14, 30))).toEqual({ dia: '2026-10-22', hora: 14, fraccion: 0.5 })
+    expect(ahoraEn(new Date(2026, 9, 22, 14, 30, 40))).toEqual({ dia: '2026-10-22', hora: '14:30' })
   })
 })

@@ -2,7 +2,8 @@
   Salidas (ADR-024): arriba, los controles del calendario (fecha, días, hora,
   empresa y la ruta fijada en la leyenda) filtran las salidas. `/salidas` es la
   lista; `/salidas/calendario` (el «Tablero» del menú Salida) es el calendario
-  (un día por fila, las horas en columnas), la misma pantalla con otra ruta. En
+  (un día por columna con la fecha elegida en medio, una fila por hora de
+  salida), la misma pantalla con otra ruta. En
   la lista, de la más temprana a la más tardía, sin anuladas; por
   fila, «Más acciones» (`AccionesSalida`, el mismo menú que en la venta):
   editar, anular (queda como cancelada) y eliminar con la opción de

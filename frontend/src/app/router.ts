@@ -385,6 +385,8 @@ export const router = createRouter({
         title: "Calendario de salidas",
         label: "Calendario de salidas",
         icon: "calendar-view-week",
+        // Otra fecha cambia `?fecha=`: la grilla se queda (sin pestañear ni perder los días elegidos).
+        conservar: true,
       },
     },
     {

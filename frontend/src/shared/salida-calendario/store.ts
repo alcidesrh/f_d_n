@@ -1,15 +1,18 @@
 /**
- * Estado del calendario de salidas: el filtro (el primer día, cuántos días,
- * la empresa y una hora exacta), cómo se muestra lo ocupado, las salidas de
- * la ventana, la ruta resaltada (la fijada en la leyenda filtra «Todas»), las
- * salidas seleccionadas (para eliminarlas) y el reloj del «ahora». Se recuerda por usuario el modo de
- * ocupación; los días vuelven a uno (hoy) en cada visita. La lógica pura está
- * en `core/salida/calendario`.
+ * Estado del calendario de salidas: el filtro (la fecha, cuántos días, la
+ * empresa y una hora exacta), cómo se muestra lo ocupado, las salidas de la
+ * ventana, la ruta resaltada (la fijada en la leyenda filtra la grilla y
+ * «Todas»), las salidas seleccionadas (para eliminarlas) y el reloj del
+ * «ahora». Con la grilla a la vista (`grilla`) los días van alrededor de la
+ * fecha (ella en medio) y «ajustar» son los que quepan (`caben`, lo mide la
+ * grilla); si no, de la fecha en adelante. Se recuerda por usuario el modo de
+ * ocupación; los días vuelven al valor de cada vista en cada visita. La lógica
+ * pura está en `core/salida/calendario`.
  */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { fetchCalendario, fetchOpciones } from '@/core/salida/api'
-import { aQueryCalendario, ESTADOS_CALENDARIO, desplazar, horaMinuto, leyenda, matriz, type ModoOcupacion, type Ventana, ventana } from '@/core/salida/calendario'
+import { aQueryCalendario, type Dias, ESTADOS_CALENDARIO, desplazar, filasPorHora, horaMinuto, leyenda, type ModoOcupacion, ventana, ventanaCentrada } from '@/core/salida/calendario'
 import { aDia } from '@/core/salida/filtro'
 import type { Calendario, OpcionesSalidas } from '@/core/salida/types'
 
@@ -24,7 +27,11 @@ export const useCalendarioSalidasStore = defineStore(
     const fecha = ref(aDia(new Date()))
     /** Solo las salidas a esta hora exacta (`HH:MM`), en todos los días; null = todas. */
     const hora = ref<string | null>(null)
-    const dias = ref<Ventana>(1)
+    const dias = ref<Dias>(1)
+    /** La grilla a la vista: los días van alrededor de la fecha y «ajustar» se puede elegir. */
+    const grilla = ref(false)
+    /** Cuántos días caben a lo ancho de la grilla (impar). */
+    const caben = ref(1)
     const empresa = ref<number | null>(null)
     const modo = ref<ModoOcupacion>('asientos')
 
@@ -44,25 +51,30 @@ export const useCalendarioSalidasStore = defineStore(
     const seleccionando = ref(false)
     const seleccion = ref<ReadonlySet<number>>(new Set())
 
-    const filtro = computed(() => ({ fecha: fecha.value, dias: dias.value, estados: ESTADOS_CALENDARIO, empresa: empresa.value, ruta: null, bus: null }))
-    const columnas = computed(() => ventana(fecha.value, dias.value))
+    /** Los días de la ventana (`AAAA-MM-DD`): en la grilla, con la fecha en medio; si no, desde ella. */
+    const columnas = computed(() => {
+      const n = dias.value === 'ajustar' ? (grilla.value ? caben.value : 1) : dias.value
+      return grilla.value ? ventanaCentrada(fecha.value, n) : ventana(fecha.value, n)
+    })
+    const filtro = computed(() => ({ dias: columnas.value, estados: ESTADOS_CALENDARIO, empresa: empresa.value, ruta: null, bus: null }))
     /** Las salidas recibidas son de la ventana pedida; si se cambió el filtro y aún no llega lo nuevo, se muestran igual. */
     /** Las recibidas, a la hora filtrada si la hay. */
     const items = computed(() => {
       const todas = datos.value?.items ?? []
       return hora.value ? todas.filter((s) => horaMinuto(s.fecha) === hora.value) : todas
     })
-    const celdas = computed(() => matriz(items.value, columnas.value))
+    /** Las filas de la grilla: con una ruta fijada en la leyenda, solo sus salidas (y sus horas). */
+    const filas = computed(() => filasPorHora(fijada.value === null ? items.value : items.value.filter((s) => s.rutaId === fijada.value), columnas.value))
     const rutas = computed(() => leyenda(items.value, datos.value?.rutas ?? []))
     const rutaPorId = computed(() => new Map((datos.value?.rutas ?? []).map((r) => [r.id, r])))
     const empresas = computed(() => new Map((opciones.value?.empresas ?? []).map((e) => [e.id, e.nombre])))
     const clases = computed(() => new Map((opciones.value?.clases ?? []).map((c) => [c.id, c.nombre])))
     const busPorId = computed(() => new Map((opciones.value?.buses ?? []).map((b) => [b.id, b])))
     const croquisPorId = computed(() => new Map((opciones.value?.croquis ?? []).map((c) => [c.id, c])))
-    /** Las salidas que se ven en la grilla (las de los días de la ventana). */
-    const visibles = computed(() => [...celdas.value.values()].flat(2))
-    /** Lo que marca «Todas»: las visibles y, con una ruta fijada en la leyenda, solo las de esa ruta. */
-    const seleccionables = computed(() => (fijada.value === null ? visibles.value : visibles.value.filter((s) => s.rutaId === fijada.value)))
+    /** Las salidas que se ven en la grilla (las de los días de la ventana y la ruta fijada). */
+    const visibles = computed(() => filas.value.flatMap((f) => [...f.celdas.values()].flat()))
+    /** Lo que marca «Todas»: las visibles (con una ruta fijada en la leyenda, ya solo las de esa ruta). */
+    const seleccionables = visibles
 
     // Lo seleccionado que deja de verse (otra ventana u hora, eliminado) deja de estarlo: no se borra lo que no se ve.
     watch(visibles, (v) => {
@@ -99,8 +111,8 @@ export const useCalendarioSalidasStore = defineStore(
     }
     /** Vuelve al día actual. */
     const hoy = () => irA(aDia(new Date()))
-    /** Pasa a los `dias` anteriores (-1) o siguientes (1): la fecha se mueve otro tanto. */
-    const mover = (sentido: -1 | 1) => irA(desplazar(fecha.value, sentido * dias.value))
+    /** Pasa a los días anteriores (-1) o siguientes (1) a los que se ven: la fecha se mueve otro tanto. */
+    const mover = (sentido: -1 | 1) => irA(desplazar(fecha.value, sentido * columnas.value.length))
 
     function alternarSeleccion(id: number) {
       const s = new Set(seleccion.value)
@@ -141,6 +153,8 @@ export const useCalendarioSalidasStore = defineStore(
       fecha,
       hora,
       dias,
+      grilla,
+      caben,
       empresa,
       modo,
       seleccionando,
@@ -155,7 +169,7 @@ export const useCalendarioSalidasStore = defineStore(
       ahora,
       filtro,
       columnas,
-      celdas,
+      filas,
       rutas,
       rutaPorId,
       empresas,

@@ -1,8 +1,9 @@
 <!--
   Panel de control del calendario de salidas: la fecha (los días van de esa
-  fecha en adelante; el botón de al lado vuelve a hoy; con `vaciable`, se
-  limpia y queda sin fecha: `v-model:sin-fecha`), cuántos días se ven
-  (con - y + se pasa a los anteriores o siguientes; `dias` lo oculta), una hora exacta (solo
+  fecha en adelante, o en la grilla alrededor de ella; el botón de al lado
+  vuelve a hoy; con `vaciable`, se limpia y queda sin fecha:
+  `v-model:sin-fecha`), cuántos días se ven (con `ajustar`, también «Los que
+  quepan»; con - y + se pasa a los anteriores o siguientes; `dias` lo oculta), una hora exacta (solo
   las salidas a esa hora, en todos los días), ocupación en asientos o en
   porciento, la empresa y la selección de salidas para eliminarlas («Todas»
   marca las que cumplen el filtro y la ruta fijada en la leyenda).
@@ -26,7 +27,7 @@
         <Button severity="secondary" outlined size="small" class="tap-target" :aria-label="`${etiquetaDias} antes`" v-tooltip.bottom="`${etiquetaDias} antes`" @click="store.mover(-1)">
           <template #icon><icon name="remove" /></template>
         </Button>
-        <Select v-model="store.dias" :options="OPCIONES_DIAS" option-label="l" option-value="v" size="small" class="w-[7.5rem]" aria-label="Días visibles" />
+        <Select v-model="store.dias" :options="opcionesDias" option-label="l" option-value="v" size="small" :class="ajustar ? 'w-[12rem]' : 'w-[7.5rem]'" aria-label="Días visibles" />
         <Button severity="secondary" outlined size="small" class="tap-target" :aria-label="`${etiquetaDias} después`" v-tooltip.bottom="`${etiquetaDias} después`" @click="store.mover(1)">
           <template #icon><icon name="add" /></template>
         </Button>
@@ -68,16 +69,16 @@
 </template>
 
 <script setup lang="ts">
-import { horaMinuto, tonoEmpresa } from "@/core/salida/calendario";
+import { type Dias, horaMinuto, tonoEmpresa } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
 import { useCalendarioSalidasStore } from "./store";
 
-const props = withDefaults(defineProps<{ dias?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean }>(), { dias: true, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false });
+const props = withDefaults(defineProps<{ dias?: boolean; ajustar?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean }>(), { dias: true, ajustar: false, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false });
 /** Con `vaciable`, la fecha se puede limpiar (sin fecha: cualquier día). */
 const sinFecha = defineModel<boolean>("sinFecha", { default: false });
 const emit = defineEmits<{ hoy: []; eliminar: [] }>();
 
-const OPCIONES_DIAS = [
+const OPCIONES_DIAS: { v: Dias; l: string }[] = [
   { v: 1, l: "1 día" },
   { v: 7, l: "7 días" },
   { v: 15, l: "15 días" },
@@ -106,7 +107,10 @@ const ayudaTodas = computed(() => {
   const ruta = store.fijada !== null ? store.rutaPorId.get(store.fijada)?.nombre : null;
   return `Las ${store.seleccionables.length} salidas a la vista${ruta ? ` de ${ruta}` : ""}${store.hora ? ` a las ${store.hora}` : ""}`;
 });
-const etiquetaDias = computed(() => OPCIONES_DIAS.find((o) => o.v === store.dias)?.l ?? `${store.dias} días`);
+/** Con la grilla, primero «Los que quepan» a lo ancho. */
+const opcionesDias = computed(() => (props.ajustar ? [{ v: "ajustar" as const, l: "Los que quepan" }, ...OPCIONES_DIAS] : OPCIONES_DIAS));
+/** Lo que salta - o +: los días que se ven. */
+const etiquetaDias = computed(() => (store.columnas.length === 1 ? "1 día" : `${store.columnas.length} días`));
 const porciento = computed({ get: () => store.modo === "porciento", set: (v: boolean) => (store.modo = v ? "porciento" : "asientos") });
 const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.eliminar);
 </script>

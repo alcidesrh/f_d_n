@@ -9,7 +9,7 @@ services:
     # cpus: 0.5
     volumes:
       - ./backend:/app
-      - /app/var
+      - backend_var:/app/var
       - ./backend/frankenphp/Caddyfile.dev:/etc/frankenphp/Caddyfile:ro
       - ./backend/frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
       # If you develop on Mac or Windows you can remove the vendor/ directory
@@ -31,7 +31,7 @@ services:
       target: frankenphp_dev
     volumes:
       - ./backend:/app
-      - /app/var
+      - worker_var:/app/var
       - ./backend/frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
     environment:
       XDEBUG_MODE: 'off'
@@ -39,9 +39,20 @@ services:
       # La sincronización con el legado (ADR-042) corre aquí y lo alcanza en el host.
       - host.docker.internal:host-gateway
 
-  worker-pesadas: *worker-dev
+  # Igual que `worker`, cada uno con su propio /app/var.
+  worker-pesadas:
+    <<: *worker-dev
+    volumes:
+      - ./backend:/app
+      - worker_pesadas_var:/app/var
+      - ./backend/frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
 
-  programador: *worker-dev
+  programador:
+    <<: *worker-dev
+    volumes:
+      - ./backend:/app
+      - programador_var:/app/var
+      - ./backend/frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
 
   frontend:
     build:
@@ -69,3 +80,13 @@ services:
 
 ###> symfony/mercure-bundle ###
 ###< symfony/mercure-bundle ###
+
+# /app/var (caché y logs de Symfony) con nombre. El Dockerfile lo declara VOLUME: si queda
+# anónimo, cada `make d` + `make dev` crea uno nuevo y deja el anterior huérfano (llegaron a
+# ser 78, ~21 GB). Para empezar con la caché limpia: `docker volume rm f_d_n_backend_var` (etc.)
+# con los contenedores parados, o `bin/console cache:clear`.
+volumes:
+  backend_var:
+  worker_var:
+  worker_pesadas_var:
+  programador_var:

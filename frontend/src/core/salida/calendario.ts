@@ -1,25 +1,27 @@
 /**
- * Calendario de salidas: un día por fila (de la fecha elegida en adelante),
- * las horas del día en columnas y en cada cruce las salidas de esa hora, con
- * el color de su ruta y lo ocupado (asientos o porciento). Filtro → query de
- * `/api/gestion-salidas/calendario`, la ventana de días, la matriz día × hora,
- * la leyenda de rutas y los totales. Puro.
+ * Calendario de salidas: un día por columna (la fecha elegida en medio), una
+ * fila por cada hora de salida (`HH:MM`) y en cada cruce las salidas de esa
+ * hora, con lo ocupado (asientos o porciento). Filtro → query de
+ * `/api/gestion-salidas/calendario`, la ventana de días (desde la fecha, para
+ * el listado, o alrededor de ella, para la grilla), las filas hora × día, la
+ * leyenda de rutas y los totales. Puro.
  */
 import { aDia, deDia } from "./filtro";
 import { sumarDias } from "./programacion";
 import type { EstadoSalida, RutaCalendario, SalidaCalendario } from "./types";
 
-/** Días visibles, contados desde la fecha elegida. */
+/** Días visibles, contados desde la fecha elegida (o alrededor de ella, en la grilla). */
 export const VENTANAS = [1, 7, 15, 30] as const;
 export type Ventana = (typeof VENTANAS)[number];
+/** Cuántos días se ven: una ventana o, en la grilla, «ajustar» (los que quepan a lo ancho). */
+export type Dias = Ventana | "ajustar";
 
 /** Lo que muestra cada salida: asientos comprometidos o porciento de la capacidad. */
 export type ModoOcupacion = "asientos" | "porciento";
 
 export interface FiltroCalendario {
-  /** Primer día, `AAAA-MM-DD`. */
-  fecha: string;
-  dias: Ventana;
+  /** Los días de la ventana (`AAAA-MM-DD`), en orden. */
+  dias: readonly string[];
   /** Vacío = todos. */
   estados: EstadoSalida[];
   empresa: number | null;
@@ -30,15 +32,25 @@ export interface FiltroCalendario {
 /** Por defecto todo menos las anuladas. */
 export const ESTADOS_CALENDARIO: EstadoSalida[] = ["programada", "abordando", "iniciada", "finalizada"];
 
-/** Días de las filas (`AAAA-MM-DD`): `dias` desde `fecha`, en orden. */
+/** Días de la ventana (`AAAA-MM-DD`): `dias` desde `fecha`, en orden. */
 export function ventana(fecha: string, dias: number): string[] {
   return Array.from({ length: dias }, (_, i) => sumarDias(fecha, i));
 }
 
+/** Días de las columnas de la grilla: `dias` con `fecha` en medio (con un número par, uno más después). */
+export function ventanaCentrada(fecha: string, dias: number): string[] {
+  return ventana(sumarDias(fecha, -Math.floor((dias - 1) / 2)), dias);
+}
+
+/** Cuántas columnas de `columna` px caben en `ancho` px: impar (la fecha queda en medio) y al menos una. */
+export function diasQueCaben(ancho: number, columna: number): number {
+  const n = Math.max(1, Math.floor(ancho / columna));
+  return n % 2 ? n : n - 1;
+}
+
 /** Query de `/gestion-salidas/calendario`: el rango de la ventana y el resto del filtro (estado vacío = todos). */
 export function aQueryCalendario(f: FiltroCalendario): string {
-  const dias = ventana(f.fecha, f.dias);
-  const q = new URLSearchParams({ desde: dias[0]!, hasta: dias[dias.length - 1]!, estado: f.estados.join(",") });
+  const q = new URLSearchParams({ desde: f.dias[0]!, hasta: f.dias[f.dias.length - 1]!, estado: f.estados.join(",") });
   if (f.empresa) q.set("empresa", String(f.empresa));
   if (f.ruta) q.set("ruta", String(f.ruta));
   if (f.bus) q.set("bus", String(f.bus));
@@ -69,18 +81,32 @@ export function nivel(s: Pick<SalidaCalendario, "vendidos" | "capacidad">): "vac
   return f >= 1 ? "llena" : f >= 0.8 ? "alta" : f < 0.25 ? "vacia" : "media";
 }
 
+/** Una fila de la grilla: una hora local (`HH:MM`) y, por día (`AAAA-MM-DD`), las salidas a esa hora. */
+export interface FilaCalendario {
+  hora: string;
+  celdas: Map<string, SalidaCalendario[]>;
+}
+
 /**
- * Salidas por día y hora local: `dia → [24 listas]`, cada lista por minuto
- * y, a la misma hora, por ruta. Solo los días de `dias`.
+ * Filas de la grilla: cada hora local (`HH:MM`) con al menos una salida en
+ * alguno de los `dias`, de la más temprana a la más tardía; en cada celda,
+ * las salidas por ruta. Las de otros días no cuentan.
  */
-export function matriz(items: readonly SalidaCalendario[], dias: readonly string[]): Map<string, SalidaCalendario[][]> {
-  const m = new Map(dias.map((d) => [d, Array.from({ length: 24 }, () => [] as SalidaCalendario[])]));
+export function filasPorHora(items: readonly SalidaCalendario[], dias: readonly string[]): FilaCalendario[] {
+  const enVentana = new Set(dias);
+  const porHora = new Map<string, Map<string, SalidaCalendario[]>>();
   for (const s of items) {
-    const f = new Date(s.fecha);
-    m.get(aDia(f))?.[f.getHours()]!.push(s);
+    const dia = aDia(new Date(s.fecha));
+    if (!enVentana.has(dia)) continue;
+    const hora = horaMinuto(s.fecha);
+    let celdas = porHora.get(hora);
+    if (!celdas) porHora.set(hora, (celdas = new Map()));
+    const lista = celdas.get(dia);
+    if (lista) lista.push(s);
+    else celdas.set(dia, [s]);
   }
-  for (const horas of m.values()) for (const lista of horas) lista.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.rutaId - b.rutaId || a.id - b.id);
-  return m;
+  for (const celdas of porHora.values()) for (const lista of celdas.values()) lista.sort((a, b) => a.rutaId - b.rutaId || a.id - b.id);
+  return [...porHora].sort(([a], [b]) => a.localeCompare(b)).map(([hora, celdas]) => ({ hora, celdas }));
 }
 
 export interface Totales {
@@ -153,13 +179,13 @@ export function leyenda(items: readonly SalidaCalendario[], rutas: readonly Ruta
 /** «GUA → SEP» con las siglas; si faltan, los nombres. */
 export const puntas = (r: Pick<RutaCalendario, "origen" | "destino" | "origenAlias" | "destinoAlias">) => `${r.origenAlias || r.origen || "?"} → ${r.destinoAlias || r.destino || "?"}`;
 
-/** Dónde cae `ahora` en el calendario: el día, la hora y qué fracción de esa hora pasó. */
-export function ahoraEn(ahora: Date): { dia: string; hora: number; fraccion: number } {
-  return { dia: aDia(ahora), hora: ahora.getHours(), fraccion: (ahora.getMinutes() * 60 + ahora.getSeconds()) / 3600 };
+/** Dónde cae `ahora` en el calendario: el día y la hora (`HH:MM`). */
+export function ahoraEn(ahora: Date): { dia: string; hora: string } {
+  return { dia: aDia(ahora), hora: horaMinuto(ahora) };
 }
 
-/** Hora local de una fecha ISO, `HH:MM`. */
-export function horaMinuto(iso: string): string {
+/** Hora local de una fecha (ISO), `HH:MM`. */
+export function horaMinuto(iso: string | Date): string {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }

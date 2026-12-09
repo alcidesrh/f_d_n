@@ -1,12 +1,12 @@
 <!--
   El calendario de salidas listo para una pantalla: los controles (fecha,
-  días, hora, empresa), la leyenda de rutas, los avisos y la grilla (días en
-  filas, horas en columnas). Lo usan las salidas (como grilla o solo como
-  filtro del listado, `grilla=false`) y los boletos (pulsar una salida filtra
-  sus boletos).
+  días, hora, empresa), la leyenda de rutas, los avisos y la grilla (un día
+  por columna con la fecha en medio, una fila por hora de salida). Lo usan
+  las salidas (como grilla o solo como filtro del listado, `grilla=false`) y
+  los boletos (pulsar una salida filtra sus boletos).
 
-  Al montarse vuelve a hoy (o a `?fecha=AAAA-MM-DD`) con un día y la hora
-  actual a la vista; cualquier cambio del filtro vuelve a pedir y la fecha
+  Al montarse vuelve a hoy (o a `?fecha=AAAA-MM-DD`) con un día (en la grilla,
+  los que quepan) y la hora actual a la vista; cualquier cambio del filtro vuelve a pedir y la fecha
   elegida queda en la URL. Se refresca solo cada minuto. Pulsar una salida
   emite `abrir` (en modo selección, la marca); `eliminar` pide borrar las
   marcadas. Sin `ocupacion` no se ofrece verla en porciento (siempre en
@@ -17,7 +17,7 @@
 <template>
   <div ref="raiz" class="flex flex-col gap-3">
     <div ref="cabecera" class="flex flex-col gap-3">
-      <ControlesCalendario :dias="dias" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
+      <ControlesCalendario :dias="dias" :ajustar="grilla" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
         ><slot /><template v-if="$slots.abajo" #abajo><slot name="abajo" /></template
       ></ControlesCalendario>
       <LeyendaRutas />
@@ -78,13 +78,19 @@ async function cargarYCentrar() {
 /** Hasta la primera carga los cambios del filtro no piden nada (la hace `onMounted`). */
 let listo = false
 
-// Cualquier cambio del filtro vuelve a pedir; uno de fecha o de días, además, lleva la hora a la vista.
+/** Con la grilla, los días van alrededor de la fecha y por defecto son los que quepan; sin ella, uno. */
+function aplicarVista() {
+  store.grilla = props.grilla
+  store.dias = props.grilla ? 'ajustar' : 1
+}
+
+// Cualquier cambio del filtro vuelve a pedir; uno de los días (la fecha, cuántos, lo que cabe), además, lleva la hora a la vista.
 watch(
-  () => JSON.stringify({ ...store.filtro, fecha: undefined, dias: undefined }),
+  () => JSON.stringify({ ...store.filtro, dias: undefined }),
   () => listo && void store.cargar(),
 )
 watch(
-  () => store.dias,
+  () => store.columnas.join(),
   () => listo && void cargarYCentrar(),
 )
 watch(
@@ -93,15 +99,13 @@ watch(
 )
 watch(
   () => store.fecha,
-  async (fecha) => {
-    void router.replace({ query: { ...route.query, fecha: fecha === aDia(new Date()) ? undefined : fecha } })
-    if (listo) await cargarYCentrar()
-  },
+  (fecha) => void router.replace({ query: { ...route.query, fecha: fecha === aDia(new Date()) ? undefined : fecha } }),
 )
 // Al volver a mostrar la grilla (otra vista de la pantalla), se mide y la hora queda a la vista.
 watch(
   () => props.grilla,
   async (v) => {
+    aplicarVista()
     if (!v) return
     await nextTick()
     medir()
@@ -114,6 +118,8 @@ const fechaPedida = () => {
   const f = String(route.query.fecha ?? '')
   return /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : null
 }
+// Con la página conservada al cambiar la URL (`meta.conservar`), un enlace a otra `?fecha=` lleva a ese día.
+watch(fechaPedida, (f) => listo && f && f !== store.fecha && store.irA(f))
 
 /** Lo de arriba de la grilla cambia de alto (filtros abiertos, leyenda): la grilla se ajusta. */
 let observador: ResizeObserver | null = null
@@ -128,7 +134,7 @@ onMounted(async () => {
   const pedida = fechaPedida()
   // Sin `?fecha=`, hoy y la hora actual (aunque la última visita haya quedado en otra fecha).
   store.hoy()
-  store.dias = 1
+  aplicarVista()
   if (pedida) store.irA(pedida)
   await cargarYCentrar()
   listo = true

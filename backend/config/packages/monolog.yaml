@@ -5,9 +5,11 @@ monolog:
 when@dev:
     monolog:
         handlers:
+            # Un archivo por día (dev-AAAA-MM-DD.log), solo los últimos 3: en debug crecía sin límite.
             main:
-                type: stream
+                type: rotating_file
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
+                max_files: 3
                 level: debug
                 channels: ["!event"]
             console:
