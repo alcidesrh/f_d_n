@@ -5,26 +5,26 @@
   Contenido angosto: una columna; desde 40rem: croquis a la izquierda.
 -->
 <template>
-  <Dialog :visible="!!salida" modal :header="`Salida #${salida?.id ?? ''}`" class="w-[min(60rem,calc(100vw-1rem))]" @update:visible="(v: boolean) => !v && emit('cerrar')">
+  <Dialog :visible="!!salida" modal class="w-[min(60rem,calc(100vw-1rem))]" @update:visible="(v: boolean) => !v && emit('cerrar')">
+    <template #header>
+      <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span class="p-dialog-title">Salida #{{ salida?.id ?? '' }}</span>
+        <span v-if="detalle" class="text-lg font-semibold text-muted-color">{{ detalle.ruta.nombre }}</span>
+        <Tag v-if="detalle?.ventaPausada" value="Venta pausada" severity="danger" class="self-center" />
+      </div>
+    </template>
     <div v-if="error" class="flex flex-col items-start gap-2">
       <Message severity="error" :closable="false">{{ error }}</Message>
       <Button label="Reintentar" size="small" text @click="cargar" />
     </div>
     <Skeleton v-else-if="!detalle" height="22rem" />
     <div v-else class="@container flex flex-col gap-4">
-      <header class="flex flex-col gap-3">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="text-lg font-semibold">{{ detalle.ruta.nombre }}</div>
-          <div class="flex flex-wrap gap-1">
-            <Tag v-if="detalle.ventaPausada" value="Venta pausada" severity="danger" />
-            <Tag :value="etiquetaEstado(detalle.estado).etiqueta" :severity="etiquetaEstado(detalle.estado).severidad" />
-          </div>
-        </div>
-        <dl class="!p-3 m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm @2xl:grid-cols-4">
-          <div class="col-span-2"><dt class="text-xs text-muted-color">Salida</dt><dd class="m-0 first-letter:uppercase">{{ fechaHora(detalle.salida) }}</dd></div>
+      <header>
+        <dl class="!p-3 m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm @2xl:grid-cols-[max-content_1fr_1fr_max-content]">
+          <div class="col-span-2 @2xl:col-span-1"><dt class="text-xs text-muted-color">Salida</dt><dd class="m-0 first-letter:uppercase">{{ fechaHora(detalle.salida) }}</dd></div>
           <div><dt class="text-xs text-muted-color">Empresa</dt><dd class="m-0">{{ detalle.empresa?.nombre ?? '—' }}</dd></div>
           <div><dt class="text-xs text-muted-color">Bus</dt><dd class="m-0">{{ detalle.bus ? detalle.bus.codigo : 'Sin bus' }}<span v-if="detalle.bus?.gama" class="text-muted-color"> · {{ detalle.bus.gama }}</span></dd></div>
-          <div class="col-span-2"><dt class="text-xs text-muted-color">Programada por</dt><dd class="m-0">{{ detalle.creadaPor ?? 'Sistema anterior' }}<div v-if="detalle.creadaEn" class="text-xs text-muted-color">{{ fechaCorta(detalle.creadaEn) }}</div></dd></div>
+          <div class="col-span-2 @2xl:col-span-1"><dt class="text-xs text-muted-color">Programada por</dt><dd class="m-0">{{ detalle.creadaPor ?? 'Sistema anterior' }}<div v-if="detalle.creadaEn" class="text-xs text-muted-color">{{ fechaCorta(detalle.creadaEn) }}</div></dd></div>
         </dl>
       </header>
 
@@ -74,7 +74,6 @@ import AsientoOcupadoPopover from '@/shared/bus-map/AsientoOcupadoPopover.vue'
 import BusMap from '@/shared/bus-map/BusMap.vue'
 import BusMapLegend, { type ItemLeyenda } from '@/shared/bus-map/BusMapLegend.vue'
 import BoletosSalidaPanel from './BoletosSalidaPanel.vue'
-import { etiquetaEstado } from '@/core/salida/filtro'
 import { fetchDetalle } from '@/core/salida/api'
 import type { DetalleSalida, SalidaFila, TipoManifiesto } from '@/core/salida/types'
 import type { AsientoCroquis } from '@/core/croquis/types'
