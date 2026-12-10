@@ -2,8 +2,9 @@
   Editar una salida programada: ruta, bus (por distribución de asientos) y
   fecha/hora. Con asientos vendidos solo se cambia el bus, por otro con la
   misma distribución: los boletos pasan al mismo número (ADR-031). Con
-  propagación, las futuras idénticas toman la ruta, el bus y la hora
-  (cada una conserva su día). Emite `hecho` con el resultado del backend.
+  «Propagar cambios», las futuras idénticas toman la ruta y el bus y se
+  corren lo mismo que esta (los días que se movió, a la hora nueva). Emite
+  `hecho` con el resultado del backend.
 -->
 <template>
   <Dialog :visible="!!salida" modal header="Editar salida" class="w-[min(32rem,calc(100vw-1rem))]" @update:visible="(v: boolean) => !v && emit('cerrar')">
@@ -32,8 +33,8 @@
         <span class="text-xs font-medium text-muted-color">Fecha y hora</span>
         <DatePicker v-model="fecha" date-format="dd/mm/yy" show-time hour-format="24" :step-minute="5" show-icon fluid />
       </label>
-      <PropagacionOpcion v-model="propagar" :salida-id="salida.id" verbo="cambiará" />
-      <p v-if="propagar" class="m-0 text-xs text-muted-color">Las idénticas conservan su día y toman la ruta, el bus y la hora nuevos.</p>
+      <PropagacionOpcion v-model="propagar" :salida-id="salida.id" verbo="cambiará" etiqueta="Propagar cambios" />
+      <p v-if="propagar" class="m-0 text-xs text-muted-color">{{ ayudaPropagar }}</p>
     </div>
     <template #footer>
       <Button label="Cancelar" severity="secondary" text @click="emit('cerrar')" />
@@ -44,7 +45,7 @@
 
 <script setup lang="ts">
 import { editarSalida } from '@/core/salida/api'
-import { aFechaHora } from '@/core/salida/filtro'
+import { aFechaHora, corrimiento } from '@/core/salida/filtro'
 import type { BusOpcion, CambioSalida, OpcionesSalidas, ResultadoOperacion, SalidaFila } from '@/core/salida/types'
 import { notify } from '@/core/notify'
 import { busesPara } from '@/core/salida/buses'
@@ -110,6 +111,12 @@ const cambio = computed<CambioSalida | null>(() => {
   const f = aFechaHora(fecha.value)
   if (f !== aFechaHora(new Date(s.fecha))) c.fecha = f
   return Object.keys(c).length > 1 ? c : null
+})
+
+/** Qué les pasa a las idénticas con los cambios de ahora. */
+const ayudaPropagar = computed(() => {
+  const corre = props.salida && fecha.value ? corrimiento(new Date(props.salida.fecha), fecha.value) : null
+  return corre ? `Las idénticas toman la ruta y el bus nuevos y se corren igual: ${corre}.` : 'Las idénticas toman la ruta y el bus nuevos; su fecha no cambia.'
 })
 
 async function guardar() {

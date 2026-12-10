@@ -75,7 +75,8 @@ final class GestionSalidas
 
     /**
      * `$datos`: `{ rutaId?, busId?, fecha?: AAAA-MM-DDTHH:MM }`. La salida
-     * toma la fecha completa; las idénticas conservan su día y toman la hora.
+     * toma la fecha completa; las idénticas se corren lo mismo (los días que
+     * se movió, a la hora nueva: `FirmaSalida::corrida`).
      * A las que tienen asientos solo se les cambia el bus, y solo por uno
      * con la misma distribución (los asientos pasan por número).
      *
@@ -103,7 +104,7 @@ final class GestionSalidas
 
             $nuevas = [];
             foreach ($objetivos as $s) {
-                $nuevas[$s->getId()] = $s === $salida ? \DateTime::createFromInterface($fecha) : FirmaSalida::conHora($s->getFecha(), $fecha);
+                $nuevas[$s->getId()] = $s === $salida ? \DateTime::createFromInterface($fecha) : FirmaSalida::corrida($s->getFecha(), $salida->getFecha(), $fecha);
             }
             // Las que se van a mover no cuentan en la agenda del bus; las que tienen asientos se quedan donde están.
             $seMueven = array_diff(array_keys($nuevas), array_keys($this->vendidos->porSalida(array_keys($nuevas))));

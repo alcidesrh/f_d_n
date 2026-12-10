@@ -15,7 +15,11 @@
       <template v-else>
         <div class="flex items-start gap-2">
           <Checkbox v-model="propagar" binary :input-id="`prop-${salidaId}`" />
-          <label :for="`prop-${salidaId}`" class="text-sm">
+          <label v-if="etiqueta" :for="`prop-${salidaId}`" class="flex flex-col text-sm">
+            <span>{{ etiqueta }} ({{ info.identicas }} {{ info.identicas === 1 ? 'salida' : 'salidas' }})</span>
+            <span class="text-xs text-muted-color">Las futuras de la misma empresa, ruta, bus y hora, hasta el {{ dia(info.ultima!) }}</span>
+          </label>
+          <label v-else :for="`prop-${salidaId}`" class="text-sm">
             {{ capital(verbo) }} también las <b>{{ info.identicas }}</b> salida(s) futuras idénticas
             <span class="text-muted-color">(misma ruta, bus y hora, hasta el {{ dia(info.ultima!) }})</span>
           </label>
@@ -32,7 +36,8 @@
 import { fetchPropagacion } from '@/core/salida/api'
 import type { Propagacion } from '@/core/salida/types'
 
-const props = defineProps<{ salidaId: number; verbo: string }>()
+/** Con `etiqueta`, la casilla dice «{etiqueta} (N salidas)» en vez de «{Verbo} también las N…». */
+const props = defineProps<{ salidaId: number; verbo: string; etiqueta?: string }>()
 const propagar = defineModel<boolean>({ default: false })
 const info = ref<Propagacion | null>(null)
 

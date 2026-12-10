@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aFechaHora, aQuery, filtroInicial, filtrosActivos } from '../filtro'
+import { aFechaHora, aQuery, corrimiento, filtroInicial, filtrosActivos } from '../filtro'
 import { aEsquema, aPayload, automatizacion, conEsquema, diasProgramados, difiereDeEsquema, errores, fechaHasta, formInicial, redondearHora, totalSalidas, type ProgramadorForm } from '../programacion'
 import { agruparRutas } from '../rutas'
 import { omitidasPorMotivo, resumen } from '../resultado'
@@ -143,6 +143,15 @@ describe('filtro de salidas', () => {
 
   it('fecha y hora local para la edición', () => {
     expect(aFechaHora(new Date(2026, 11, 20, 9, 5))).toBe('2026-12-20T09:05')
+  })
+
+  it('las idénticas se corren los días que se movió la salida, a la hora nueva', () => {
+    const antes = new Date(2026, 11, 20, 6, 30)
+    expect(corrimiento(antes, new Date(2026, 11, 20, 6, 30))).toBeNull()
+    expect(corrimiento(antes, new Date(2026, 11, 20, 9, 15))).toBe('a las 09:15, cada una en su día')
+    expect(corrimiento(antes, new Date(2026, 11, 22, 6, 30))).toBe('2 días después, a las 06:30')
+    expect(corrimiento(antes, new Date(2026, 11, 19, 23, 0))).toBe('1 día antes, a las 23:00')
+    expect(corrimiento(antes, new Date(2027, 0, 2, 6, 30))).toBe('13 días después, a las 06:30')
   })
 })
 

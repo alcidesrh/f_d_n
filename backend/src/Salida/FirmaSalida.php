@@ -22,9 +22,16 @@ final class FirmaSalida
         return self::de($s->getRuta()?->getId(), $s->getBus()?->getId(), $s->getEmpresa()?->getId(), $s->getFecha());
     }
 
-    /** La fecha `$dia` con la hora y minutos de `$hora`. */
-    public static function conHora(\DateTimeInterface $dia, \DateTimeInterface $hora): \DateTime
+    /**
+     * La fecha de una idéntica cuando la salida pasa de `$antes` a
+     * `$despues`: se corre los mismos días de calendario y toma la hora
+     * nueva (como comparten la hora, es sumarle la diferencia).
+     */
+    public static function corrida(\DateTimeInterface $fecha, \DateTimeInterface $antes, \DateTimeInterface $despues): \DateTime
     {
-        return \DateTime::createFromInterface($dia)->setTime((int) $hora->format("H"), (int) $hora->format("i"));
+        $dia = static fn(\DateTimeInterface $f) => \DateTimeImmutable::createFromInterface($f)->setTime(0, 0);
+        $dias = (int) $dia($antes)->diff($dia($despues))->format("%r%a");
+
+        return \DateTime::createFromInterface($fecha)->modify(sprintf("%+d days", $dias))->setTime((int) $despues->format("H"), (int) $despues->format("i"));
     }
 }

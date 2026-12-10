@@ -18,7 +18,7 @@
 <template>
   <div ref="raiz" class="flex flex-col gap-3">
     <div ref="cabecera" class="flex flex-col gap-3">
-      <ControlesCalendario :dias="dias" :ajustar="grilla" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
+      <ControlesCalendario :dias="dias" :grilla="grilla" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
         ><slot /><template v-if="$slots.abajo" #abajo><slot name="abajo" /></template
       ></ControlesCalendario>
       <LeyendaRutas />
@@ -81,10 +81,11 @@ async function cargarYCentrar() {
 /** Hasta la primera carga los cambios del filtro no piden nada (la hace `onMounted`). */
 let listo = false
 
-/** Con la grilla, los días van alrededor de la fecha y por defecto son los que quepan; sin ella, uno. */
+/** Con la grilla, los días van alrededor de la fecha y son los que quepan, sin hora exacta (no se ofrece); sin ella, uno. */
 function aplicarVista() {
   store.grilla = props.grilla
   store.dias = props.grilla ? 'ajustar' : 1
+  if (props.grilla) store.hora = null
 }
 
 // Cualquier cambio del filtro vuelve a pedir; uno de los días (la fecha, cuántos, lo que cabe), además, lleva la hora a la vista.

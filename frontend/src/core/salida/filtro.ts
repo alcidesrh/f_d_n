@@ -102,6 +102,20 @@ export function redondearMinutos(d: Date, paso = 5): Date {
 /** `Date` local → `AAAA-MM-DDTHH:MM` (lo que espera la edición de una salida). */
 export const aFechaHora = (d: Date) => `${aDia(d)}T${dos(d.getHours())}:${dos(d.getMinutes())}`
 
+/**
+ * Cuánto se corren las idénticas al editar una salida de `antes` a `despues`
+ * (ADR-024): los días de calendario que se movió y la hora nueva, como
+ * «2 días después, a las 09:30» o, en el mismo día, «a las 09:30, cada una
+ * en su día». Null si no se mueve.
+ */
+export function corrimiento(antes: Date, despues: Date): string | null {
+  const dias = Math.round((deDia(aDia(despues)).getTime() - deDia(aDia(antes)).getTime()) / 86_400_000)
+  const hora = aFechaHora(despues).slice(11)
+  if (!dias) return hora === aFechaHora(antes).slice(11) ? null : `a las ${hora}, cada una en su día`
+  const n = Math.abs(dias)
+  return `${n} ${n === 1 ? 'día' : 'días'} ${dias > 0 ? 'después' : 'antes'}, a las ${hora}`
+}
+
 /** `HH:MM` de una fecha ISO, en hora local. */
 export const horaDe = (iso: string) => {
   const d = new Date(iso)

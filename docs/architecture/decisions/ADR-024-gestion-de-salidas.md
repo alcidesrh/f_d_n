@@ -31,7 +31,7 @@ Nombre, trayecto, intervalo y horas con su bus; sin fechas (los días se eligen 
 
 - **Idénticas** (`FirmaSalida`): mismo trayecto, bus, empresa y hora del día; solo cambia el día. Se propagan solo a las futuras que siguen programadas.
 - Las salidas afectadas se bloquean (`PESSIMISTIC_WRITE`, como en la venta) y se recuentan los **asientos comprometidos** (`AsientosVendidos`: boletos vivos + reservas web vigentes). Las que tienen alguno no se tocan y vuelven en `omitidas` (`motivo: asientos`) para que el usuario reasigne o anule esos asientos a mano; lo mismo para la propia salida.
-- Editar: la salida toma la fecha completa; las idénticas conservan su día y toman la hora, el trayecto y el bus. Si el bus queda en otro viaje a esa hora: `omitidas` con `motivo: conflicto`.
+- Editar: la salida toma la fecha completa; las idénticas se corren lo mismo (los días de calendario que se movió la salida, a la hora nueva: `FirmaSalida::corrida`) y toman el trayecto y el bus. Si el bus queda en otro viaje a esa hora: `omitidas` con `motivo: conflicto`.
 - Anular = estado `cancelada` (sigue en la base de datos). Solo desde `programada`.
 - Eliminar: solo programadas o canceladas, y nunca con historial de boletos (aunque estén anulados; `motivo: historial` → se anula).
 - `GET /{id}/propagacion` dice de antemano cuántas idénticas hay y cuántas tienen asientos.

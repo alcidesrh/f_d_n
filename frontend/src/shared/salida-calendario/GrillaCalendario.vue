@@ -6,9 +6,9 @@
   ruta sobre el color de su empresa; con el interruptor «Ocupación», también
   lo ocupado (asientos o porciento) y una barra de fondo que se llena con la
   ocupación. El alto de la fila lo da la celda con más salidas. Las
-  columnas tienen un ancho fijo: con «Los que quepan» son tantas como entran a
-  lo ancho (lo mide la grilla, `store.caben`) y se reparten el sobrante. Una
-  línea entre las filas marca el ahora.
+  columnas tienen un ancho fijo: son tantas como entran a lo ancho (lo mide
+  la grilla, `store.caben`) y se reparten el sobrante. Una línea entre las
+  filas marca el ahora. Las de días pasados se ven igual que las demás.
 
   Pulsar una ficha emite `abrir` (la pantalla ofrece sus acciones) o, en
   modo selección, la marca o desmarca. Al pasar sobre una ruta de la leyenda se atenúan las demás fichas;
@@ -458,11 +458,6 @@ defineExpose({ centrar });
 .chip--atrasada::after {
   background: var(--c-warning);
 }
-.chip--finalizada {
-  filter: saturate(0.35);
-  opacity: 0.75;
-}
-.chip--finalizada.chip--atenuada,
 .chip--cancelada.chip--atenuada {
   opacity: 0.15;
 }

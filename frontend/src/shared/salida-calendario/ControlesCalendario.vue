@@ -3,9 +3,9 @@
   fecha en adelante, o en la grilla alrededor de ella; las flechas de los
   lados pasan al día anterior o al siguiente; el botón de al lado vuelve a
   hoy; con `vaciable`, se limpia y queda sin fecha: `v-model:sin-fecha`),
-  cuántos días se ven (con `ajustar`, también «Los que quepan»; `dias` lo
-  oculta, y también las flechas), una hora exacta (solo
-  las salidas a esa hora, en todos los días), si se ve lo ocupado de cada
+  cuántos días se ven (`dias` lo oculta, y también las flechas), una hora
+  exacta (solo las salidas a esa hora, en todos los días; con `grilla` no se
+  ofrecen ni los días, que son los que caben, ni la hora), si se ve lo ocupado de cada
   salida («Ocupación», apagado por defecto) y, encendido, en asientos o en
   porciento, la empresa y la selección de salidas para eliminarlas («Todas»
   marca las que cumplen el filtro y la ruta fijada en la leyenda).
@@ -31,9 +31,9 @@
         </Button>
       </div>
 
-      <Select v-if="dias" v-model="store.dias" :options="opcionesDias" option-label="l" option-value="v" size="small" :class="ajustar ? 'w-[12rem]' : 'w-[7.5rem]'" aria-label="Días visibles" />
+      <Select v-if="dias && !grilla" v-model="store.dias" :options="OPCIONES_DIAS" option-label="l" option-value="v" size="small" class="w-[7.5rem]" aria-label="Días visibles" />
 
-      <Select v-model="store.hora" :options="horas" option-label="l" option-value="v" filter show-clear size="small" class="w-[9rem]" placeholder="Todas las horas" empty-message="Sin salidas" empty-filter-message="Ninguna" aria-label="Hora de salida">
+      <Select v-if="!grilla" v-model="store.hora" :options="horas" option-label="l" option-value="v" filter show-clear size="small" class="w-[9rem]" placeholder="Todas las horas" empty-message="Sin salidas" empty-filter-message="Ninguna" aria-label="Hora de salida">
         <template #dropdownicon><icon name="schedule-outline" /></template>
       </Select>
 
@@ -78,7 +78,7 @@ import { type Dias, horaMinuto } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
 import { useCalendarioSalidasStore } from "./store";
 
-const props = withDefaults(defineProps<{ dias?: boolean; ajustar?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean }>(), { dias: true, ajustar: false, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false });
+const props = withDefaults(defineProps<{ dias?: boolean; grilla?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean }>(), { dias: true, grilla: false, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false });
 /** Con `vaciable`, la fecha se puede limpiar (sin fecha: cualquier día). */
 const sinFecha = defineModel<boolean>("sinFecha", { default: false });
 const emit = defineEmits<{ hoy: []; eliminar: [] }>();
@@ -113,8 +113,6 @@ const ayudaTodas = computed(() => {
   const rango = store.rango ? ` de ${store.rango.desde} a ${store.rango.hasta}` : "";
   return `Las ${store.seleccionables.length} salidas a la vista${ruta ? ` de ${ruta}` : ""}${store.hora ? ` a las ${store.hora}` : rango}`;
 });
-/** Con la grilla, primero «Los que quepan» a lo ancho. */
-const opcionesDias = computed(() => (props.ajustar ? [{ v: "ajustar" as const, l: "Los que quepan" }, ...OPCIONES_DIAS] : OPCIONES_DIAS));
 const porciento = computed({ get: () => store.modo === "porciento", set: (v: boolean) => (store.modo = v ? "porciento" : "asientos") });
 const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.eliminar);
 </script>

@@ -30,7 +30,7 @@ export const useCalendarioSalidasStore = defineStore(
     /** Solo las de este rango de horas (la línea de tiempo sobre la grilla; filtra solo con ella a la vista); null = todo el día. */
     const rango = ref<RangoHoras | null>(null)
     const dias = ref<Dias>(1)
-    /** La grilla a la vista: los días van alrededor de la fecha y «ajustar» se puede elegir. */
+    /** La grilla a la vista: los días van alrededor de la fecha y son los que caben («ajustar»). */
     const grilla = ref(false)
     /** Cuántos días caben a lo ancho de la grilla (impar). */
     const caben = ref(1)

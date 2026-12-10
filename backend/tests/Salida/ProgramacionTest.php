@@ -131,8 +131,25 @@ final class ProgramacionTest extends TestCase
         $this->assertNotSame($lunes, FirmaSalida::de(7, 3, 1, new \DateTimeImmutable("2026-10-12 06:30")));
         $this->assertNotSame($lunes, FirmaSalida::de(8, 2, 1, new \DateTimeImmutable("2026-10-12 06:30")));
         $this->assertNotSame($lunes, FirmaSalida::de(7, null, 1, new \DateTimeImmutable("2026-10-12 06:30")));
+    }
 
-        $this->assertSame("2026-10-12 14:45", FirmaSalida::conHora(new \DateTime("2026-10-12 06:30"), new \DateTime("2026-10-05 14:45"))->format("Y-m-d H:i"));
+    /** La idéntica se corre lo mismo que la salida: los mismos días y la hora nueva. */
+    #[DataProvider("corridas")]
+    public function testIdenticaSeCorreLoMismoQueLaSalida(string $antes, string $despues, string $esperada): void
+    {
+        $corrida = FirmaSalida::corrida(new \DateTime("2026-10-12 06:30"), new \DateTime($antes), new \DateTime($despues));
+
+        $this->assertSame($esperada, $corrida->format("Y-m-d H:i"));
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function corridas(): iterable
+    {
+        yield "solo la hora" => ["2026-10-05 06:30", "2026-10-05 14:45", "2026-10-12 14:45"];
+        yield "dos días después" => ["2026-10-05 06:30", "2026-10-07 06:30", "2026-10-14 06:30"];
+        yield "un día antes y otra hora" => ["2026-10-05 06:30", "2026-10-04 08:00", "2026-10-11 08:00"];
+        yield "cruza la medianoche" => ["2026-10-05 06:30", "2026-10-04 23:15", "2026-10-11 23:15"];
+        yield "cruza el fin de mes" => ["2026-10-05 06:30", "2026-11-02 06:30", "2026-11-09 06:30"];
     }
 
     public function testFiltroPorDefectoOmiteFinalizadasYCanceladas(): void
