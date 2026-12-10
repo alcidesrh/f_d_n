@@ -36,12 +36,12 @@ class SalidasEnRecorrido
     public function buscar(\DateTimeInterface $desde, \DateTimeInterface $ahora, \DateTimeInterface $adelanto): array
     {
         $qb = $this->em->createQueryBuilder();
-        $vigente = $this->em->createQueryBuilder()
-            ->select('1')
-            ->from(BoletoAsiento::class, 'bo')
-            ->where('bo.salida = s')
-            ->andWhere('bo.estado IN (:vigentes)')
-            ->getDQL();
+        $conBoletos = $this->conBoletosVigentes($desde, $ahora);
+        $salio = $qb->expr()->orX('s.estado = :iniciada AND s.fecha <= :adelanto');
+        if ([] !== $conBoletos) {
+            $salio->add('s.id IN (:conBoletos)');
+            $qb->setParameter('conBoletos', $conBoletos);
+        }
 
         $salidas = $qb->select('s', 'r', 'b', 'e')
             ->from(Salida::class, 's')
@@ -49,16 +49,10 @@ class SalidasEnRecorrido
             ->join('s.bus', 'b')
             ->leftJoin('s.empresa', 'e')
             ->where('s.fecha >= :desde')
-            ->andWhere($qb->expr()->orX(
-                's.estado = :iniciada AND s.fecha <= :adelanto',
-                's.estado IN (:programadas) AND s.fecha <= :ahora AND EXISTS (' . $vigente . ')',
-            ))
+            ->andWhere($salio)
             ->setParameter('desde', \DateTime::createFromInterface($desde))
-            ->setParameter('ahora', \DateTime::createFromInterface($ahora))
             ->setParameter('adelanto', \DateTime::createFromInterface($adelanto))
             ->setParameter('iniciada', EstadoSalida::INICIADA)
-            ->setParameter('programadas', [EstadoSalida::PROGRAMADA, EstadoSalida::ABORDANDO])
-            ->setParameter('vigentes', [EstadoBoletoAsiento::EMITIDO, EstadoBoletoAsiento::CHEQUEADO, EstadoBoletoAsiento::TRANSITO])
             ->orderBy('s.fecha')
             ->getQuery()
             ->getResult();
@@ -70,6 +64,42 @@ class SalidasEnRecorrido
         }
 
         return $out;
+    }
+
+    /**
+     * Ids de las salidas programadas o abordando con hora entre `$desde` y `$ahora` que tienen
+     * algún boleto vigente. En dos pasos a propósito: con un `EXISTS` en la consulta de las
+     * salidas, PostgreSQL prefería recorrer todos los boletos vigentes (~170 mil) para armar
+     * un hash (~160 ms) en vez de buscar los de unos cientos de salidas por su índice.
+     *
+     * @return list<int>
+     */
+    private function conBoletosVigentes(\DateTimeInterface $desde, \DateTimeInterface $ahora): array
+    {
+        $candidatas = $this->em->createQueryBuilder()
+            ->select('s.id')
+            ->from(Salida::class, 's')
+            ->where('s.fecha >= :desde')
+            ->andWhere('s.fecha <= :ahora')
+            ->andWhere('s.estado IN (:programadas)')
+            ->setParameter('desde', \DateTime::createFromInterface($desde))
+            ->setParameter('ahora', \DateTime::createFromInterface($ahora))
+            ->setParameter('programadas', [EstadoSalida::PROGRAMADA, EstadoSalida::ABORDANDO])
+            ->getQuery()
+            ->getSingleColumnResult();
+        if ([] === $candidatas) {
+            return [];
+        }
+
+        return array_map('intval', $this->em->createQueryBuilder()
+            ->select('DISTINCT IDENTITY(bo.salida)')
+            ->from(BoletoAsiento::class, 'bo')
+            ->where('bo.salida IN (:salidas)')
+            ->andWhere('bo.estado IN (:vigentes)')
+            ->setParameter('salidas', $candidatas)
+            ->setParameter('vigentes', [EstadoBoletoAsiento::EMITIDO, EstadoBoletoAsiento::CHEQUEADO, EstadoBoletoAsiento::TRANSITO])
+            ->getQuery()
+            ->getSingleColumnResult());
     }
 
     /**
