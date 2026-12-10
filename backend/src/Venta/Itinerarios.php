@@ -68,17 +68,36 @@ final class Itinerarios implements ResetInterface
                 "precision" => PrecisionHora::from((string) $f["precision"]),
             ];
         }
+        // Los trayectos entre los enclaves de estas salidas (uno por par, ADR-012) y, en PHP, los
+        // pares en orden de cada una. La autounión de `salida_parada` en SQL recorría la tabla
+        // entera con cientos de salidas (45 ms con 400).
+        $enclaves = [];
+        foreach ($paradas as $lista) {
+            foreach ($lista as $e) {
+                $enclaves[$e] = $e;
+            }
+        }
+        $porPar = [];
+        if ($enclaves !== []) {
+            foreach ($db->fetchAllAssociative(
+                "SELECT id, origen_id, destino_id FROM trayecto WHERE origen_id IN (:enclaves) AND destino_id IN (:enclaves)",
+                ["enclaves" => array_values($enclaves)],
+                ["enclaves" => ArrayParameterType::INTEGER],
+            ) as $f) {
+                $porPar[(int) $f["origen_id"]][(int) $f["destino_id"]] = (int) $f["id"];
+            }
+        }
         $trayectos = [];
-        foreach ($db->fetchAllAssociative(
-            "SELECT o.salida_id, t.id, t.origen_id, t.destino_id
-               FROM salida_parada o
-               JOIN salida_parada d ON d.salida_id = o.salida_id AND d.orden > o.orden
-               JOIN trayecto t ON t.origen_id = o.enclave_id AND t.destino_id = d.enclave_id
-              WHERE o.salida_id IN (:ids)",
-            ["ids" => $ids],
-            ["ids" => ArrayParameterType::INTEGER],
-        ) as $f) {
-            $trayectos[(int) $f["salida_id"]][(int) $f["id"]] = ["origen" => (int) $f["origen_id"], "destino" => (int) $f["destino_id"]];
+        foreach ($paradas as $s => $lista) {
+            $n = count($lista);
+            for ($i = 0; $i < $n; ++$i) {
+                for ($j = $i + 1; $j < $n; ++$j) {
+                    $id = $porPar[$lista[$i]][$lista[$j]] ?? null;
+                    if ($id !== null) {
+                        $trayectos[$s][$id] = ["origen" => $lista[$i], "destino" => $lista[$j]];
+                    }
+                }
+            }
         }
 
         foreach ($faltan as $id => $s) {

@@ -19,6 +19,7 @@ use App\Entity\Enum\TransicionBoleto;
 use App\Entity\Parada;
 use App\Entity\Salida;
 use App\Entity\Usuario;
+use App\Ruta\ParadasDeRutas;
 use App\Salida\SalidaRechazada;
 use App\Salida\VistaSalida;
 use App\Venta\Boleto\Flujo\FlujoBoleto;
@@ -54,6 +55,7 @@ final class Abordaje
         private readonly MovimientosEncomienda $encomiendas,
         private readonly Autorizacion $autorizacion,
         private readonly LlaveBoleto $llaves,
+        private readonly ParadasDeRutas $paradas,
     ) {}
 
     /**
@@ -66,12 +68,12 @@ final class Abordaje
     {
         [$desde, $hasta] = ReglasAbordaje::ventanaSelector($this->reloj->now());
         /** @var list<Salida> $salidas */
+        // Las paradas van aparte, una vez por ruta: unidas aquí repetían la salida, su ruta, su
+        // bus y su empresa en cada parada (miles de filas que hidratar en un día de 500 salidas).
         $salidas = $this->em->createQueryBuilder()
-            ->select("s", "r", "p", "e", "b", "em")
+            ->select("s", "r", "b", "em")
             ->from(Salida::class, "s")
             ->join("s.ruta", "r")
-            ->join("r.paradas", "p")
-            ->join("p.enclave", "e")
             ->leftJoin("s.bus", "b")
             ->leftJoin("s.empresa", "em")
             ->where("s.fecha BETWEEN :desde AND :hasta")
@@ -83,6 +85,7 @@ final class Abordaje
             ->addOrderBy("s.id", "DESC")
             ->getQuery()
             ->getResult();
+        $this->paradas->cargar(array_values(array_unique(array_map(static fn(Salida $s) => (int) $s->getRuta()->getId(), $salidas))));
 
         $estacion = $this->estacionDe($usuario);
         $visibles = array_filter($salidas, function (Salida $s) use ($estacion, $usuario) {

@@ -37,6 +37,13 @@ use Doctrine\ORM\QueryBuilder;
  */
 final class ListadoBoletos
 {
+    /**
+     * Hasta aquí se cuenta el total. Contar los ±30 días del rango por defecto recorre
+     * cientos de miles de boletos en cada carga (~250 ms); con el tope, la consulta para
+     * en cuanto lo pasa. Más allá, `totalExacto` es false y la pantalla dice «más de».
+     */
+    public const TOPE_TOTAL = 1000;
+
     private const ORDEN_DQL = [
         "id" => "b.id",
         "fecha" => "s.fecha",
@@ -70,14 +77,18 @@ final class ListadoBoletos
      * filtros y el orden) y luego las filas con pocas consultas simples. Una
      * sola consulta con todas las uniones tarda segundos en planificarse.
      *
-     * @return array{items: list<array<string, mixed>>, total: int, pagina: int, porPagina: int, desde: string, hasta: string}
+     * `total` llega hasta `TOPE_TOTAL`; `totalExacto` dice si hay más.
+     *
+     * @return array{items: list<array<string, mixed>>, total: int, totalExacto: bool, pagina: int, porPagina: int, desde: string, hasta: string}
      */
     public function buscar(FiltroBoletos $f, Usuario $usuario): array
     {
         $qb = $this->base($usuario);
         $this->filtrar($qb, $f, $usuario);
 
-        $total = (int) (clone $qb)->select("COUNT(b.id)")->getQuery()->getSingleScalarResult();
+        $hallados = count((clone $qb)->select("b.id")->setMaxResults(self::TOPE_TOTAL + 1)->getQuery()->getScalarResult());
+        $totalExacto = $hallados <= self::TOPE_TOTAL;
+        $total = min($hallados, self::TOPE_TOTAL);
 
         $dir = $f->descendente ? "DESC" : "ASC";
         $orden = self::ORDEN_DQL[$f->orden];
@@ -96,6 +107,7 @@ final class ListadoBoletos
         return [
             "items" => array_map(fn(BoletoAsiento $b) => $this->fila($b, $referencias), $boletos),
             "total" => $total,
+            "totalExacto" => $totalExacto,
             "pagina" => $f->pagina,
             "porPagina" => $f->porPagina,
             "desde" => $f->desde->format("Y-m-d"),
