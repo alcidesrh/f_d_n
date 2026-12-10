@@ -538,13 +538,18 @@ const consecuenciaFallo = computed(() => {
   top: 0.55rem;
   z-index: 3;
   transform: translateX(-50%);
-  background: var(--p-surface-50) !important;
-  padding: 1px 10px;
+  background: var(--p-surface-200);
+  color: var(--p-surface-700);
+  padding: 3px 10px;
+  opacity: 0.6;
   margin-top: -10px;
   min-height: auto;
   border: 1px solid var(--p-surface-300);
   &:hover {
     background: var(--p-surface-100) !important;
+    border: 1px solid var(--p-surface-400);
+
+    opacity: 1;
   }
   & > :deep(span) {
     font-weight: 700 !important;
