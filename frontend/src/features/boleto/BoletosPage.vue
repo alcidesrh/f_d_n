@@ -89,7 +89,7 @@
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
     <div v-if="datos" class="flex justify-end">
-      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
+      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :mas-de="datos.totalExacto === false" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
     </div>
 
     <DataGrid :columns="columnasGrid" :rows="datos?.items ?? []" :row-key="(r) => String((r as BoletoFila).id)" :loading="cargando" :selected-keys="seleccion" density="compact" :card-fields="4" max-height="calc(100dvh - 14rem)" row-clickable resizable hideable :row-class="claseFila" @row-click="elegir($event as BoletoFila)" @sort="ordenar" @resize="redimensionar" @hide="ocultar">
@@ -125,7 +125,7 @@
     </DataGrid>
 
     <div v-if="datos" class="flex justify-end">
-      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
+      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :mas-de="datos.totalExacto === false" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
     </div>
 
     <ConsultarBoletoDialog :visible="dialogo === 'consultar'" :id="consultarId" @update:visible="cerrar" @ver="(id) => (consultarId = id)" @bitacora="bitacoraId = consultarId" />

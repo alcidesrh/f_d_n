@@ -12,7 +12,7 @@
     @page="emit('page', $event)"
   >
     <template #end>
-      <span class="ml-2 text-sm text-muted-color tabular-nums">{{ inicio }}–{{ fin }} de {{ totalRecords }}</span>
+      <span class="ml-2 text-sm text-muted-color tabular-nums">{{ inicio }}–{{ fin }} de {{ masDe ? "más de " : "" }}{{ totalRecords }}</span>
     </template>
   </Paginator>
 </template>
@@ -26,7 +26,7 @@ const PLANTILLA = {
   default: "FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown",
 };
 
-const props = defineProps<{ rows: number; first: number; totalRecords: number; rowsPerPageOptions: number[] }>();
+const props = defineProps<{ rows: number; first: number; totalRecords: number; rowsPerPageOptions: number[]; masDe?: boolean }>();
 
 const emit = defineEmits<{ page: [e: { page: number; rows: number }] }>();
 

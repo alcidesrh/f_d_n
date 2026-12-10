@@ -76,7 +76,9 @@ export type AccionTransicion = 'chequear' | 'cancelar' | 'revertir' | 'anular' |
 
 export interface PaginaBoletos {
   items: BoletoFila[]
+  /** Hasta el tope del backend (`ListadoBoletos::TOPE_TOTAL`); si hay más, `totalExacto` es false. */
   total: number
+  totalExacto?: boolean
   pagina: number
   porPagina: number
   desde: string
