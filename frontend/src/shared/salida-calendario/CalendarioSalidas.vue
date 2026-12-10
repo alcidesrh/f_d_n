@@ -11,7 +11,7 @@
   elegida queda en la URL. Se refresca solo cada minuto. Pulsar una salida
   emite `abrir` (en modo selección, la marca); `eliminar` pide borrar las
   marcadas. Lo ocupado de cada salida se ve solo con el interruptor
-  «Ocupación» (apagado por defecto); sin `ocupacion` ni se ofrece. Sin `empresas`, el filtro de empresa lo pone la pantalla; con `extraEnLinea`, lo del slot sigue a los controles en la misma fila. El slot va al final de la fila de controles. `maxAlto` acota la
+  «Demanda» (apagado por defecto); sin `ocupacion` ni se ofrece. Sin `empresas`, el filtro de empresa lo pone la pantalla; con `extraEnLinea`, lo del slot sigue a los controles en la misma fila. El slot va al final de la fila de controles. `maxAlto` acota la
   grilla cuando hay algo debajo (si no, ocupa el resto de la ventana).
   Estado en `store.ts`; reglas en `core/salida/calendario`.
 -->

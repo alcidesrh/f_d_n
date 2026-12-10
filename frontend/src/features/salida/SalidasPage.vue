@@ -15,15 +15,14 @@
 -->
 <template>
   <div class="@container flex flex-col gap-3">
-    <nav v-if="opciones?.puede.crear" class="flex flex-wrap justify-end gap-1" aria-label="Otras vistas de salidas">
-      <RouterLink :to="{ name: 'salidas-programar' }" class="no-underline">
+    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar">
+      <!-- Al final de la fila de controles, a la derecha de «Reestablecer». -->
+      <RouterLink v-if="opciones?.puede.crear" :to="{ name: 'salidas-programar' }" class="no-underline">
         <Button label="Programar salidas" size="small"
           ><template #icon><icon name="calendar-add-on-outline" class="mr-1" /></template
         ></Button>
       </RouterLink>
-    </nav>
-
-    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar" />
+    </CalendarioSalidas>
 
     <template v-if="vista === 'lista'">
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>

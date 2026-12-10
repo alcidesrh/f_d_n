@@ -1,14 +1,14 @@
 <!--
   Panel de control del calendario de salidas: la fecha (los días van de esa
   fecha en adelante, o en la grilla alrededor de ella; las flechas de los
-  lados pasan al día anterior o al siguiente; el botón de al lado vuelve a
-  hoy; con `vaciable`, se limpia y queda sin fecha: `v-model:sin-fecha`),
-  cuántos días se ven (`dias` lo oculta, y también las flechas), una hora
-  exacta (solo las salidas a esa hora, en todos los días; con `grilla` no se
-  ofrecen ni los días, que son los que caben, ni la hora), si se ve lo ocupado de cada
-  salida («Ocupación», apagado por defecto) y, encendido, en asientos o en
-  porciento, la empresa y la selección de salidas para eliminarlas («Todas»
-  marca las que cumplen el filtro y la ruta fijada en la leyenda).
+  lados pasan al día anterior o al siguiente; con `vaciable`, se limpia y
+  queda sin fecha: `v-model:sin-fecha`), cuántos días se ven (`dias` lo
+  oculta, y también las flechas), una hora exacta (solo las salidas a esa
+  hora, en todos los días; con `grilla` no se ofrecen ni los días, que son
+  los que caben, ni la hora), si se ve la demanda de cada salida («Demanda»,
+  apagado por defecto) y, encendido, en asientos o en porciento, la empresa,
+  la selección de salidas para eliminarlas y «Reestablecer», que vuelve a
+  hoy.
   `ocupacion` y `seleccion` muestran esos controles (solo tienen sentido con
   la grilla a la vista); sin `empresas`, la pantalla pone el filtro de empresa
   a su manera. El slot va al final de la fila, a la derecha, y `abajo`, en
@@ -26,9 +26,6 @@
         <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día siguiente" v-tooltip.bottom="'Día siguiente'" @click="store.mover(1)">
           <template #icon><icon name="chevron-right" /></template>
         </Button>
-        <Button severity="secondary" outlined size="small" class="tap-target" aria-label="Volver a hoy" v-tooltip.bottom="'Hoy'" @click="emit('hoy')">
-          <template #icon><icon name="refresh" /></template>
-        </Button>
       </div>
 
       <Select v-if="dias && !grilla" v-model="store.dias" :options="OPCIONES_DIAS" option-label="l" option-value="v" size="small" class="w-[7.5rem]" aria-label="Días visibles" />
@@ -39,7 +36,7 @@
 
       <label v-if="ocupacion" class="flex items-center gap-2 text-sm">
         <ToggleSwitch v-model="store.verOcupacion" input-id="cal-ocupacion" />
-        <span>Ocupación</span>
+        <span>Demanda</span>
       </label>
       <label v-if="ocupacion && store.verOcupacion" class="flex items-center gap-2 text-sm">
         <ToggleSwitch v-model="porciento" input-id="cal-porciento" />
@@ -50,13 +47,14 @@
         <Button :label="store.seleccionando ? 'Terminar' : 'Seleccionar'" size="small" :severity="store.seleccionando ? 'primary' : 'secondary'" :outlined="!store.seleccionando" :aria-pressed="store.seleccionando" @click="store.seleccionando ? store.salirDeSeleccion() : (store.seleccionando = true)">
           <template #icon><icon :name="store.seleccionando ? 'close' : 'check-box-outline'" class="mr-1" /></template>
         </Button>
-        <Button :label="store.todasMarcadas ? 'Ninguna' : 'Todas'" size="small" severity="secondary" outlined :disabled="!store.seleccionables.length" v-tooltip.bottom="ayudaTodas" @click="store.seleccionarTodas()">
-          <template #icon><icon name="select-all" class="mr-1" /></template>
-        </Button>
         <Button v-if="store.seleccion.size" :label="`Eliminar (${store.seleccion.size})`" size="small" severity="danger" @click="emit('eliminar')">
           <template #icon><icon name="delete-outline" class="mr-1" /></template>
         </Button>
       </div>
+
+      <Button severity="secondary" outlined size="small" class="tap-target" label="Reestablecer" @click="emit('hoy')">
+        <template #icon><icon name="refresh" class="mr-1" /></template>
+      </Button>
 
       <div v-if="$slots.default" class="controles__extra" :class="{ 'controles__extra--en-linea': extraEnLinea }"><slot /></div>
     </div>
@@ -108,11 +106,6 @@ const horas = computed(() => {
   if (store.hora && !n.has(store.hora)) n.set(store.hora, 0);
   return [...n].sort(([a], [b]) => a.localeCompare(b)).map(([v, c]) => ({ v, l: `${v} · ${c}` }));
 });
-const ayudaTodas = computed(() => {
-  const ruta = store.fijada !== null ? store.rutaPorId.get(store.fijada)?.nombre : null;
-  const rango = store.rango ? ` de ${store.rango.desde} a ${store.rango.hasta}` : "";
-  return `Las ${store.seleccionables.length} salidas a la vista${ruta ? ` de ${ruta}` : ""}${store.hora ? ` a las ${store.hora}` : rango}`;
-});
 const porciento = computed({ get: () => store.modo === "porciento", set: (v: boolean) => (store.modo = v ? "porciento" : "asientos") });
 const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.eliminar);
 </script>
@@ -141,7 +134,6 @@ const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-left: auto;
 }
 .controles__abajo {
   display: flex;
