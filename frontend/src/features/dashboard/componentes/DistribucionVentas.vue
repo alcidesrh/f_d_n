@@ -22,7 +22,7 @@
       <SelectButton v-model="vista" :options="VISTAS" option-label="nombre" option-value="id" :allow-empty="false" size="small" aria-label="Ver la venta por" />
       <DatePicker v-model="seleccion" :selection-mode="porRango ? 'range' : 'single'" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full w-56!" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy">
         <template #footer>
-          <label class="flex items-center gap-2 px-3 pb-3 text-sm" for="distribucion-rango-activo"><ToggleSwitch v-model="porRango" input-id="distribucion-rango-activo" /> Rango</label>
+          <label class="flex items-center justify-center gap-2 px-3 pb-3 text-sm" for="distribucion-rango-activo"><ToggleSwitch v-model="porRango" input-id="distribucion-rango-activo" /> Rango</label>
         </template>
       </DatePicker>
       <span v-if="empresas.length > 1" class="grid grid-cols-2 md:flex flex-wrap gap-3 md:ml-3">
