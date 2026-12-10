@@ -18,13 +18,6 @@
           <Button label="Recargar" size="small" :disabled="submitting" @click="reset" />
         </div>
       </Message>
-      <!-- Alto 0 y pegado arriba: no ocupa lugar en el formulario y sigue a la vista al desplazarse. -->
-      <div class="sticky top-10 z-10 flex justify-end">
-        <SplitButton class="rounded-md bg-surface-50" label="Guardar" :model="actions" :disabled="submitting || savingExtensions" outlined severity="secondary" @click="submitForm(formId)">
-          <template #dropdownicon><icon name="keyboard-arrow-down" /></template>
-          <template #menuitemicon="{ item }"><icon :name="String(item.icon)" /></template>
-        </SplitButton>
-      </div>
       <!-- Con secciones extra (p. ej. el croquis del bus): una pestaña por sección.
            Las pestañas no son lazy: todo queda montado y se guarda junto. -->
       <Tabs v-if="extensions.length" v-model:value="tab" class="entity-form-tabs">
@@ -41,7 +34,7 @@
         </TabList>
         <TabPanels class="px-0! pb-0!">
           <TabPanel :value="DATOS">
-            <FormKit :id="formId" type="form" :disabled="submitting" :actions="false" @submit="onSubmit" @submit-invalid="tab = DATOS">
+            <FormKit :id="formId" type="form" :disabled="submitting" :actions="false" @submit="onSubmit" @submit-invalid="alFallarValidacion">
               <Fluid>
                 <FormKitSchema :schema="schema" />
               </Fluid>
@@ -54,14 +47,20 @@
           </TabPanel>
         </TabPanels>
       </Tabs>
-      <FormKit formClass="mt-[3rem]" v-else :id="formId" type="form" :disabled="submitting" :actions="false" @submit="onSubmit">
+      <FormKit v-else :id="formId" type="form" :disabled="submitting" :actions="false" @submit="onSubmit" @submit-invalid="alFallarValidacion">
         <Fluid>
           <FormKitSchema :schema="schema" />
         </Fluid>
       </FormKit>
-      <!-- <div class="mt-4 flex justify-end">
-        <Button label="Restablecer" severity="secondary" variant="text" size="small" :disabled="submitting" @click="reset" />
-      </div> -->
+      <!-- Pie pegado abajo: todas las acciones a la vista. Al angostarse, la fila baja a dos o tres líneas; el margen de la derecha deja libre el botón del chat del teléfono. -->
+      <footer class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-surface-200 bg-surface-0 py-3 pr-16 sm:pr-0">
+        <Button v-if="mode === 'update'" label="Eliminar" severity="danger" text class="mr-auto" :disabled="enviando" @click="askDelete" />
+        <Button :label="mode === 'create' ? 'Limpiar' : 'Restablecer'" severity="secondary" text :disabled="enviando" @click="reset" />
+        <Button label="Cancelar y listar" severity="secondary" text :disabled="enviando" @click="emit('cancel')" />
+        <Button v-if="mode === 'create'" label="Guardar y añadir otro" severity="secondary" outlined :loading="enviando && siguiente === 'nuevo'" :disabled="enviando" @click="guardar('nuevo')" />
+        <Button label="Guardar y listar" severity="secondary" outlined :loading="enviando && siguiente === 'listar'" :disabled="enviando" @click="guardar('listar')" />
+        <Button label="Guardar" class="w-full sm:w-auto" :loading="enviando && siguiente === 'quedarse'" :disabled="enviando" @click="guardar('quedarse')" />
+      </footer>
     </template>
 
     <Message v-else severity="warn" :closable="false">Sin campos serializables para {{ entity }}</Message>
@@ -80,12 +79,12 @@ import { createEntityFormExtensionHost, ENTITY_FORM_EXTENSION, EntityFormExtensi
 import { notify } from "@/core/notify";
 import FormExtensionScope from "./FormExtensionScope";
 import { entityFormExtensions } from "./formExtensions";
-import { useEntityForm } from "./useEntityForm";
+import { useEntityForm, type DespuesDeGuardar } from "./useEntityForm";
 
 const props = defineProps<{ entity: string; id?: string | number | null; valores?: Record<string, unknown> }>();
 
 const emit = defineEmits<{
-  submitted: [item: Record<string, unknown>];
+  submitted: [item: Record<string, unknown>, despues: DespuesDeGuardar];
   deleted: [];
   cancel: [];
   error: [message: string];
@@ -100,6 +99,9 @@ const message = (cause: unknown) => (cause instanceof Error ? cause.message : St
 // Secciones extra de la entidad (p. ej. el croquis del bus), guardadas con el formulario.
 const extensionHost = createEntityFormExtensionHost();
 const savingExtensions = ref(false);
+const enviando = computed(() => submitting.value || savingExtensions.value);
+/** Lo que pidió el botón del pie; se lee al volver del guardado. */
+const siguiente = ref<DespuesDeGuardar>("quedarse");
 const DATOS = "datos";
 /** Pestaña visible: los datos de la entidad o la clave de una sección extra. */
 const tab = ref<string>(DATOS);
@@ -111,7 +113,21 @@ const extensions = computed(() =>
   })),
 );
 
+/** Guarda con el destino que pidió el botón (`quedarse`, `listar` o `nuevo`). */
+function guardar(despues: DespuesDeGuardar) {
+  siguiente.value = despues;
+  submitForm(formId);
+}
+
+/** Un guardado fallido no cuenta: un Enter después no debe llevar a otra pantalla. */
+function alFallarValidacion() {
+  tab.value = DATOS;
+  siguiente.value = "quedarse";
+}
+
 async function onSubmit(data: Record<string, unknown>) {
+  const despues = siguiente.value;
+  siguiente.value = "quedarse";
   const blocked = extensionHost.validate();
   if (blocked) {
     if (blocked.key) tab.value = blocked.key;
@@ -133,13 +149,13 @@ async function onSubmit(data: Record<string, unknown>) {
     if (cause instanceof EntityFormExtensionError && cause.key) tab.value = cause.key;
     notify.error(message(cause));
     emit("error", message(cause));
-    // Al crear, el registro ya existe: se pasa igual a su edición.
-    if (mode.value === "create") emit("submitted", item);
+    // Al crear, el registro ya existe: se pasa igual a su edición y no se sale de la pantalla.
+    if (mode.value === "create") emit("submitted", item, "quedarse");
     return;
   } finally {
     savingExtensions.value = false;
   }
-  emit("submitted", item);
+  emit("submitted", item, despues);
 }
 
 function askDelete() {
@@ -158,6 +174,4 @@ function askDelete() {
     },
   });
 }
-
-const actions = computed(() => [{ label: "Listado", icon: "list", command: () => emit("cancel") }, { label: "Restablecer", icon: "undo", command: () => reset() }, ...(mode.value === "update" ? [{ label: "Eliminar", icon: "delete-outline", command: askDelete }] : [])]);
 </script>

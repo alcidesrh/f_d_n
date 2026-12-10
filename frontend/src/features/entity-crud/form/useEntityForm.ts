@@ -35,6 +35,9 @@ import { createIconRelationResolver, isIconRelation } from './iconRelation'
 
 export type EntityFormMode = 'create' | 'update'
 
+/** Adónde va la pantalla tras un guardado correcto: quedarse, volver al listado o un alta nueva. */
+export type DespuesDeGuardar = 'quedarse' | 'listar' | 'nuevo'
+
 type Row = Record<string, unknown>
 
 /** Opciones de cada campo de relación (`campo → options`), sin fallar si una lista no carga. */

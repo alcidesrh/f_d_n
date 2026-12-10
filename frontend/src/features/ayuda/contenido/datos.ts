@@ -46,14 +46,14 @@ export const guiasDatos: Guia[] = [
       'Pulse «Nuevo» (el +) en la barra del listado para crear.',
       'Para editar, pulse el registro o «Editar» en su fila.',
       'Complete los campos. Los obligatorios se marcan en el formulario.',
-      'Pulse «Guardar» (o «Guardar cambios»). «Cancelar» descarta lo escrito.',
+      'Pulse «Guardar», «Guardar y listar» o «Guardar y añadir otro». «Cancelar y listar» descarta lo escrito.',
     ],
     ojo: [
       'Los botones aparecen solo si su cuenta puede crear, editar o eliminar ese tipo de registro.',
       'Si cambiaron los campos de la pantalla mientras la tenía abierta, aparece «Recargar»: pulselo antes de guardar.',
       'El nombre visible de un registro se arma solo a partir de sus datos; no se escribe aparte.',
     ],
-    palabras: ['nuevo', 'agregar', 'formulario', 'guardar', 'cancelar', 'editar registro'],
+    palabras: ['nuevo', 'agregar', 'formulario', 'guardar', 'guardar y listar', 'guardar y añadir otro', 'cancelar y listar', 'limpiar', 'editar registro'],
   },
   {
     id: 'seleccion-de-varios',

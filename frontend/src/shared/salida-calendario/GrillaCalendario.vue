@@ -288,8 +288,16 @@ defineExpose({ centrar });
   border-radius: inherit;
   background: var(--p-primary-color);
 }
-.cal__dia.cal--hoy .cal__dia-num {
-  color: var(--p-primary-color);
+.cal__dia.cal--hoy {
+  & > .cal__dia-num {
+    color: var(--p-primary-color);
+    font-size: 1.3rem;
+  }
+  & > .cal__dia-nombre,
+  & > .cal__dia-resumen {
+    font-weight: 700;
+    color: var(--p-surface-800);
+  }
 }
 /* La fecha elegida, en medio: un tinte suave y una raya arriba. */
 .cal__dia.cal--elegido {
