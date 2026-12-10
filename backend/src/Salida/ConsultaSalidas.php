@@ -8,6 +8,7 @@ use App\Acceso\Alcance;
 use App\Acceso\FiltroAlcance;
 use App\Entity\Asiento;
 use App\Entity\Enum\EstadoSalida;
+use App\Entity\Ruta;
 use App\Entity\Salida;
 use App\Ruta\ParadasDeRutas;
 use Doctrine\ORM\EntityManagerInterface;
@@ -120,43 +121,56 @@ final class ConsultaSalidas
             $porEstado[$c["estado"] instanceof \BackedEnum ? $c["estado"]->value : (string) $c["estado"]] = (int) $c["n"];
         }
 
-        $qb = (clone $base)->select("s", "r", "b");
+        // Solo las columnas que se muestran: hidratar miles de salidas con su ruta y su bus
+        // (el calendario de una semana) era casi todo el tiempo de la petición.
+        $qb = (clone $base)->select("s.id AS id", "s.fecha AS fecha", "s.estado AS estado", "IDENTITY(s.ruta) AS ruta", "IDENTITY(s.bus) AS bus", "IDENTITY(s.empresa) AS empresa");
         if ($f->estados !== []) {
             $qb->andWhere("s.estado IN (:estados)")->setParameter("estados", array_map(static fn($e) => $e->value, $f->estados));
         }
-        /** @var list<Salida> $salidas */
-        $salidas = $qb->orderBy("s.fecha", "ASC")->addOrderBy("s.id", "ASC")->setMaxResults(self::MAX_CALENDARIO + 1)->getQuery()->getResult();
+        /** @var list<array{id: int, fecha: ?\DateTimeInterface, estado: EstadoSalida|string, ruta: int|string, bus: int|string|null, empresa: int|string|null}> $salidas */
+        $salidas = $qb->orderBy("s.fecha", "ASC")->addOrderBy("s.id", "ASC")->setMaxResults(self::MAX_CALENDARIO + 1)->getQuery()->getArrayResult();
         $truncado = count($salidas) > self::MAX_CALENDARIO;
         $salidas = array_slice($salidas, 0, self::MAX_CALENDARIO);
 
-        $vendidos = $this->vendidos->porSalida(array_map(static fn(Salida $s) => (int) $s->getId(), $salidas));
-        $capacidad = $this->capacidad(array_values(array_unique(array_filter(array_map(static fn(Salida $s) => $s->getBus()?->getId(), $salidas)))));
-        $this->paradas->cargar(array_values(array_unique(array_map(static fn(Salida $s) => (int) $s->getRuta()->getId(), $salidas))));
+        $id = static fn(int|string|null $v): ?int => $v === null ? null : (int) $v;
+        $vendidos = $this->vendidos->porSalida(array_map(static fn(array $s) => (int) $s["id"], $salidas));
+        $capacidad = $this->capacidad(array_values(array_unique(array_filter(array_map(static fn(array $s) => $id($s["bus"]), $salidas)))));
+        $rutaIds = array_values(array_unique(array_map(static fn(array $s) => (int) $s["ruta"], $salidas)));
+        $this->paradas->cargar($rutaIds);
         $ahora = new \DateTimeImmutable();
 
-        $items = [];
         $rutas = [];
-        foreach ($salidas as $s) {
-            $ruta = $s->getRuta();
-            $rutas[(int) $ruta->getId()] ??= [
-                "id" => (int) $ruta->getId(),
+        foreach ($rutaIds as $rutaId) {
+            // Ya en memoria (ParadasDeRutas::cargar): no consulta.
+            $ruta = $this->em->find(Ruta::class, $rutaId);
+            if ($ruta === null) {
+                continue;
+            }
+            $rutas[$rutaId] = [
+                "id" => $rutaId,
                 "nombre" => VistaSalida::ruta($ruta),
                 "origen" => $ruta->getOrigen()?->getNombre(),
                 "destino" => $ruta->getDestino()?->getNombre(),
                 "origenAlias" => $ruta->getOrigen()?->getAlias(),
                 "destinoAlias" => $ruta->getDestino()?->getAlias(),
             ];
-            $fecha = $s->getFecha();
+        }
+
+        $items = [];
+        foreach ($salidas as $s) {
+            $estado = $s["estado"] instanceof EstadoSalida ? $s["estado"] : EstadoSalida::from((string) $s["estado"]);
+            $fecha = $s["fecha"];
+            $busId = $id($s["bus"]);
             $items[] = [
-                "id" => (int) $s->getId(),
+                "id" => (int) $s["id"],
                 "fecha" => $fecha?->format(DATE_ATOM),
-                "estado" => $s->getEstado()->value,
-                "atrasada" => $s->getEstado() === EstadoSalida::PROGRAMADA && $fecha < $ahora,
-                "rutaId" => (int) $ruta->getId(),
-                "busId" => $s->getBus()?->getId(),
-                "empresaId" => $s->getEmpresa()?->getId(),
-                "vendidos" => $vendidos[$s->getId()] ?? 0,
-                "capacidad" => $capacidad[$s->getBus()?->getId()] ?? null,
+                "estado" => $estado->value,
+                "atrasada" => $estado === EstadoSalida::PROGRAMADA && $fecha < $ahora,
+                "rutaId" => (int) $s["ruta"],
+                "busId" => $busId,
+                "empresaId" => $id($s["empresa"]),
+                "vendidos" => $vendidos[(int) $s["id"]] ?? 0,
+                "capacidad" => $capacidad[$busId] ?? null,
             ];
         }
         $rutas = array_values($rutas);
