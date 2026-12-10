@@ -71,6 +71,12 @@ services:
         arguments:
             $interna: '@.inner'
 
+    # El schema de GraphQL se arma una vez por worker, no en cada petición.
+    App\GraphQL\EsquemaEnMemoria:
+        decorates: api_platform.graphql.schema_builder
+        arguments:
+            $interno: '@.inner'
+
     App\Acceso\Catalogo\CatalogoRecursos:
         arguments:
             $nombres: '@api_platform.metadata.resource.name_collection_factory'
