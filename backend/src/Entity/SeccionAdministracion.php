@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Attribute\Color;
 use App\Entity\Base\Traits\AudienciaTrait;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -35,7 +36,8 @@ class SeccionAdministracion
     #[ORM\Column(length: 80)]
     private string $icono;
 
-    /** Rampa de color del frontend (`blue`, `emerald`…). */
+    /** Rampa de color del frontend (`blue`, `emerald`…; `#[Color]`, la valida `Datos::color`). */
+    #[Color]
     #[ORM\Column(length: 20)]
     private string $color;
 

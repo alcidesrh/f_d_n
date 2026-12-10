@@ -11,11 +11,12 @@ use GraphQL\Type\Schema;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * El schema GraphQL con `IconNameTypeConverter`: las propiedades con
- * `#[IconName]` salen como `IconName`, también en las subclases (`Estacion`)
- * y en los inputs de las mutaciones; el resto de los textos sigue como `String`.
+ * El schema GraphQL con `AttributeScalarTypeConverter`: las propiedades con
+ * `#[IconName]` salen como `IconName` y las con `#[Color]` como `Color`,
+ * también en las subclases (`Estacion`) y en los inputs de las mutaciones; el
+ * resto de los textos sigue como `String`.
  */
-final class IconNameTypeConverterTest extends KernelTestCase
+final class AttributeScalarTypeConverterTest extends KernelTestCase
 {
     /** Sin guardarlo entre tests: los campos se arman al pedirlos, con los tipos del kernel que lo creó. */
     private static function schema(): Schema
@@ -42,9 +43,17 @@ final class IconNameTypeConverterTest extends KernelTestCase
         }
     }
 
+    public function testElColorDeLaEmpresaEsColor(): void
+    {
+        foreach (['Empresa', 'createEmpresaInput', 'updateEmpresaInput'] as $tipo) {
+            $this->assertSame('Color', self::tipoDe($tipo, 'color'), "$tipo.color");
+        }
+    }
+
     public function testLosDemasTextosSiguenSiendoString(): void
     {
         $this->assertSame('String', self::tipoDe('Enclave', 'nombre'));
+        $this->assertSame('String', self::tipoDe('Empresa', 'nombre'));
         $this->assertSame('String', self::tipoDe('Icon', 'icon'), 'el nombre del registro Icon no cambia de tipo');
     }
 }

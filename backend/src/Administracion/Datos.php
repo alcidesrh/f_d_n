@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Administracion;
 
+use App\Attribute\Color;
+
 /**
  * Lectura y validación de lo que llega por `/api/administracion` (puro):
  * textos recortados, ícono y color válidos, claves sin repetir, ids.
  */
 final class Datos
 {
-    /** Rampas de color que el frontend pinta (`assets/palette.css`). */
-    public const COLORES = ["blue", "sky", "cyan", "teal", "emerald", "green", "lime", "yellow", "amber", "orange", "red", "rose", "pink", "fuchsia", "purple", "violet", "indigo", "slate", "stone"];
-
     public static function texto(array $datos, string $campo, string $nombre, int $maximo = 80): string
     {
         $valor = $datos[$campo] ?? null;
@@ -41,7 +40,7 @@ final class Datos
     public static function color(array $datos): string
     {
         $color = $datos["color"] ?? null;
-        if (!is_string($color) || !in_array($color, self::COLORES, true)) {
+        if (!is_string($color) || !in_array($color, Color::RAMPAS, true)) {
             throw new AdministracionRechazada("Elegí un color de la paleta.", "color_invalido");
         }
 

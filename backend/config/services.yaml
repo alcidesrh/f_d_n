@@ -97,13 +97,18 @@ services:
         tags:
             - { name: api_platform.graphql.type }
 
-    # Escalar `IconName`: las propiedades con #[IconName] (el ícono de Enclave).
-    App\GraphQL\Type\Converter\IconNameTypeConverter:
+    # Escalares por atributo: #[IconName] (el ícono de Enclave) → `IconName`,
+    # #[Color] (el de Empresa) → `Color`.
+    App\GraphQL\Type\Converter\AttributeScalarTypeConverter:
         decorates: "api_platform.graphql.type_converter"
         arguments:
             $types: "@api_platform.graphql.types_container"
 
     App\GraphQL\Type\Definition\IconNameType:
+        tags:
+            - { name: api_platform.graphql.type }
+
+    App\GraphQL\Type\Definition\ColorType:
         tags:
             - { name: api_platform.graphql.type }
 

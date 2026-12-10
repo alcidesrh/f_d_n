@@ -14,7 +14,7 @@ use GraphQL\Utils\Utils;
 
 /**
  * Nombre de un ícono de Material Symbols (Iconify: `garage-door-open`), para
- * las propiedades con `#[IconName]` (ver `IconNameTypeConverter`). Va aparte
+ * las propiedades con `#[IconName]` (ver `AttributeScalarTypeConverter`). Va aparte
  * de `String` para que la introspección diga que el campo es un ícono: el
  * formulario genérico del frontend lo edita con el buscador de íconos.
  */

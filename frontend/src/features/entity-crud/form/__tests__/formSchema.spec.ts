@@ -496,6 +496,23 @@ describe('íconos (escalar IconName: Enclave.icon)', () => {
   })
 })
 
+describe('colores (escalar Color: Empresa.color)', () => {
+  const color = field({ name: 'color', namedType: 'Color' })
+
+  it('se elige con el selector de colores, no como texto ni Select', () => {
+    expect(inferInputType(color)).toBe('ColorPicker')
+    const schema = serializeEntityForm('Empresa', [color], { values: { color: 'emerald' } })
+    expect(findField(schema, 'color')).toMatchObject({ $formkit: 'ColorPicker', value: 'emerald' })
+    expect(findField(schema, 'color')).not.toHaveProperty('options')
+  })
+
+  it('hidrata y manda la rampa tal cual', () => {
+    expect(hydrateInitialValues([color], { color: 'orange' }, 'update')).toEqual({ color: 'orange' })
+    expect(serializeSubmitValue([color], { color: 'teal' })).toEqual({ color: 'teal' })
+    expect(serializeSubmitValue([color], { color: null })).toEqual({ color: null })
+  })
+})
+
 describe('horas (escalar Time, regresión: BoletoTarifa)', () => {
   const horaDesde = field({ name: 'horaDesde', namedType: 'Time' })
 

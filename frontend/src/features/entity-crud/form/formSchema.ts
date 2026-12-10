@@ -87,6 +87,8 @@ export function inferInputType(entry: FormFieldSource): string {
   if (isIconRelation(entry)) return 'IconPicker'
   // Escalar `IconName` del backend (`#[IconName]`, p. ej. `Enclave.icon`): el nombre del ícono, sin relación.
   if (entry.namedType === 'IconName') return 'IconPicker'
+  // Escalar `Color` del backend (`#[Color]`, p. ej. `Empresa.color`): una rampa de la paleta.
+  if (entry.namedType === 'Color') return 'ColorPicker'
   if (entry.isRelation) return entry.isList ? 'MultiSelect' : 'Select'
   if (entry.kind === 'ENUM') return 'Select'
   if (entry.namedType === 'Boolean') return 'ToggleSwitch'

@@ -3,8 +3,8 @@
 namespace App\Entity;
 
 use App\Acceso\Recurso;
-use App\Administracion\Datos;
 use App\Attribute\ApiResourceNoPagination;
+use App\Attribute\Color;
 use App\Entity\Base\Base;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -28,12 +28,13 @@ class Empresa extends Base
 
     /**
      * Rampa de la paleta del frontend (`blue`, `orange`…, las de
-     * `Datos::COLORES`) que distingue a la empresa en el calendario de
+     * `Color::RAMPAS`) que distingue a la empresa en el calendario de
      * salidas y en el seguimiento; sigue sola al modo claro u oscuro. Sin
      * elegir (las que trae la sincronización), la de su id en `PALETA`.
      */
+    #[Color]
     #[ORM\Column(length: 10, nullable: true)]
-    #[Assert\Choice(choices: Datos::COLORES, message: "Elija un color de la paleta.")]
+    #[Assert\Choice(choices: Color::RAMPAS, message: "Elija un color de la paleta.")]
     private ?string $color = null;
 
     #[ORM\Column(length: 255, nullable: true)]

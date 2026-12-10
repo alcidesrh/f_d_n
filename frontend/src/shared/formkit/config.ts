@@ -12,6 +12,7 @@ const INPUTS = {
   FkButton: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkButton.vue")),
   FkCascadeSelect: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkCascadeSelect.vue")),
   FkCheckbox: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkCheckbox.vue")),
+  FkColorPicker: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkColorPicker.vue")),
   FkDatePicker: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkDatePicker.vue")),
   FkIconPicker: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkIconPicker.vue")),
   FkInputMask: defineAsyncComponent(() => import("@/shared/formkit/inputs/FkInputMask.vue")),
@@ -58,6 +59,7 @@ export default defineFormKitConfig({
     TreeSelect: createInput(INPUTS.FkTreeSelect),
     ToggleSwitch: createInput(INPUTS.FkToggleSwitch),
     IconPicker: createInput(INPUTS.FkIconPicker),
+    ColorPicker: createInput(INPUTS.FkColorPicker),
     TransferList: createInput(INPUTS.FkTransferList),
     // El label se pinta en el botón PrimeVue: se suprime la sección `label` de FormKit.
     Button: createInput(INPUTS.FkButton, {}, { label: null }),

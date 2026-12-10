@@ -2,7 +2,7 @@
 
 namespace App\Tests\Entity;
 
-use App\Administracion\Datos;
+use App\Attribute\Color;
 use App\Entity\Empresa;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Validation;
@@ -29,7 +29,7 @@ final class EmpresaColorTest extends TestCase
 
     public function testLaPaletaPorDefectoEsDeColoresValidosYDistintos(): void
     {
-        $this->assertSame([], array_diff(Empresa::PALETA, Datos::COLORES));
+        $this->assertSame([], array_diff(Empresa::PALETA, Color::RAMPAS));
         $this->assertSame(Empresa::PALETA, array_values(array_unique(Empresa::PALETA)));
     }
 
