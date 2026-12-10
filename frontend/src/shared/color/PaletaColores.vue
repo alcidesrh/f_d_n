@@ -1,6 +1,7 @@
 <!--
   Muestras de las rampas de la paleta (`core/color/rampas.ts`) para elegir una:
-  el valor es el nombre de la rampa (`blue`), el del escalar `Color`. Teclado:
+  el valor es el nombre de la rampa (`blue`), el del escalar `Color`. `paso`
+  es la intensidad de las muestras (por defecto `PASO_MUESTRA`). Teclado:
   flechas, Inicio y Fin recorren las muestras; Enter o Espacio elige.
 -->
 <template>
@@ -13,7 +14,7 @@
         role="radio"
         class="paleta__muestra"
         :class="{ 'is-elegida': rampa.valor === modelValue }"
-        :style="{ '--muestra': tono(rampa.valor, 500) }"
+        :style="{ '--muestra': tono(rampa.valor, pasoMuestra(paso)) }"
         :data-color="rampa.valor"
         :aria-checked="rampa.valor === modelValue"
         :aria-label="rampa.etiqueta"
@@ -32,11 +33,12 @@
 </template>
 
 <script setup lang="ts">
-import { RAMPAS, etiquetaRampa, tono } from "@/core/color/rampas";
+import { PASO_MUESTRA, RAMPAS, etiquetaRampa, pasoMuestra, tono } from "@/core/color/rampas";
 
-const props = withDefaults(defineProps<{ modelValue?: string | null; autofocus?: boolean; ariaLabel?: string }>(), {
+const props = withDefaults(defineProps<{ modelValue?: string | null; autofocus?: boolean; ariaLabel?: string; paso?: number }>(), {
   modelValue: null,
   ariaLabel: "Color",
+  paso: PASO_MUESTRA,
 });
 const emit = defineEmits<{ "update:modelValue": [valor: string]; select: [valor: string] }>();
 
@@ -98,7 +100,7 @@ onMounted(() => {
   border-radius: 9999px;
   border: 1px solid color-mix(in srgb, var(--muestra) 70%, var(--p-surface-950));
   background: var(--muestra);
-  /* El paso 500 no se invierte en modo oscuro: la marca queda blanca fija, con sombra para los tonos claros. */
+  /* Marca blanca fija en cualquier paso y modo, con sombra para los tonos claros. */
   color: #fff;
   transition: transform var(--transition) ease;
 }

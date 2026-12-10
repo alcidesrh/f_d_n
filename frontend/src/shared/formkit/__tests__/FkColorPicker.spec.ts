@@ -5,7 +5,7 @@ import { defaultConfig, plugin as formkitPlugin } from '@formkit/vue'
 import PrimeVue from 'primevue/config'
 import formkitConfig, { precargarInputs } from '@/shared/formkit/config'
 import type { FormKitSchemaNode } from '@formkit/core'
-import { RAMPAS } from '@/core/color/rampas'
+import { PASO_MUESTRA, RAMPAS } from '@/core/color/rampas'
 
 if (typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string) =>
@@ -100,7 +100,7 @@ describe('FkColorPicker', () => {
 
     const trigger = wrapper.find('button[aria-haspopup="dialog"]')
     expect(trigger.text()).toContain('Naranja')
-    expect(trigger.find('.muestra').attributes('style')).toContain('var(--p-orange-500)')
+    expect(trigger.find('.muestra').attributes('style')).toContain(`var(--p-orange-${PASO_MUESTRA})`)
 
     await wrapper.find('button[aria-label="Quitar color"]').trigger('click')
     await adelantar(COMMIT_MS)
@@ -109,6 +109,23 @@ describe('FkColorPicker', () => {
     expect(wrapper.find('button[aria-haspopup="dialog"]').text()).toContain('Selecciona un color…')
     expect(wrapper.find('button[aria-label="Quitar color"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('el attr `paso` cambia la intensidad de las muestras; uno que no es de la rampa vuelve al de fábrica', async () => {
+    const intensa = mountForm(
+      [{ $formkit: 'ColorPicker', name: 'color', inline: true, paso: 800 }] as unknown as FormKitSchemaNode[],
+      { color: 'teal' },
+    )
+    const otra = mountForm(
+      [{ $formkit: 'ColorPicker', name: 'color', paso: 550 }] as unknown as FormKitSchemaNode[],
+      { color: 'teal' },
+    )
+    await flushPromises()
+
+    expect(intensa.wrapper.find('button[data-color="red"]').attributes('style')).toContain('var(--p-red-800)')
+    expect(otra.wrapper.find('.muestra').attributes('style')).toContain(`var(--p-teal-${PASO_MUESTRA})`)
+    intensa.wrapper.unmount()
+    otra.wrapper.unmount()
   })
 
   it('un valor fuera de la paleta (dato viejo) se muestra tal cual', async () => {

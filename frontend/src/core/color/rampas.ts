@@ -28,6 +28,24 @@ export const RAMPAS = [
 
 export type Rampa = (typeof RAMPAS)[number]['valor']
 
+/** Pasos de cada rampa (`--p-blue-50` … `--p-blue-950`). */
+export const PASOS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const
+
+/**
+ * Intensidad de las muestras del selector de colores: el paso de la rampa con
+ * que se pintan. Más alto, más intenso (en modo oscuro las rampas se invierten
+ * y el mismo paso sale más claro, que sobre fondo oscuro también resalta). El
+ * 600 es el del seguimiento: la muestra se ve como la empresa en el mapa. Un
+ * `ColorPicker` puede usar otro con el attr `paso`.
+ */
+export const PASO_MUESTRA = 600
+
+/** `paso` si es uno de la rampa; si no, `PASO_MUESTRA` (un paso que no existe no pinta nada). */
+export function pasoMuestra(paso: unknown): number {
+  const n = Number(paso)
+  return (PASOS as readonly number[]).includes(n) ? n : PASO_MUESTRA
+}
+
 /** Un paso de una rampa como variable CSS (`var(--p-orange-100)`): se invierte sola en modo oscuro. */
 export const tono = (rampa: string, paso: number) => `var(--p-${rampa}-${paso})`
 

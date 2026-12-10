@@ -1,5 +1,5 @@
 <template>
-  <PaletaColores v-if="inline" :model-value="color" :aria-label="String(context.label ?? 'Color')" @update:model-value="update" />
+  <PaletaColores v-if="inline" :model-value="color" :paso="paso" :aria-label="String(context.label ?? 'Color')" @update:model-value="update" />
   <div v-else class="flex w-full items-center gap-1" :class="context.classes.input">
     <button
       :id="context.id"
@@ -11,7 +11,7 @@
       aria-haspopup="dialog"
       @click="toggle"
     >
-      <span v-if="color" class="muestra" :style="{ '--muestra': tono(color, 500) }" aria-hidden="true" />
+      <span v-if="color" class="muestra" :style="{ '--muestra': tono(color, paso) }" aria-hidden="true" />
       <span class="flex-1 truncate" :class="{ 'text-muted-color': !color }">
         {{ color ? etiquetaRampa(color) : placeholder }}
       </span>
@@ -30,7 +30,7 @@
     </Button>
     <Popover ref="popover" @hide="blur">
       <div class="w-[min(19rem,calc(100vw-3rem))]">
-        <PaletaColores :model-value="color" :aria-label="String(context.label ?? 'Color')" autofocus @select="onSelect" />
+        <PaletaColores :model-value="color" :paso="paso" :aria-label="String(context.label ?? 'Color')" autofocus @select="onSelect" />
       </div>
     </Popover>
   </div>
@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { FormKitFrameworkContext } from '@formkit/core'
-import { etiquetaRampa, tono } from '@/core/color/rampas'
+import { etiquetaRampa, pasoMuestra, tono } from '@/core/color/rampas'
 import PaletaColores from '@/shared/color/PaletaColores.vue'
 import { useFormKitInput } from '@/shared/formkit/useFormKitInput'
 
@@ -51,7 +51,8 @@ defineOptions({ name: 'FkColorPicker' })
  * que sigue sola al modo claro u oscuro; ver `core/color/rampas.ts`.
  *
  * Attrs: `placeholder`, `inline` (muestras siempre visibles, sin popover),
- * `showClear` (por defecto `true`).
+ * `showClear` (por defecto `true`), `paso` (intensidad de las muestras: el paso
+ * de la rampa, 50–950; por defecto `PASO_MUESTRA`, 600).
  */
 const props = defineProps<{ context: FormKitFrameworkContext }>()
 const { context, update, blur, invalid, disabled } = useFormKitInput(props)
@@ -65,6 +66,7 @@ const placeholder = computed(
   () => (props.context.attrs.placeholder as string | undefined) ?? 'Selecciona un color…',
 )
 const showClear = computed(() => props.context.attrs.showClear !== false)
+const paso = computed(() => pasoMuestra(props.context.attrs.paso))
 
 /** La rampa elegida; vacío (`''`, `null`) es sin color. Un valor fuera de la paleta se muestra tal cual. */
 const color = computed<string | null>(() => {
