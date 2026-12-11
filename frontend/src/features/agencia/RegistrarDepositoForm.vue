@@ -133,7 +133,7 @@ async function enviar() {
 <style scoped>
 .campos {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem 1rem;
 }
 @container (min-width: 40rem) {
@@ -146,7 +146,7 @@ async function enviar() {
 }
 @container (min-width: 64rem) {
   .campos {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   }
   .campo-ancho {
     grid-column: auto;

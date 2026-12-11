@@ -317,7 +317,7 @@ watch(
 }
 @container (min-width: 40rem) {
   .equivalencia {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 .equivalencia--cabecera {

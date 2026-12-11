@@ -60,7 +60,7 @@ async function acreditar() {
 <style scoped>
 .resumen {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 1rem;
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-md);

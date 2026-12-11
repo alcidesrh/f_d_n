@@ -124,7 +124,7 @@
           <template v-if="topeCentavos > 0">Puede devolver hasta <strong>{{ detalle.tope.monto.texto }}</strong>. </template>{{ detalle.tope.motivo }}
         </Message>
         <template v-if="topeCentavos > 0">
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
             <label class="flex flex-col gap-1">
               <span class="text-xs font-medium">Monto (Q)</span>
               <InputNumber v-model="monto" :min="0" :max-fraction-digits="2" :min-fraction-digits="2" :disabled="enviando" fluid />

@@ -195,7 +195,7 @@ onMounted(cargar)
 }
 .tarjetas {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 @container (min-width: 40rem) {
@@ -229,7 +229,7 @@ onMounted(cargar)
 }
 .cifras {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.125rem 1rem;
   font-size: 0.875rem;
 }

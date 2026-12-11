@@ -185,7 +185,7 @@ onUnmounted(() => clearInterval(timer))
 }
 .sinc-detalle__datos {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.2rem 0.75rem;
   margin: 0;
   font-size: 0.85rem;

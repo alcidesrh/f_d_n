@@ -135,7 +135,7 @@ defineExpose({ open, search, cancel, days, fromTime, toTime })
 }
 .date-range__times {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.5rem;
 }
 .date-range__time :deep(.p-datepicker-panel) {

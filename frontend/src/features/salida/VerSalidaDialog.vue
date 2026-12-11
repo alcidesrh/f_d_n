@@ -20,7 +20,7 @@
     <Skeleton v-else-if="!detalle" height="22rem" />
     <div v-else class="@container flex flex-col gap-4">
       <header>
-        <dl class="!p-3 m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm @2xl:grid-cols-[max-content_1fr_1fr_max-content]">
+        <dl class="!p-3 m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm @2xl:grid-cols-[max-content_minmax(0,1fr)_minmax(0,1fr)_max-content]">
           <div class="col-span-2 @2xl:col-span-1"><dt class="text-xs text-muted-color">Salida</dt><dd class="m-0 first-letter:uppercase">{{ fechaHora(detalle.salida) }}</dd></div>
           <div><dt class="text-xs text-muted-color">Empresa</dt><dd class="m-0">{{ detalle.empresa?.nombre ?? '—' }}</dd></div>
           <div><dt class="text-xs text-muted-color">Bus</dt><dd class="m-0">{{ detalle.bus ? detalle.bus.codigo : 'Sin bus' }}<span v-if="detalle.bus?.gama" class="text-muted-color"> · {{ detalle.bus.gama }}</span></dd></div>

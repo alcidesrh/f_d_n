@@ -17,7 +17,7 @@ const nivel = computed(() => nivelOcupacion(props.valor));
 <style scoped>
 .ocupacion {
   display: grid;
-  grid-template-columns: 1fr 2.5rem;
+  grid-template-columns: minmax(0, 1fr) 2.5rem;
   align-items: center;
   gap: 0.5rem;
   min-width: 5rem;
