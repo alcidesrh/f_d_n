@@ -198,10 +198,13 @@ onBeforeUnmount(() => {
 /* El mismo marco que `TableroPanel` (`.tablero-panel`): el filtro y los paneles `sin-borde` van dentro. */
 .zona {
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-content-border-radius, 0.75rem);
-  padding: 1rem;
+  /*border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius, 0.75rem);*/
+  padding: 2rem;
   min-width: 0;
+  box-shadow: 0px 2px 28px var(--p-surface-200);
+
+  margin-top: 2rem;
 }
 .fila-1-1 {
   display: grid;

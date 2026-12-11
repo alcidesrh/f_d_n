@@ -25,8 +25,8 @@ defineProps<{ titulo: string; subtitulo?: string; ayuda?: string; icono?: string
 <style scoped>
 .tablero-panel {
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-content-border-radius, 0.75rem);
+  /*border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius, 0.75rem);*/
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -37,6 +37,10 @@ defineProps<{ titulo: string; subtitulo?: string; ayuda?: string; icono?: string
      El alto estimado solo vale hasta el primer render (luego recuerda el real). */
   content-visibility: auto;
   contain-intrinsic-size: auto 20rem;
+}
+.tablero > .tablero-panel {
+  box-shadow: 0px 2px 28px var(--p-surface-200);
+  padding: 2rem;
 }
 .tablero-panel.sin-borde {
   background: none;
