@@ -32,7 +32,7 @@
 }
 
 # Lo que comparten el sitio del personal y la web pública: el registro (sin el `authorization` que Mercure
-# pone en la URL de las suscripciones) y el hub Mercure. El mismo `name` hace que los dos usen un solo hub.
+# pone en la URL de las suscripciones ni la `clave` de los GPS) y el hub Mercure. El mismo `name` hace que los dos usen un solo hub.
 (comun) {
 	# Cabeceras de seguridad. Con `?` solo se ponen si la respuesta no trae la suya (PHP puede
 	# decidir otra). SAMEORIGIN deja los iframes propios (vista previa de PDF, retorno de 3-D Secure)
@@ -56,6 +56,8 @@
 			fields {
 				uri query {
 					replace authorization REDACTED
+					# Clave compartida de los GPS (Traccar Client la pone en la URL, /api/seguimiento/gps).
+					replace clave REDACTED
 				}
 			}
 		}
