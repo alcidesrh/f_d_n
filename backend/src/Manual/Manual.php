@@ -92,6 +92,40 @@ final class Manual
         return ["entradas" => $this->indice(true), "entrada" => $this->detalle($entrada)];
     }
 
+    /**
+     * Publicar o pasar a borrador. Publicar deja a la vista la entrada: con
+     * ella, los temas que la contienen y, si es un tema, todo lo que tiene
+     * dentro (`Arbol::aPublicar`). Pasar a borrador solo toca la entrada (lo
+     * que cuelga de ella deja de verse con ella). `publicadas` dice cuántas
+     * pasaron de borrador a publicadas.
+     *
+     * @return array{entradas: list<array<string, mixed>>, entrada: array<string, mixed>, publicadas: int}
+     */
+    public function publicar(int $id, bool $visible, Usuario $usuario): array
+    {
+        $entrada = $this->entrada_($id);
+        $publicadas = 0;
+        if (!$visible) {
+            $entrada->setVisible(false);
+        } else {
+            $entradas = [];
+            foreach ($this->entradas() as $e) {
+                $entradas[(int) $e->getId()] = $e;
+            }
+            $padres = array_map(static fn(ManualEntrada $e) => $e->getPadre()?->getId(), $entradas);
+            foreach (Arbol::aPublicar($padres, $id, !$entrada->esTutorial()) as $x) {
+                if (!$entradas[$x]->isVisible()) {
+                    $entradas[$x]->setVisible(true);
+                    $publicadas++;
+                }
+            }
+        }
+        $entrada->tocar($usuario);
+        $this->em->flush();
+
+        return ["entradas" => $this->indice(true), "entrada" => $this->detalle($entrada), "publicadas" => $publicadas];
+    }
+
     /** Con todo lo que cuelga de ella (los archivos quedan en la biblioteca). */
     public function eliminar(int $id): array
     {

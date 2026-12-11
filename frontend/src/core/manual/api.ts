@@ -23,11 +23,11 @@ export interface NuevaEntrada {
 export const crearEntrada = (p: NuevaEntrada) =>
   http.post<{ entradas: EntradaIndice[]; entrada: EntradaDetalle }>(`${BASE}/entradas`, p)
 
+/** Publicar o no va aparte (`publicar`). */
 export interface CambiosEntrada {
   titulo: string
   icono: string | null
   resumen: string | null
-  visible: boolean
   bloques?: EntradaDetalle['bloques']
 }
 
@@ -36,6 +36,16 @@ export const guardarEntrada = (id: number, p: CambiosEntrada) =>
     method: 'PUT',
     body: p,
   })
+
+/**
+ * Publicar (con los temas que la contienen y, si es un tema, todo lo que
+ * tiene dentro) o pasar a borrador. `publicadas`: cuántas salieron de borrador.
+ */
+export const publicar = (id: number, visible: boolean) =>
+  request<{ entradas: EntradaIndice[]; entrada: EntradaDetalle; publicadas: number }>(
+    `${BASE}/entradas/${id}/publicacion`,
+    { method: 'PUT', body: { visible } },
+  )
 
 export const eliminarEntrada = (id: number) =>
   http.delete<{ entradas: EntradaIndice[] }>(`${BASE}/entradas/${id}`)

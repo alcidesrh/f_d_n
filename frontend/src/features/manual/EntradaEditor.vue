@@ -1,8 +1,10 @@
 <!--
-  Edición de una entrada del manual: título, resumen, ícono y si está
-  publicada; en un tutorial, además, su contenido (`BloquesEditor`) con la
-  vista previa tal como se leerá. Guarda todo junto; `sucio` avisa a la
-  página si hay cambios sin guardar.
+  Edición de una entrada del manual: título, resumen e ícono; en un
+  tutorial, además, su contenido (`BloquesEditor`) con la vista previa tal
+  como se leerá. «Guardar» guarda todo junto; «Publicar» (guarda antes lo
+  pendiente) la deja a la vista con los temas que la contienen y, si es un
+  tema, con todo lo que tiene dentro; «Pasar a borrador» la oculta. `sucio`
+  avisa a la página si hay cambios sin guardar.
 -->
 <template>
   <div class="flex flex-col gap-4">
@@ -17,8 +19,16 @@
         <span class="min-w-0 truncate text-lg font-semibold">{{
           borrador.titulo || 'Sin título'
         }}</span>
-        <Tag :value="entrada.tipo === 'tema' ? 'Tema' : 'Tutorial'" severity="secondary" class="shrink-0" />
-        <Tag v-if="!borrador.visible" value="Borrador" severity="warn" class="shrink-0" />
+        <Tag
+          :value="entrada.tipo === 'tema' ? 'Tema' : 'Tutorial'"
+          severity="secondary"
+          class="shrink-0"
+        />
+        <Tag
+          :value="borrador.visible ? 'Publicado' : 'Borrador'"
+          :severity="borrador.visible ? 'success' : 'warn'"
+          class="shrink-0"
+        />
       </span>
       <RouterLink
         :to="{ name: 'manual', params: { id: entrada.id } }"
@@ -30,8 +40,26 @@
       <Button label="Eliminar" text severity="danger" size="small" @click="confirmarEliminar">
         <template #icon><icon name="delete-outline" class="mr-1" /></template>
       </Button>
-      <Button label="Guardar" size="small" :disabled="!sucio" :loading="guardando" @click="guardar">
+      <Button
+        label="Guardar"
+        size="small"
+        :severity="borrador.visible ? undefined : 'secondary'"
+        :outlined="!borrador.visible"
+        :disabled="!sucio"
+        :loading="guardando"
+        @click="guardar()"
+      >
         <template #icon><icon name="save-outline" class="mr-1" /></template>
+      </Button>
+      <Button
+        v-if="!borrador.visible"
+        label="Publicar"
+        severity="success"
+        size="small"
+        :loading="publicando"
+        @click="publicar(true)"
+      >
+        <template #icon><icon name="publish" class="mr-1" /></template>
       </Button>
     </header>
 
@@ -77,15 +105,32 @@
         </Popover>
       </div>
 
-      <span class="campo-etiqueta">Publicado</span>
-      <label class="flex items-center gap-2 text-sm">
-        <ToggleSwitch v-model="borrador.visible" />
-        {{
-          borrador.visible
-            ? 'Lo ve todo el que entra al manual.'
-            : 'Borrador: solo lo ven quienes editan el manual (y lo que tiene dentro tampoco se ve).'
-        }}
-      </label>
+      <span class="campo-etiqueta">Estado</span>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span v-if="!borrador.visible">
+          <strong>Borrador:</strong> solo lo ven quienes editan el manual.
+          {{
+            entrada.tipo === 'tema'
+              ? '«Publicar» lo muestra a todos con todo lo que tiene dentro.'
+              : '«Publicar» lo muestra a todos (y publica los temas que lo contienen).'
+          }}
+        </span>
+        <template v-else>
+          <span v-if="ocultoPor" class="text-amber-700">
+            <strong>Publicado, pero no se ve:</strong> «{{ ocultoPor.titulo }}», que lo contiene,
+            está en borrador.
+          </span>
+          <span v-else><strong>Publicado:</strong> lo ve todo el que entra al manual.</span>
+          <Button
+            label="Pasar a borrador"
+            text
+            size="small"
+            severity="secondary"
+            :loading="publicando"
+            @click="publicar(false)"
+          />
+        </template>
+      </div>
     </div>
 
     <template v-if="entrada.tipo === 'tutorial'">
@@ -131,7 +176,7 @@
 <script setup lang="ts">
 import { useConfirm } from 'primevue/useconfirm'
 import { computed, reactive, ref } from 'vue'
-import { iconoDe, recorrer } from '@/core/manual/reglas'
+import { ancestros, iconoDe, recorrer } from '@/core/manual/reglas'
 import type { Bloque, EntradaDetalle, Recurso } from '@/core/manual/tipos'
 import { notify } from '@/core/notify'
 import BloquesEditor from './BloquesEditor.vue'
@@ -168,34 +213,69 @@ const desde = (e: EntradaDetalle): Borrador => ({
   bloques: e.bloques,
   recursos: e.recursos,
 })
+/** Lo que se edita en el formulario (publicar va aparte). */
 const comparable = (b: Borrador) =>
-  JSON.stringify([b.titulo.trim(), b.icono, b.resumen.trim(), b.visible, b.bloques])
+  JSON.stringify([b.titulo.trim(), b.icono, b.resumen.trim(), b.bloques])
 
 const borrador = reactive<Borrador>(desde(props.entrada))
 const original = ref(comparable(desde(props.entrada)))
 const sucio = computed(() => comparable(borrador) !== original.value)
 const guardando = ref(false)
+const publicando = ref(false)
+
+/** Publicada, pero con un tema que la contiene en borrador: no se ve. */
+const ocultoPor = computed(() =>
+  borrador.visible
+    ? (ancestros(store.entradas, props.entrada.id).find((e) => !e.visible) ?? null)
+    : null,
+)
 
 const FECHA = new Intl.DateTimeFormat('es-GT', { dateStyle: 'long', timeStyle: 'short' })
 const fecha = (iso: string) => FECHA.format(new Date(iso))
 
-async function guardar() {
+function aplicar(e: EntradaDetalle) {
+  Object.assign(borrador, desde(e))
+  original.value = comparable(desde(e))
+  emit('guardada', e)
+}
+
+/** `true` si se guardó (un error ya se avisó). */
+async function guardar(avisar = true): Promise<boolean> {
   guardando.value = true
   try {
     const r = await store.guardar(props.entrada.id, {
       titulo: borrador.titulo,
       icono: borrador.icono,
       resumen: borrador.resumen.trim() || null,
-      visible: borrador.visible,
       ...(props.entrada.tipo === 'tutorial' ? { bloques: borrador.bloques } : {}),
     })
-    if (!r) return
-    Object.assign(borrador, desde(r))
-    original.value = comparable(desde(r))
-    notify.success('Guardado.')
-    emit('guardada', r)
+    if (!r) return false
+    aplicar(r)
+    if (avisar) notify.success('Guardado.')
+    return true
   } finally {
     guardando.value = false
+  }
+}
+
+/** Publicar o pasar a borrador; lo que no se guardó se guarda antes. */
+async function publicar(visible: boolean) {
+  publicando.value = true
+  try {
+    if (sucio.value && !(await guardar(false))) return
+    const r = await store.publicar(props.entrada.id, visible)
+    if (!r) return
+    aplicar(r.entrada)
+    const otras = r.publicadas - 1
+    notify.success(
+      !visible
+        ? 'Pasó a borrador: ya no lo ven quienes leen el manual.'
+        : otras > 0
+          ? `Publicado, junto con ${otras === 1 ? 'otra entrada' : `otras ${otras} entradas`} (lo que contiene o los temas que lo contienen).`
+          : 'Publicado.',
+    )
+  } finally {
+    publicando.value = false
   }
 }
 

@@ -4,8 +4,8 @@
   entrada, la portada con los temas principales. Un tema muestra lo que
   tiene dentro; un tutorial, su contenido con la plantilla de bloques y el
   anterior y el siguiente en orden de lectura. Cualquiera con sesión lo lee
-  tal como está publicado; quien tiene `manual.editar` ve además el botón
-  para editar y abre un borrador por su enlace (en el índice no aparece).
+  tal como está publicado; quien tiene `manual.editar` ve además los
+  borradores (marcados, con un aviso de cuántos hay) y el botón para editar.
 -->
 <template>
   <div class="@container flex flex-col gap-3">
@@ -25,6 +25,16 @@
     </Toolbar>
 
     <Message v-if="errorIndice" severity="error" :closable="false">{{ errorIndice }}</Message>
+    <Message v-else-if="borradores" severity="warn" :closable="false" class="mx-2">
+      {{
+        borradores === 1 ? 'Hay 1 entrada en borrador' : `Hay ${borradores} entradas en borrador`
+      }}
+      (marcadas «Borrador»): usted las ve porque edita el manual, pero los demás no. Publíquelas con
+      «Publicar» en
+      <RouterLink :to="{ name: 'manual-editar', params: { id: id ?? undefined } }" class="underline"
+        >Editar el manual</RouterLink
+      >.
+    </Message>
 
     <div class="manual px-2">
       <aside class="manual-lado" aria-label="Índice">
@@ -70,7 +80,7 @@
           </header>
           <ManualTarjetas v-if="arbol.length" :nodos="arbol" />
           <p v-else-if="!cargandoIndice" class="py-10 text-center text-muted-color">
-            Todavía no hay temas.
+            Todavía no hay nada publicado.
             <template v-if="puedeEditar">
               Créelos en
               <RouterLink :to="{ name: 'manual-editar' }" class="text-primary underline"
@@ -186,6 +196,8 @@ const cargandoIndice = ref(false)
 const errorIndice = ref('')
 
 const arbol = computed(() => construirArbol(entradas.value))
+/** Solo llegan a quien edita. */
+const borradores = computed(() => entradas.value.filter((e) => !e.visible).length)
 const busqueda = ref('')
 const visibles = computed(() => filtrar(arbol.value, busqueda.value))
 const indiceAbierto = ref(false)
@@ -212,8 +224,9 @@ async function cargarIndice() {
   errorIndice.value = ''
   try {
     const r = await fetchIndice()
-    entradas.value = r.entradas
     puedeEditar.value = r.puedeEditar
+    // Quien edita ve también los borradores (marcados): si no, un tema con todo en borrador parece vacío.
+    entradas.value = r.puedeEditar ? (await fetchIndice(true)).entradas : r.entradas
   } catch (e) {
     errorIndice.value = e instanceof Error ? e.message : 'No se pudo cargar el manual.'
   } finally {

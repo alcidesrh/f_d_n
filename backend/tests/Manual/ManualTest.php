@@ -87,6 +87,16 @@ final class ManualTest extends TestCase
         $this->assertSame([2, 3, 4], array_keys($ocultas));
     }
 
+    public function testPublicarUnTutorialPublicaLosTemasQueLoContienen(): void
+    {
+        // 1 › 2 › {3, 4 › 5}; 6 aparte.
+        $padres = [1 => null, 2 => 1, 3 => 2, 4 => 2, 5 => 4, 6 => null];
+
+        $this->assertSame([3, 2, 1], Arbol::aPublicar($padres, 3, false), 'tutorial: él y sus temas');
+        $this->assertEqualsCanonicalizing([2, 1, 3, 4, 5], Arbol::aPublicar($padres, 2, true), 'tema: además todo lo que tiene dentro');
+        $this->assertSame([6], Arbol::aPublicar($padres, 6, true));
+    }
+
     public function testColocaCadaEntradaConSuPadreYPosicion(): void
     {
         $colocadas = Arbol::colocar(
