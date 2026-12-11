@@ -513,17 +513,34 @@ async function cargar(silencioso: boolean) {
   }
 }
 
+/** Con la pestaña oculta ni se consulta ni se anima; al volver, se pone al día si ya tocaba. */
+const pestanaVisible = () => document.visibilityState === "visible";
+let ultimaConsulta = 0;
+function consultar() {
+  if (!pestanaVisible()) return;
+  ultimaConsulta = Date.now();
+  void cargar(true);
+}
+function alVolver() {
+  if (!pestanaVisible()) return;
+  animar();
+  if (Date.now() - ultimaConsulta >= REFRESCO_MS) consultar();
+}
+
 onMounted(() => {
   window.addEventListener("keydown", alTeclear);
+  document.addEventListener("visibilitychange", alVolver);
+  ultimaConsulta = Date.now();
   void cargar(false);
-  temporizador = setInterval(() => void cargar(true), REFRESCO_MS);
-  animacion = setInterval(animar, ANIMACION_MS);
+  temporizador = setInterval(consultar, REFRESCO_MS);
+  animacion = setInterval(() => pestanaVisible() && animar(), ANIMACION_MS);
 });
 
 onBeforeUnmount(() => {
   clearInterval(temporizador);
   clearInterval(animacion);
   window.removeEventListener("keydown", alTeclear);
+  document.removeEventListener("visibilitychange", alVolver);
   document.body.style.overflow = "";
   for (const marca of [...marcadores.values(), ...marcadoresTelefono.values()]) marca.remove();
   marcadores.clear();
