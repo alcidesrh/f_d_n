@@ -10,6 +10,17 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 		php bin/console -V
 	fi
 
+	# APP_SECRET firma las llaves de «Mis compras», las URL de archivos y los códigos de abordaje:
+	# vacío, cualquiera las fabrica. En producción no se arranca sin él.
+	if [ "$APP_ENV" = 'prod' ]; then
+		if [ -z "${APP_SECRET:-}" ]; then
+			echo 'APP_SECRET está vacío: defínalo en .env.prod.local (openssl rand -hex 32).' >&2
+			exit 1
+		elif [ "${#APP_SECRET}" -lt 32 ]; then
+			echo 'Aviso: APP_SECRET tiene menos de 32 caracteres; use uno más largo (openssl rand -hex 32).' >&2
+		fi
+	fi
+
 	if [ -n "${DATABASE_URL:-}" ] || grep -q ^DATABASE_URL= .env 2>/dev/null; then
 		echo 'Waiting for database to be ready...'
 		ATTEMPTS_LEFT_TO_REACH_DATABASE=60
