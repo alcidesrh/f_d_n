@@ -5,7 +5,9 @@ namespace App\Resolver;
 use ApiPlatform\GraphQl\Resolver\MutationResolverInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use App\Entity\EntityConfiguration;
+use App\Entity\FormFieldConfig;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Guarda los campos del formulario de una entidad desde el editor (las
@@ -37,6 +39,11 @@ final class UpdateEntityConfigurationFieldsResolver implements MutationResolverI
         if (isset($args['formFields'])) {
             foreach ($args['formFields'] as $data) {
                 $field = $this->iriConverter->getResourceFromIri($data['id']);
+                // Solo campos de esta configuración: el IRI viene del cliente y `loadData` llama
+                // a los setters de cualquier entidad (posiciones de menús, de otras configuraciones…).
+                if (!$field instanceof FormFieldConfig || $field->entityConfig->getId() !== $entity->getId()) {
+                    throw new AccessDeniedHttpException('Ese campo no es de esta configuración.');
+                }
                 $field->loadData($data);
             }
         }
