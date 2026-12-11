@@ -47,9 +47,6 @@
           </div>
           <div v-if="variosDias" class="dia" :class="{ 'dia--alterno': alterno(s(row)) }">{{ diaSemana(s(row).salida) }}</div>
           <div v-if="s(row).ventaPausada" class="pausada">Venta pausada</div>
-          <!-- <div v-else class="text-xs tabular-nums whitespace-nowrap tracking-wider">
-            {{ fecha(s(row).salida) }}
-          </div> -->
         </div>
         <div v-else-if="column.key === 'ruta'" class="celda ruta min-w-0">
           <div class="truncate" :title="ruta(s(row))">{{ ruta(s(row)) }}</div>
