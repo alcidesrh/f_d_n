@@ -29,8 +29,26 @@ final class Disponibilidad
      */
     public function ocupantes(Salida $salida): array
     {
+        return $this->ocupantesDeSalidas([(int) $salida->getId()])[(int) $salida->getId()] ?? [];
+    }
+
+    /**
+     * Los ocupantes de varias salidas en dos consultas (no dos por salida):
+     * para las listas que muestran la ocupación de cada una.
+     *
+     * @param list<int> $salidaIds
+     *
+     * @return array<int, list<Ocupante>> por id de salida; las que no tienen nada no aparecen
+     */
+    public function ocupantesDeSalidas(array $salidaIds): array
+    {
+        $salidaIds = array_values(array_unique($salidaIds));
+        if ($salidaIds === []) {
+            return [];
+        }
         $vendidos = $this->em->createQueryBuilder()
             ->select(
+                "IDENTITY(b.salida) AS salida",
                 "IDENTITY(b.asiento) AS asiento",
                 "b.ordenSube AS sube",
                 "b.ordenBaja AS baja",
@@ -40,60 +58,59 @@ final class Disponibilidad
             )
             ->from(BoletoAsiento::class, "b")
             ->join("b.boletoVenta", "v")
-            ->where("b.salida = :salida")
+            ->where("b.salida IN (:salidas)")
             ->andWhere("b.estado NOT IN (:libres)")
-            ->setParameter("salida", $salida)
+            ->setParameter("salidas", $salidaIds)
             ->setParameter("libres", EstadoBoletoAsiento::liberanAsiento())
             ->getQuery()
             ->getArrayResult();
 
         $reservas = $this->em->createQueryBuilder()
             ->select(
+                "IDENTITY(r.salida) AS salida",
                 "IDENTITY(r.asiento) AS asiento",
                 "r.ordenSube AS sube",
                 "r.ordenBaja AS baja",
                 "r.token AS token",
             )
             ->from(ReservaAsiento::class, "r")
-            ->where("r.salida = :salida")
+            ->where("r.salida IN (:salidas)")
             ->andWhere("r.expiraEn > :ahora")
-            ->setParameter("salida", $salida)
+            ->setParameter("salidas", $salidaIds)
             ->setParameter("ahora", $this->reloj->now())
             ->getQuery()
             ->getArrayResult();
 
-        return [
-            ...array_map(
-                static fn(array $f) => new Ocupante(
-                    (int) $f["asiento"],
-                    (int) $f["sube"],
-                    (int) $f["baja"],
-                    Ocupante::VENDIDO,
-                    $canal = $f["canal"] instanceof CanalVenta
-                        ? $f["canal"]
-                        : CanalVenta::tryFrom((string) $f["canal"]),
-                    null,
-                    match (true) {
-                        // Lo de agencia se cobró: el legado lo marca voucher por `voucher_agencia_id`.
-                        (bool) $f["voucher"] && $canal !== CanalVenta::AGENCIA => Ocupacion::VOUCHER,
-                        (bool) $f["cortesia"] => Ocupacion::CORTESIA,
-                        default => null,
-                    },
-                ),
-                $vendidos,
-            ),
-            ...array_map(
-                static fn(array $f) => new Ocupante(
-                    (int) $f["asiento"],
-                    (int) $f["sube"],
-                    (int) $f["baja"],
-                    Ocupante::RESERVADO,
-                    null,
-                    (string) $f["token"],
-                ),
-                $reservas,
-            ),
-        ];
+        $porSalida = [];
+        foreach ($vendidos as $f) {
+            $canal = $f["canal"] instanceof CanalVenta ? $f["canal"] : CanalVenta::tryFrom((string) $f["canal"]);
+            $porSalida[(int) $f["salida"]][] = new Ocupante(
+                (int) $f["asiento"],
+                (int) $f["sube"],
+                (int) $f["baja"],
+                Ocupante::VENDIDO,
+                $canal,
+                null,
+                match (true) {
+                    // Lo de agencia se cobró: el legado lo marca voucher por `voucher_agencia_id`.
+                    (bool) $f["voucher"] && $canal !== CanalVenta::AGENCIA => Ocupacion::VOUCHER,
+                    (bool) $f["cortesia"] => Ocupacion::CORTESIA,
+                    default => null,
+                },
+            );
+        }
+        foreach ($reservas as $f) {
+            $porSalida[(int) $f["salida"]][] = new Ocupante(
+                (int) $f["asiento"],
+                (int) $f["sube"],
+                (int) $f["baja"],
+                Ocupante::RESERVADO,
+                null,
+                (string) $f["token"],
+            );
+        }
+
+        return $porSalida;
     }
 
     /**
