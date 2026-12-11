@@ -68,7 +68,6 @@ export interface CatalogoTema {
 export type Valores = Record<string, string | number | boolean | null>;
 
 export const fetchCatalogo = (tema: Tema, silent = false) => http.get<CatalogoTema>(`/consola/comandos?tema=${tema}`, { silent });
-export const fetchOperaciones = (tema: Tema) => http.get<{ operaciones: Operacion[] }>(`/consola/operaciones?tema=${tema}`, { silent: true });
 export const fetchOperacion = (id: number) => http.get<Operacion>(`/consola/operaciones/${id}`, { silent: true });
 export const solicitarComando = (comando: string, parametros: Valores) =>
   http.post<{ id: number; operacion: Operacion }>("/consola/operaciones", { comando, parametros: limpiar(parametros) });
