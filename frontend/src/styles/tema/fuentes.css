@@ -25,6 +25,8 @@
 }
 @font-face {
   font-family: "Rajdhani-600";
+  /* El reloj de la cabecera: con la letra del sistema mientras baja (356 KB en TTF). */
+  font-display: swap;
   src: url("/fonts/Rajdhani/Rajdhani-SemiBold-fixed.ttf") format("truetype");
   font-style: normal;
   font-weight: 600;

@@ -214,11 +214,17 @@ const detalle = ref<SalidaPublico | null>(null);
 const errorCroquis = ref("");
 let desuscribir: (() => void) | null = null;
 let pedido = 0;
+/** Cada salida elegida (o soltada) invalida la suscripción que la anterior iba a abrir. */
+let eleccion = 0;
+let desmontado = false;
 
 onMounted(async () => {
   estaciones.value = await api.estaciones().catch(() => []);
 });
-onBeforeUnmount(() => desuscribir?.());
+onBeforeUnmount(() => {
+  desmontado = true;
+  desuscribir?.();
+});
 
 watch(
   origen,
@@ -265,6 +271,7 @@ watch(
 );
 
 function soltarSalida() {
+  eleccion++;
   desuscribir?.();
   desuscribir = null;
   elegida.value = null;
@@ -274,9 +281,11 @@ function soltarSalida() {
 
 async function elegirSalida(s: Salida) {
   soltarSalida();
+  const n = eleccion;
   elegida.value = s;
   await cargarCroquis();
-  if (detalle.value && elegida.value?.id === s.id)
+  // Con la pantalla ya cerrada (o otra salida elegida) nadie cerraría la suscripción.
+  if (detalle.value && n === eleccion && !desmontado)
     desuscribir = suscribir(
       (detalle.value as SalidaPublico).topico,
       () => void cargarCroquis(),

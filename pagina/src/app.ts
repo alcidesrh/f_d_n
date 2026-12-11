@@ -19,7 +19,7 @@ import App from './App.vue'
 import Icono from './componentes/Icono.vue'
 import { SELECT_PANEL } from './panelSelect'
 import formkitConfig from './formkit'
-import { crearI18n, esIdioma, guardarIdioma, REGION, type Idioma } from './i18n'
+import { cargarMensajes, crearI18n, esIdioma, guardarIdioma, REGION, type Idioma } from './i18n'
 import { crearRouter } from './router'
 
 const LOCALES_PRIMEVUE: Record<Idioma, unknown> = { es: pvEs, en: pvEn, fr: pvFr, de: pvDe, it: pvIt }
@@ -123,8 +123,11 @@ export function crearApp(idioma: Idioma, historia: RouterHistory, opciones: { ss
     if (typeof document !== 'undefined') document.documentElement.lang = nuevo
   }
 
-  router.beforeEach((to) => {
+  router.beforeEach(async (to) => {
     const nuevo = to.params.idioma
+    // También en la primera navegación: `crearI18n` solo trae el español.
+    // Sin red para el chunk se sigue en español (el idioma de respaldo).
+    if (esIdioma(nuevo)) await cargarMensajes(i18n.global, nuevo).catch(() => undefined)
     if (esIdioma(nuevo) && nuevo !== i18n.global.locale.value) ponerIdioma(nuevo)
     if (esIdioma(nuevo) && typeof window !== 'undefined') guardarIdioma(nuevo)
   })

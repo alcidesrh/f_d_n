@@ -11,7 +11,7 @@
  * - `PAGINA_BACKEND`: si responde al compilar, la página de estaciones sale
  *   con el directorio ya incluido (si no, se carga en el navegador).
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -23,6 +23,15 @@ const backend = process.env.PAGINA_BACKEND ?? 'http://localhost'
 
 const { render, ESTATICAS, IDIOMAS } = await import(pathToFileURL(ssr).href)
 const plantilla = readFileSync(join(salida, 'index.html'), 'utf8')
+
+/**
+ * La letra del texto (Roboto Flex, juego latino) se descubre recién al aplicar
+ * el CSS: se pide de una vez, así el texto prerenderizado no cambia de letra
+ * (ni de tamaño) a medio pintar.
+ */
+const fuente = readdirSync(join(salida, 'assets')).find((f) => /^roboto-flex-latin-wght-normal-[\w-]+\.woff2$/.test(f))
+const precarga = fuente ? `<link rel="preload" href="/pagina/assets/${fuente}" as="font" type="font/woff2" crossorigin>\n    ` : ''
+if (!fuente) console.warn('prerender: no se encontró la fuente latina de Roboto Flex para precargarla')
 
 let directorio = null
 try {
@@ -41,7 +50,7 @@ for (const idioma of IDIOMAS) {
       .replace(/<html lang="[^"]*">/, `<html lang="${idioma}">`)
       .replace(/<title>[\s\S]*?<\/title>/, '')
       .replace(/<meta name="description"[^>]*>/, '')
-      .replace('</head>', `    ${r.head}\n    ${r.estilos}\n  </head>`)
+      .replace('</head>', `    ${precarga}${r.head}\n    ${r.estilos}\n  </head>`)
       .replace('<div id="app"></div>', `<div id="app">${r.html}</div>`)
     const destino = join(salida, idioma, ruta, 'index.html')
     mkdirSync(dirname(destino), { recursive: true })
