@@ -20,7 +20,7 @@
               <span v-for="field in filters.active.value" :key="field" class="list-chip">
                 <span class="text-surface-500">{{ titleOf(field) }}:</span>
                 <span class="truncate">{{ filters.describe(field) }}</span>
-                <button type="button" class="list-chip__x" :aria-label="`Quitar filtro ${titleOf(field)}`" @click="removeFilter(field)"><icon name="close" size="0.85rem" /></button>
+                <button type="button" class="list-chip__x tap-target" :aria-label="`Quitar filtro ${titleOf(field)}`" @click="removeFilter(field)"><icon name="close" size="0.85rem" /></button>
               </span>
               <SelectButton v-if="filters.active.value.length > 1" :model-value="store.view.filterMode" :options="FILTER_MODES" option-label="label" option-value="value" :allow-empty="false" size="small" aria-label="Cómo se combinan los filtros" @update:model-value="filters.setMode($event)" />
               <Button label="Limpiar" size="small" text severity="secondary" @click="removeFilter()" />
