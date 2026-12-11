@@ -12,6 +12,7 @@ use App\Entity\Enum\ModalidadEncomienda;
 use App\Entity\Estacion;
 use App\Entity\Salida;
 use App\Entity\SalidaParada;
+use App\Ruta\ParadasDeRutas;
 use App\Venta\Boleto\DatosBoleto;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -31,6 +32,7 @@ final class ConsultaEncomiendas
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly FlujoEncomienda $flujo,
+        private readonly ParadasDeRutas $paradas,
     ) {}
 
     /**
@@ -88,6 +90,7 @@ final class ConsultaEncomiendas
             return [];
         }
         $salidaIds = array_map(static fn(SalidaParada $p) => (int) $p->getSalida()->getId(), $paradas);
+        $this->cargarParadas(array_map(static fn(SalidaParada $p) => $p->getSalida(), $paradas));
 
         $aBordo = $this->contarPorSalida($salidaIds, null);
         $bajan = $this->contarPorSalida($salidaIds, (int) $estacion->getId());
@@ -203,9 +206,13 @@ final class ConsultaEncomiendas
         $this->filtrar($qb, ["q" => $q], $empresas);
 
         $aqui = (int) $estacion->getId();
+        $filas = $qb->getQuery()->getScalarResult();
+        // Las salidas en que van, con su horario, de una vez (no una y su horario por salida).
+        $salidaIds = array_values(array_unique(array_filter(array_map(static fn(array $r) => $r["salida"] === null ? null : (int) $r["salida"], $filas))));
+        $this->cargarParadas($salidaIds === [] ? [] : $this->em->getRepository(Salida::class)->findBy(["id" => $salidaIds]));
         $paradas = [];
         $ids = [];
-        foreach ($qb->getQuery()->getScalarResult() as $r) {
+        foreach ($filas as $r) {
             $salida = $r["salida"] === null ? null : (int) $r["salida"];
             if ($salida !== null && !isset($paradas[$salida])) {
                 $s = $this->em->find(Salida::class, $salida);
@@ -234,7 +241,7 @@ final class ConsultaEncomiendas
         }
         /** @var list<Encomienda> $encomiendas */
         $encomiendas = $this->em->createQueryBuilder()
-            ->select("e", "o", "d", "u", "rem", "des", "s", "em", "a", "esp", "usr", "r")
+            ->select("e", "o", "d", "u", "rem", "des", "s", "sb", "em", "a", "esp", "usr", "r")
             ->from(Encomienda::class, "e")
             ->join("e.origen", "o")
             ->join("e.destino", "d")
@@ -243,6 +250,7 @@ final class ConsultaEncomiendas
             ->join("e.empresa", "em")
             ->leftJoin("e.ubicacion", "u")
             ->leftJoin("e.salida", "s")
+            ->leftJoin("s.bus", "sb")
             ->leftJoin("e.articulos", "a")
             ->leftJoin("a.especial", "esp")
             ->leftJoin("e.usuario", "usr")
@@ -255,6 +263,11 @@ final class ConsultaEncomiendas
         foreach ($encomiendas as $e) {
             $porId[(int) $e->getId()] = $e;
         }
+        // Las acciones de la que va en tránsito miran las paradas de su salida (`FlujoEncomienda::rechazoEntrega`).
+        $this->cargarParadas(array_values(array_filter(array_map(
+            static fn(Encomienda $e) => $e->getEstado() === EstadoEncomienda::TRANSITO ? $e->getSalida() : null,
+            $encomiendas,
+        ))));
 
         return array_values(array_map(function (int $id) use ($porId) {
             $e = $porId[$id];
@@ -287,6 +300,33 @@ final class ConsultaEncomiendas
                 "fueraDeEstado" => ReglasEncomienda::soloPorEstado($e),
             ];
         }, array_filter($ids, static fn(int $id) => isset($porId[$id]))));
+    }
+
+    /**
+     * Inicializa de una vez el horario de esas salidas (con sus enclaves) y
+     * las paradas de sus rutas: `RutasEncomienda::paradasDeSalida()` y las
+     * puntas de la ruta ya no consultan salida por salida, ni un enclave por
+     * consulta (la herencia de `Enclave`, ADR-046).
+     *
+     * @param list<Salida> $salidas
+     */
+    private function cargarParadas(array $salidas): void
+    {
+        $ids = array_values(array_unique(array_map(static fn(Salida $s) => (int) $s->getId(), $salidas)));
+        if ($ids === []) {
+            return;
+        }
+        $this->em->createQueryBuilder()
+            ->select("s", "h", "he")
+            ->from(Salida::class, "s")
+            ->leftJoin("s.horario", "h")
+            ->leftJoin("h.enclave", "he")
+            ->where("s.id IN (:ids)")
+            ->orderBy("h.orden", "ASC")
+            ->setParameter("ids", $ids)
+            ->getQuery()
+            ->getResult();
+        $this->paradas->cargar(array_values(array_unique(array_filter(array_map(static fn(Salida $s) => $s->getRuta()?->getId(), $salidas)))));
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Entity\Enum\EstadoAutorizacion;
 use App\Entity\Salida;
 use App\Entity\SolicitudAutorizacion;
 use App\Entity\Usuario;
+use App\Ruta\ParadasDeRutas;
 use App\Salida\SalidasAnuladas;
 use App\Venta\Agencia\DepositoRechazado;
 use App\Venta\Agencia\SaldoAcreditado;
@@ -40,6 +41,7 @@ final class AvisosDelSistema
         private readonly LoggerInterface $logger,
         private readonly ConsultaAutorizaciones $autorizaciones,
         private readonly AvisosChat $avisos,
+        private readonly ParadasDeRutas $paradas,
     ) {}
 
     /**
@@ -147,6 +149,8 @@ final class AvisosDelSistema
         $this->seguro(function () use ($e) {
             /** @var list<Salida> $salidas */
             $salidas = $this->em->getRepository(Salida::class)->findBy(["id" => $e->ids], ["fecha" => "ASC"]);
+            // Las paradas de las rutas (con sus enclaves) de una vez, no ruta por ruta.
+            $this->paradas->cargar(array_values(array_unique(array_filter(array_map(static fn(Salida $s) => $s->getRuta()?->getId(), $salidas)))));
             // Se avisa en cada estación donde se sube a la salida, no solo en su origen (ADR-030).
             $porOrigen = [];
             foreach ($salidas as $s) {
@@ -156,8 +160,13 @@ final class AvisosDelSistema
                     $porOrigen[(int) $p->getEnclave()->getId()][] = $s;
                 }
             }
+            // Los usuarios de todas esas estaciones en una consulta.
+            $porEstacion = [];
+            foreach ($porOrigen === [] ? [] : $this->em->getRepository(Usuario::class)->findBy(["estacion" => array_keys($porOrigen)]) as $u) {
+                $porEstacion[(int) $u->getEstacion()?->getId()][] = $u;
+            }
             foreach ($porOrigen as $origen => $grupo) {
-                $usuarios = $this->em->getRepository(Usuario::class)->findBy(["estacion" => $origen]);
+                $usuarios = $porEstacion[$origen] ?? [];
                 if ($usuarios !== []) {
                     $this->chat->avisarSistema(
                         $usuarios,

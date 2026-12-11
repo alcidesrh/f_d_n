@@ -437,18 +437,37 @@ final class AdministracionAccesos
                 $conAlgo[$id] = true;
             }
         }
+        /** @var list<Usuario> $usuarios */
+        $usuarios = $this->em->createQueryBuilder()
+            ->select('u', 'ag', 'es')
+            ->from(Usuario::class, 'u')
+            ->leftJoin('u.agencia', 'ag')
+            ->leftJoin('u.estacion', 'es')
+            ->where('u.activo = true')
+            ->orderBy('u.username', 'ASC')
+            ->getQuery()
+            ->getResult();
+        $sinAlcance = array_values(array_filter($usuarios, static fn(Usuario $u) => !isset($conAlgo[(int) $u->getId()])));
+        // Cuántas asignaciones tiene cada uno en una consulta (no la colección de cada usuario).
+        $asignaciones = $sinAlcance === [] ? [] : $this->em->createQueryBuilder()
+            ->select('IDENTITY(a.usuario) AS usuario', 'COUNT(a.id) AS n')
+            ->from(Asignacion::class, 'a')
+            ->where('a.usuario IN (:usuarios)')
+            ->groupBy('a.usuario')
+            ->setParameter('usuarios', array_map(static fn(Usuario $u) => (int) $u->getId(), $sinAlcance))
+            ->getQuery()
+            ->getArrayResult();
+        $porUsuario = array_column(array_map(static fn(array $f) => ['usuario' => (int) $f['usuario'], 'n' => (int) $f['n']], $asignaciones), 'n', 'usuario');
         $filas = [];
-        foreach ($this->em->getRepository(Usuario::class)->findBy(['activo' => true], ['username' => 'ASC']) as $u) {
-            if (!isset($conAlgo[(int) $u->getId()])) {
-                $filas[] = [
-                    'id' => (int) $u->getId(),
-                    'username' => $u->getUsername(),
-                    'nombre' => $u->getFullName(),
-                    'agencia' => $u->getAgencia()?->getNombre(),
-                    'estacion' => $u->getEstacion()?->getNombre(),
-                    'asignaciones' => $u->getAsignaciones()->count(),
-                ];
-            }
+        foreach ($sinAlcance as $u) {
+            $filas[] = [
+                'id' => (int) $u->getId(),
+                'username' => $u->getUsername(),
+                'nombre' => $u->getFullName(),
+                'agencia' => $u->getAgencia()?->getNombre(),
+                'estacion' => $u->getEstacion()?->getNombre(),
+                'asignaciones' => $porUsuario[(int) $u->getId()] ?? 0,
+            ];
         }
 
         return $filas;

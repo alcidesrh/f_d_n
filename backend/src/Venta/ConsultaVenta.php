@@ -6,6 +6,7 @@ namespace App\Venta;
 
 use App\Croquis\CroquisBus;
 use App\Entity\Asiento;
+use App\Entity\Bus;
 use App\Entity\Enclave;
 use App\Entity\Enum\AsientoClase;
 use App\Entity\Enum\EstadoSalida;
@@ -131,6 +132,11 @@ final class ConsultaVenta
         );
         $itinerarios = $this->itinerarios->deSalidas($salidas);
         $enclaves = $this->enclavesDeParadas(array_merge([], ...array_values(array_map(static fn(Itinerario $it) => $it->paradas, $itinerarios))));
+        // Por lotes lo que antes se consultaba salida por salida: ocupantes, asientos del bus
+        // y trayectos con tarifa (unas cuatro consultas por salida en cada búsqueda de la página).
+        $ocupantes = $this->disponibilidad->ocupantesDeSalidas(array_map("intval", array_keys($salidas)));
+        $this->cargarAsientos($salidas);
+        $tarifados = $this->trayectosTarifados(array_merge([], ...array_values(array_map(static fn(Itinerario $it) => array_keys($it->trayectos()), $itinerarios))));
 
         $resultado = [];
         foreach ($pasan as $p) {
@@ -144,7 +150,7 @@ final class ConsultaVenta
                 continue;
             }
             $tramo = new Tramo($p["sube"], (int) $p["baja"]);
-            $estados = $this->disponibilidad->estados($r, $tramo);
+            $estados = Ocupacion::estados($tramo, $ocupantes[(int) $r->getId()] ?? []);
             $asientos = $r->getBus()->getAsientos();
             $clases = array_values(array_unique(array_map(static fn(Asiento $a) => $a->getClase()->value, $asientos->toArray())));
             $trayecto = $this->em->getReference(\App\Entity\Trayecto::class, $trayectoId);
@@ -158,7 +164,7 @@ final class ConsultaVenta
             usort($precios, static fn($a, $b) => $a->compare($b));
             $ocupados = count(array_filter($estados, static fn(array $e) => $e["estado"] !== Ocupacion::PROPIO));
             $reservados = count(array_filter($estados, static fn(array $e) => $e["estado"] === Ocupacion::RESERVADO));
-            $recorrido = Recorrido::de($it, $tramo, $enclaves, $this->conTarifa($it));
+            $recorrido = Recorrido::de($it, $tramo, $enclaves, $this->conTarifa($it, $tarifados));
 
             $resultado[] = [
                 "id" => $r->getId(),
@@ -565,27 +571,66 @@ final class ConsultaVenta
     /**
      * Paradas del itinerario con alguna tarifa hacia (o desde) otra de sus paradas.
      *
+     * @param array<int, true> $tarifados trayectos con tarifa (`trayectosTarifados`)
+     *
      * @return list<int>
      */
-    private function conTarifa(Itinerario $it): array
+    private function conTarifa(Itinerario $it, array $tarifados): array
     {
-        $trayectos = $it->trayectos();
-        if ($trayectos === []) {
-            return [];
-        }
-        $tarifados = $this->em->getConnection()->fetchFirstColumn(
-            "SELECT DISTINCT trayecto_id FROM boleto_tarifa WHERE trayecto_id IN (:ids)",
-            ["ids" => array_keys($trayectos)],
-            ["ids" => ArrayParameterType::INTEGER],
-        );
         $ids = [];
-        foreach ($tarifados as $id) {
-            $t = $trayectos[(int) $id];
-            $ids[$t["origen"]] = true;
-            $ids[$t["destino"]] = true;
+        foreach ($it->trayectos() as $id => $t) {
+            if (isset($tarifados[$id])) {
+                $ids[$t["origen"]] = true;
+                $ids[$t["destino"]] = true;
+            }
         }
 
         return array_keys($ids);
+    }
+
+    /**
+     * De esos trayectos, los que tienen alguna tarifa: una consulta para
+     * todas las salidas de la lista.
+     *
+     * @param list<int> $trayectoIds
+     *
+     * @return array<int, true> por id de trayecto
+     */
+    private function trayectosTarifados(array $trayectoIds): array
+    {
+        $trayectoIds = array_values(array_unique($trayectoIds));
+        if ($trayectoIds === []) {
+            return [];
+        }
+
+        return array_fill_keys(array_map("intval", $this->em->getConnection()->fetchFirstColumn(
+            "SELECT DISTINCT trayecto_id FROM boleto_tarifa WHERE trayecto_id IN (:ids)",
+            ["ids" => $trayectoIds],
+            ["ids" => ArrayParameterType::INTEGER],
+        )), true);
+    }
+
+    /**
+     * Inicializa de una vez los asientos de los buses de esas salidas (ya en
+     * memoria): `Bus::getAsientos()` no consulta después, bus por bus.
+     *
+     * @param array<int, Salida> $salidas
+     */
+    private function cargarAsientos(array $salidas): void
+    {
+        $buses = array_values(array_unique(array_filter(array_map(static fn(Salida $r) => $r->getBus()?->getId(), $salidas))));
+        if ($buses === []) {
+            return;
+        }
+        $this->em->createQueryBuilder()
+            ->select("b", "a")
+            ->from(Bus::class, "b")
+            ->leftJoin("b.asientos", "a")
+            ->where("b.id IN (:buses)")
+            ->orderBy("a.id", "ASC")
+            ->setParameter("buses", $buses)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
