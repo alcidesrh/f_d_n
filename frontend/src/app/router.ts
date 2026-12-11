@@ -582,18 +582,6 @@ export const router = createRouter({
       },
     },
     {
-      path: "/reporte/boleto-manifiesto",
-      name: "reporte-boleto-manifiesto",
-      component: () => import("@/features/reporte/ManifiestoSalidaPage.vue"),
-      props: { tipo: "boleto" },
-      meta: {
-        capacidad: "salida.ver",
-        title: "Boleto Manifiesto",
-        label: "Boleto Manifiesto",
-        icon: "description-outline",
-      },
-    },
-    {
       path: "/reporte/boleto-manifiesto-interno",
       name: "reporte-boleto-manifiesto-interno",
       component: () => import("@/features/reporte/ManifiestoSalidaPage.vue"),

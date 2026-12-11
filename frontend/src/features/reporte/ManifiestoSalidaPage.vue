@@ -1,5 +1,5 @@
 <!--
-  Reportes "Boleto Manifiesto", "Boleto Manifiesto Interno" y "Boleto Manifiesto Piloto": se elige la salida
+  Reportes "Boleto Manifiesto Interno" y "Boleto Manifiesto Piloto": se elige la salida
   (de las de un día) y se descarga el PDF del manifiesto. Mismo reporte que
   "Ver/PDF" en /salidas y "Manif. piloto" en /salidas/chequeo. Permiso `salida.ver`.
 -->
@@ -44,7 +44,6 @@ import { descargarManifiesto } from '@/features/salida/manifiesto'
 const props = defineProps<{ tipo: TipoManifiesto }>()
 
 const TEXTOS: Record<TipoManifiesto, { icono: string; titulo: string; descripcion: string }> = {
-  boleto: { icono: 'description-outline', titulo: 'Manifiesto de pasajeros', descripcion: 'Boletos de la salida por lugar de emisión, con importes del día y prepagados.' },
   interno: { icono: 'assignment-outline', titulo: 'Manifiesto interno', descripcion: 'Boletos de la salida por lugar de emisión, con importes, para uso interno de la empresa.' },
   piloto: { icono: 'sports-motorsports-outline', titulo: 'Manifiesto del piloto', descripcion: 'Pasajeros por asiento con nacionalidad, documento y espacio para las firmas.' },
 }
