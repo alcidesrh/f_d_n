@@ -6,7 +6,7 @@
       >{{ t("nav.comprar") }}</a
     >
     <Encabezado :class="{ 'max-md:hidden': compraEnPantalla }" />
-    <main id="principal " class="flex-1 bg-slate-100">
+    <main id="principal" class="flex-1 bg-slate-100">
       <RouterView />
     </main>
     <PiePagina :class="{ 'max-md:hidden': compraEnPantalla }" />
