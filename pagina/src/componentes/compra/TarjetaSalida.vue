@@ -113,7 +113,6 @@
 </template>
 
 <script setup lang="ts">
-import { gsap } from "gsap";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Salida } from "@/tipos";
@@ -131,31 +130,55 @@ const { t } = useI18n();
 const idBase = computed(() => `salida-${props.s.id}-${props.s.trayecto}`);
 const agotada = computed(() => props.s.disponibles <= 0);
 
+/**
+ * gsap solo hace falta al abrir una salida: se pide entonces y no va en el
+ * chunk del inicio (el primer pintado de la página). El mapa de rutas, que
+ * también lo usa, suele haberlo bajado antes.
+ */
+const conGsap = () => import("gsap").then((m) => m.gsap);
+
 // Acordeón suave: el panel crece desde 0 (altura y opacidad) y se pliega al cerrar.
 function alEntrar(el: Element, hecho: () => void) {
-  gsap.fromTo(
-    el,
-    { height: 0, opacity: 0 },
-    {
-      height: "auto",
-      opacity: 1,
-      duration: 0.5,
-      ease: "power2.out",
-      onComplete: () => {
-        gsap.set(el, { clearProps: "height,opacity" });
-        hecho();
-      },
+  const panel = el as HTMLElement;
+  // Plegado en el acto: la primera vez gsap todavía puede estar bajando.
+  panel.style.height = "0px";
+  panel.style.opacity = "0";
+  void conGsap().then(
+    (gsap) =>
+      gsap.fromTo(
+        el,
+        { height: 0, opacity: 0 },
+        {
+          height: "auto",
+          opacity: 1,
+          duration: 0.5,
+          ease: "power2.out",
+          onComplete: () => {
+            gsap.set(el, { clearProps: "height,opacity" });
+            hecho();
+          },
+        },
+      ),
+    () => {
+      // Sin red para el chunk: se abre sin animación.
+      panel.style.height = "";
+      panel.style.opacity = "";
+      hecho();
     },
   );
 }
 function alSalir(el: Element, hecho: () => void) {
-  gsap.to(el, {
-    height: 0,
-    opacity: 0,
-    duration: 0.35,
-    ease: "power2.inOut",
-    onComplete: hecho,
-  });
+  void conGsap().then(
+    (gsap) =>
+      gsap.to(el, {
+        height: 0,
+        opacity: 0,
+        duration: 0.35,
+        ease: "power2.inOut",
+        onComplete: hecho,
+      }),
+    hecho,
+  );
 }
 
 function alTocarViaje() {
