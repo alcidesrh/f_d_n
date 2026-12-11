@@ -43,10 +43,9 @@ function invocarChat() {
   right: 0;
 }
 
-/* Sobre la barra fija de abajo de una pantalla (p. ej. la venta), no encima de sus botones. */
-@media (width < 48rem) {
-  body:has(.barra-movil) .chat-flotante {
-    bottom: calc(5rem + env(safe-area-inset-bottom));
-  }
+/* Sobre la barra fija de abajo de una pantalla (p. ej. la venta), no encima de sus botones.
+   Sin media query: el botón y la barra solo se ven debajo de md (`md:hidden`). */
+body:has(.barra-movil) .chat-flotante {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 </style>

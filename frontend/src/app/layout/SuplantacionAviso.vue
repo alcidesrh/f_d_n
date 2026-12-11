@@ -87,7 +87,7 @@ onBeforeUnmount(() => clearInterval(reloj))
   color: var(--p-amber-900);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
-@media (min-width: 768px) {
+@media (width >= 48rem) {
   .suplantacion-aviso {
     right: auto;
     max-width: min(40rem, calc(100vw - 2rem));

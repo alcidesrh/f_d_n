@@ -166,9 +166,13 @@ onUnmounted(() => clearInterval(timer))
     opacity: 0.3;
   }
 }
-@media (max-width: 640px) {
+/* En el teléfono, solo el punto; el texto desde md. */
+.sinc__texto {
+  display: none;
+}
+@media (width >= 48rem) {
   .sinc__texto {
-    display: none;
+    display: inline;
   }
 }
 .sinc-detalle {
