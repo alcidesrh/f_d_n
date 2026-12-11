@@ -78,9 +78,6 @@
         <icon name="add" size="1.55rem" class="text-inherit" />
       </button>
 
-      <!-- <div class="list-toolbar__extra">
-        <span v-if="features.maximize || configurable || features.reset" class="list-toolbar__sep" aria-hidden="true" /> -->
-
       <button v-if="configurable" type="button" class="list-toolbar__btn tap-target" aria-label="Configurar entidad" v-tooltip.bottom="'Configurar entidad'" @click="emit('configure')">
         <icon name="settings-outline" size="1.25rem" />
       </button>
@@ -88,7 +85,6 @@
       <button v-if="features.reset" type="button" class="list-toolbar__btn tap-target" aria-label="Restablecer vista" v-tooltip.bottom="'Restablecer vista'" @click="emit('reset')">
         <icon name="refresh" size="1.25rem" />
       </button>
-      <!-- </div> -->
 
       <button v-if="opcionesMas.length" ref="botonMas" type="button" class="list-toolbar__btn list-toolbar__mas tap-target" aria-label="Más opciones" aria-haspopup="true" @click="menuMas?.toggle($event)">
         <icon name="more-vert" size="1.25rem" />

@@ -584,11 +584,6 @@ final class Tablero
         return $capacidad > 0 ? round(min(1, $ocupado / $capacidad), 4) : null;
     }
 
-    private static function redondear(?float $v): ?float
-    {
-        return $v === null ? null : round($v, 4);
-    }
-
     /** @return array{nivel: string, codigo: string, titulo: string, detalle: string, destino: ?string} */
     private static function alerta(string $nivel, string $codigo, string $titulo, string $detalle, ?string $destino): array
     {

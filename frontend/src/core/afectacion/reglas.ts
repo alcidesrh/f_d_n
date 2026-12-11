@@ -4,7 +4,7 @@
  * centinela. Quien decide (dónde cae, quién la atiende, cuándo avisa) es el
  * backend; esto solo muestra y propone.
  */
-import type { Afectacion, BusReportable, EstadoAfectacion, Lugar, ParaReportar, PrioridadAfectacion, Reporte, SujetoAfectacion, TipoReportable } from './tipos'
+import type { Afectacion, BusReportable, EstadoAfectacion, Lugar, ParaReportar, PrioridadAfectacion, Reporte, TipoReportable } from './tipos'
 
 type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast'
 
@@ -18,12 +18,6 @@ export const ESTADOS: Record<EstadoAfectacion, { etiqueta: string; severidad: Se
   creada: { etiqueta: 'Creada', severidad: 'info', explicacion: 'Todavía no le llegó a nadie que la pueda atender.' },
   pendiente: { etiqueta: 'Pendiente', severidad: 'warn', explicacion: 'Ya se avisó a quien la atiende.' },
   resuelta: { etiqueta: 'Resuelta', severidad: 'success', explicacion: 'Quien la atendió la dio por resuelta.' },
-}
-
-export const SUJETOS: Record<SujetoAfectacion, string> = {
-  estacion: 'Estación',
-  bus: 'Bus',
-  empresa: 'Empresa',
 }
 
 const dentro = (permitidos: number[] | null, id: number | null) => id !== null && (permitidos === null || permitidos.includes(id))

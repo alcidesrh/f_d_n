@@ -56,19 +56,6 @@
               </TableroPanel>
             </div>
           </div>
-
-          <!-- <div class="fila-1-1">
-            <div class="relleno">
-              <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
-                <OperacionHoy :operacion="datos.operacionHoy" />
-              </TableroPanel>
-            </div>
-            <div class="relleno">
-              <TableroPanel sin-borde titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
-                <CoberturaAgencias :agencias="datos.agencias" />
-              </TableroPanel>
-            </div>
-          </div> -->
         </template>
       </div>
     </template>

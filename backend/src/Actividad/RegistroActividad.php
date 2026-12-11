@@ -159,12 +159,6 @@ final class RegistroActividad implements ResetInterface
         return isset($_SERVER["FRANKENPHP_WORKER"]) || getenv("FRANKENPHP_WORKER") !== false;
     }
 
-    /** @internal pruebas */
-    public static function olvidarSondeos(): void
-    {
-        self::$sondeos = [];
-    }
-
     private static function ahora(): string
     {
         return (new \DateTimeImmutable())->format("Y-m-d H:i:s.vP");

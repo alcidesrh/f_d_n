@@ -15,7 +15,6 @@ use ApiPlatform\Metadata\GraphQl\Mutation;
 use ApiPlatform\Metadata\GraphQl\Query;
 use ApiPlatform\Metadata\QueryParameter;
 use App\ApiResource\EntityConfigurationByEntityClassProvider;
-use App\Attribute\ApiResourceNoPagination;
 use App\Entity\Icon;
 use App\Metadata\ConfiguracionDelCliente;
 use App\Repository\EntityConfigurationRepository;

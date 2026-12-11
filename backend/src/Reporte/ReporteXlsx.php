@@ -6,7 +6,6 @@ namespace App\Reporte;
 
 use App\Reporte\Encomienda\DetalleFacturaEncomiendas;
 use App\Reporte\Encomienda\DetalleGeneralEncomiendas;
-use App\Reporte\Encomienda\LineaEncomienda;
 use App\Reporte\Xlsx\LibroXlsx as L;
 use Psr\Clock\ClockInterface;
 

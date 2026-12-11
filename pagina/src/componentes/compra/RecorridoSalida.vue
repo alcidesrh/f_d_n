@@ -101,7 +101,6 @@
         :title="globo(i) ?? p.nombre ?? undefined"
       >
         <span v-if="horas[i]" class="hora">
-          <!-- <template v-if="horas[i]!.aprox">≈</template> -->
           {{ horas[i]!.hora
           }}<small v-if="horas[i]!.periodo">{{
             horas[i]!.periodo

@@ -8,16 +8,6 @@
 -->
 <template>
   <TableroPanel titulo="Distribución de la venta" icono="donut-large" :subtitulo="subtitulo" :ayuda="AYUDAS[vista]">
-    <!-- <div v-if="empresas.length > 1" class="empresas" role="group" aria-label="Empresas">
-      <label class="empresa" for="distribucion-empresa-todas">
-        <Checkbox :model-value="!elegidas.length" binary input-id="distribucion-empresa-todas" @update:model-value="elegidas = []" />
-        Todas
-      </label>
-      <label v-for="e in empresas" :key="e.id" class="empresa" :for="`distribucion-empresa-${e.id}`">
-        <Checkbox :model-value="elegidas" :value="e.id" :input-id="`distribucion-empresa-${e.id}`" @update:model-value="marcar" />
-        {{ e.nombre }}
-      </label>
-    </div> -->
     <div class="flex flex-wrap items-center gap-3 md:gap-5 mb-3">
       <SelectButton v-model="vista" :options="VISTAS" option-label="nombre" option-value="id" :allow-empty="false" size="small" aria-label="Ver la venta por" />
       <DatePicker v-model="seleccion" :selection-mode="porRango ? 'range' : 'single'" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full w-56!" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy">
@@ -207,12 +197,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.empresas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  justify-content: end;
-}
 .empresa {
   display: inline-flex;
   align-items: center;

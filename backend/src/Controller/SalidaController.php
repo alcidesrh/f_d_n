@@ -11,7 +11,6 @@ use App\Acceso\Ubicador;
 use App\Croquis\Moldes;
 use App\Entity\Bus;
 use App\Entity\Empresa;
-use App\Entity\Ruta;
 use App\Entity\Usuario;
 use App\Entity\Salida;
 use App\Mantenimiento\EstadoFlota;
