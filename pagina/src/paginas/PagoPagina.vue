@@ -24,7 +24,7 @@
     <Transition name="entra-pago" mode="out-in" appear>
       <div
         v-if="cargando"
-        class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
+        class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
       >
         <Skeleton height="28rem" border-radius="1rem" /><Skeleton
           height="16rem"
