@@ -88,10 +88,6 @@
                 t("salidas.libresCupo", libres)
               }}</span></span
             >
-            <!-- <icon
-              :name="abierta ? 'chevron-up' : 'chevron-down'"
-              size="1rem"
-            /> -->
           </button>
         </h3>
       </span>

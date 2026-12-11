@@ -60,29 +60,6 @@
           </a>
         </div>
 
-        <!-- <article v-for="(c, i) in compras" :key="c.id" class="rounded-xl bg-surface-50 p-4 ring-1 ring-surface-200">
-          <p v-if="compras.length > 1" class="m-0 mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" :class="i === 0 ? 'text-marca-700' : 'text-acento-700'">
-            <icon :name="i === 0 ? 'arrow-right' : 'arrow-back-up'" size="0.95rem" />{{ t(i === 0 ? 'salidas.ida' : 'salidas.regreso') }}
-          </p>
-          <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
-            <div><dt class="text-muted-color">{{ t('compra.viaje') }}</dt><dd class="m-0 font-medium">{{ c.origen?.nombre }} → {{ c.destino?.nombre }}</dd></div>
-            <div><dt class="text-muted-color">{{ t('compra.salida') }}</dt><dd class="m-0 font-medium"><HoraSubida v-if="c.salida" :s="c.salida" /></dd></div>
-            <div><dt class="text-muted-color">{{ t('compra.asientos') }}</dt><dd class="m-0 font-medium">{{ c.boletos.map((b) => b.asiento).join(', ') }}</dd></div>
-            <div><dt class="text-muted-color">{{ t('compra.total') }}</dt><dd class="m-0 font-medium">{{ c.total.texto }}</dd></div>
-            <div><dt class="text-muted-color">{{ t('compra.numero') }}</dt><dd class="m-0 font-mono">{{ c.codigoBarras }}</dd></div>
-            <div>
-              <dt class="text-muted-color">{{ t('compra.factura') }}</dt>
-              <dd class="m-0 font-medium">
-                <template v-if="c.factura">
-                  {{ t('compra.facturaDte', { numero: c.factura.numero, serie: c.factura.serie }) }}
-                  <a v-if="c.factura.urlPdf" :href="c.factura.urlPdf" target="_blank" rel="noopener" class="ml-1">{{ t('compra.verFactura') }}</a>
-                </template>
-                <template v-else>{{ t('compra.facturaPendiente') }}</template>
-              </dd>
-            </div>
-          </dl>
-        </article> -->
-
         <p
           v-if="cobrado"
           class="m-0 flex items-start gap-2 rounded-xl bg-marca-50 px-4 py-3 text-sm text-marca-900"
@@ -180,9 +157,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import HoraSubida from "@/componentes/HoraSubida.vue";
 import * as api from "@/api";
 import { useCarrito } from "@/carrito";
 import { mensajeDeError } from "@/errores";
