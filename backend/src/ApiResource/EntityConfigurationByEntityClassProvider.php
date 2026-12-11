@@ -20,7 +20,6 @@ final class EntityConfigurationByEntityClassProvider implements ProviderInterfac
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private EntityConfigSynchronizer $configSynchronizer,
-        // private readonly EntityConfigurationRepository $repository,
         private readonly RequestStack $requestStack,
     ) {}
 

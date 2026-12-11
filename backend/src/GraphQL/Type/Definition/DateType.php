@@ -20,10 +20,7 @@ final class DateType extends ScalarType implements TypeInterface
 
     public function serialize($value): ?string
     {
-        // if (!$value instanceof \DateTimeInterface) {
-        //   return null;
-        // }
-        return $value; //
+        return $value;
     }
 
     /**

@@ -51,13 +51,4 @@ final readonly class TasaDolar
 
         return new Money($quetzales->divide($this->quetzales, Money::ROUND_HALF_UP)->getAmount(), new Currency("USD"));
     }
-
-    /**
-     * Un monto en quetzales en la moneda del cobro: tal cual en quetzales, o
-     * en dólares con la tasa.
-     */
-    public function enMoneda(Money $quetzales, string $moneda): Money
-    {
-        return $moneda === "USD" ? $this->aDolares($quetzales) : $quetzales;
-    }
 }

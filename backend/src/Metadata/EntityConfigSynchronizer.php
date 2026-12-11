@@ -10,7 +10,6 @@ use App\Entity\ListConfiguration;
 use App\Entity\RevisionMetadata;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Psr\Log\LoggerInterface;
 
 /**
  * Sincroniza la configuración de cada entidad con su mapeo de Doctrine. Los
@@ -30,7 +29,6 @@ final class EntityConfigSynchronizer
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly LoggerInterface $logger,
     ) {}
 
     /**

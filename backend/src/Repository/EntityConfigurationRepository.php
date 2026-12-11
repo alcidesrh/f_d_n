@@ -12,9 +12,4 @@ class EntityConfigurationRepository extends ServiceEntityRepository
   {
     parent::__construct($registry, EntityConfiguration::class);
   }
-
-  public function findOneByEntityClass(string $entityClass): ?EntityConfiguration
-  {
-    return $this->findOneBy(['entityClass' => $entityClass]);
-  }
 }

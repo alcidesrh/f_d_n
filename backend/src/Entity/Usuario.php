@@ -343,14 +343,6 @@ class Usuario extends PersonaBase implements
         // $this->plainPassword = null;
     }
 
-    // public static function createFromPayload($username, array $payload): User {
-    //     return new self(
-    //         $username,
-    //         $payload['userRoles'] ?? [], // Added by default
-    //         $payload['username'] ?? [] // Custom
-    //     );
-    // }
-
     public function __toString()
     {
         return $this->username;
