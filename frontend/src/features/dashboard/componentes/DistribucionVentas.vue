@@ -8,19 +8,13 @@
 -->
 <template>
   <TableroPanel titulo="Distribución de la venta" icono="donut-large" :subtitulo="subtitulo" :ayuda="AYUDAS[vista]">
-    <!-- <div v-if="empresas.length > 1" class="empresas" role="group" aria-label="Empresas">
-      <label class="empresa" for="distribucion-empresa-todas">
-        <Checkbox :model-value="!elegidas.length" binary input-id="distribucion-empresa-todas" @update:model-value="elegidas = []" />
-        Todas
-      </label>
-      <label v-for="e in empresas" :key="e.id" class="empresa" :for="`distribucion-empresa-${e.id}`">
-        <Checkbox :model-value="elegidas" :value="e.id" :input-id="`distribucion-empresa-${e.id}`" @update:model-value="marcar" />
-        {{ e.nombre }}
-      </label>
-    </div> -->
     <div class="flex flex-wrap items-center gap-3 md:gap-5 mb-3">
       <SelectButton v-model="vista" :options="VISTAS" option-label="nombre" option-value="id" :allow-empty="false" size="small" aria-label="Ver la venta por" />
-      <DatePicker v-model="rango" selection-mode="range" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full w-56!" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy" />
+      <DatePicker v-model="seleccion" :selection-mode="porRango ? 'range' : 'single'" date-format="dd/mm/yy" :max-date="hoy" :manual-input="false" hide-on-range-selection show-icon icon-display="input" show-button-bar size="small" class="w-full w-56!" input-id="distribucion-rango" aria-label="Día o rango de venta" placeholder="Hoy">
+        <template #footer>
+          <label class="flex items-center justify-center gap-2 px-3 pb-3 text-sm" for="distribucion-rango-activo"><ToggleSwitch v-model="porRango" input-id="distribucion-rango-activo" /> Rango</label>
+        </template>
+      </DatePicker>
       <span v-if="empresas.length > 1" class="grid grid-cols-2 md:flex flex-wrap gap-3 md:ml-3">
         <label class="empresa" for="distribucion-empresa-todas">
           <Checkbox :model-value="!elegidas.length" binary input-id="distribucion-empresa-todas" @update:model-value="elegidas = []" />
@@ -99,6 +93,17 @@ const elegidas = ref<number[]>(inicial.empresas);
 const hoy = ref(new Date(new Date().setHours(0, 0, 0, 0)));
 /** `[desde, hasta]`; `hasta` es null mientras se elige el segundo día (entonces es ese día). Vacío: hoy. */
 const rango = ref<(Date | null)[] | null>(null);
+/** Interruptor «Rango» del panel del selector: apagado, se elige un solo día. */
+const porRango = ref(false);
+/** Lo que el selector muestra y elige: un día, o `[desde, hasta]` con el interruptor encendido. */
+const seleccion = computed<Date | (Date | null)[] | null>({
+  get: () => (porRango.value ? rango.value : (rango.value?.[0] ?? null)),
+  set: (v) => (rango.value = Array.isArray(v) ? v : v ? [v, null] : null),
+});
+/** Al apagar «Rango» se queda el primer día (sin el segundo). */
+watch(porRango, (activo) => {
+  if (!activo && rango.value) rango.value = [rango.value[0] ?? null, null];
+});
 const datos = shallowRef<DistribucionVentas | null>(null);
 const cargando = ref(false);
 const error = ref("");
@@ -192,12 +197,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.empresas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  justify-content: end;
-}
 .empresa {
   display: inline-flex;
   align-items: center;

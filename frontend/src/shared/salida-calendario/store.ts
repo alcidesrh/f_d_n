@@ -1,13 +1,13 @@
 /**
  * Estado del calendario de salidas: el filtro (la fecha, cuántos días, la
  * empresa y una hora exacta), cómo se muestra lo ocupado, las salidas de la
- * ventana, la ruta resaltada (la fijada en la leyenda filtra la grilla y
- * «Todas»), las salidas seleccionadas (para eliminarlas) y el reloj del
- * «ahora». Con la grilla a la vista (`grilla`) los días van alrededor de la
- * fecha (ella en medio) y «ajustar» son los que quepan (`caben`, lo mide la
- * grilla); si no, de la fecha en adelante. Se recuerdan por usuario si se ve
- * lo ocupado (apagado por defecto) y cómo; los días vuelven al valor de cada vista en cada visita. La lógica
- * pura está en `core/salida/calendario`.
+ * ventana, la ruta resaltada (la fijada en la leyenda filtra la grilla), las
+ * salidas seleccionadas (para eliminarlas) y el reloj del «ahora». Con la
+ * grilla a la vista (`grilla`) los días van alrededor de la fecha (ella en
+ * medio) y «ajustar» son los que quepan (`caben`, lo mide la grilla); si no,
+ * de la fecha en adelante. Se recuerdan por usuario si se ve lo ocupado
+ * («Demanda», apagado por defecto) y cómo; los días vuelven al valor de cada
+ * vista en cada visita. La lógica pura está en `core/salida/calendario`.
  */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -35,7 +35,7 @@ export const useCalendarioSalidasStore = defineStore(
     /** Cuántos días caben a lo ancho de la grilla (impar). */
     const caben = ref(1)
     const empresa = ref<number | null>(null)
-    /** Lo ocupado en la grilla (relleno, número y totales del día): apagado por defecto, con el interruptor «Ocupación». */
+    /** Lo ocupado en la grilla (relleno, número y totales del día): apagado por defecto, con el interruptor «Demanda». */
     const verOcupacion = ref(false)
     const modo = ref<ModoOcupacion>('asientos')
 
@@ -87,8 +87,6 @@ export const useCalendarioSalidasStore = defineStore(
     const busPorId = computed(() => new Map((opciones.value?.buses ?? []).map((b) => [b.id, b])))
     /** Las salidas que se ven en la grilla (las de los días de la ventana y la ruta fijada). */
     const visibles = computed(() => filas.value.flatMap((f) => [...f.celdas.values()].flat()))
-    /** Lo que marca «Todas»: las visibles (con una ruta fijada en la leyenda, ya solo las de esa ruta). */
-    const seleccionables = visibles
 
     // La ruta fijada que se queda sin salidas (otra empresa, hora o días) sale de la leyenda: se suelta, para no seguir filtrando sin verse.
     watch(rutas, (r) => {
@@ -143,16 +141,6 @@ export const useCalendarioSalidasStore = defineStore(
       if (!s.delete(id)) s.add(id)
       seleccion.value = s
     }
-    const todasMarcadas = computed(() => seleccionando.value && seleccionables.value.length > 0 && seleccionables.value.every((s) => seleccion.value.has(s.id)))
-    /** Marca las que cumplen el filtro (`seleccionables`), o las desmarca si ya lo estaban. */
-    function seleccionarTodas() {
-      const ids = seleccionables.value.map((s) => s.id)
-      const s = new Set(seleccion.value)
-      if (todasMarcadas.value) ids.forEach((id) => s.delete(id))
-      else ids.forEach((id) => s.add(id))
-      seleccionando.value = true
-      seleccion.value = s
-    }
     function salirDeSeleccion() {
       seleccionando.value = false
       seleccion.value = new Set()
@@ -203,15 +191,12 @@ export const useCalendarioSalidasStore = defineStore(
       coloresEmpresa,
       busPorId,
       visibles,
-      seleccionables,
-      todasMarcadas,
       cargar,
       cargarOpciones,
       irA,
       hoy,
       mover,
       alternarSeleccion,
-      seleccionarTodas,
       salirDeSeleccion,
       activar,
       desactivar,

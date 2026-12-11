@@ -2,7 +2,7 @@
 <template>
   <div>
     <CabeceraPagina :titulo="t('contacto.titulo')" :entradilla="t('contacto.intro')" />
-    <div class="contenedor mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="contenedor mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section class="panel">
         <Message v-if="enviado" severity="success" :closable="false">{{ t('contacto.enviado') }}</Message>
         <FormKit v-else id="contacto" v-model="datos" type="form" :actions="false" form-class="grid grid-cols-1 gap-x-4 md:grid-cols-2" @submit="enviar">

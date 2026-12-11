@@ -56,10 +56,10 @@ const icono = (tipo: string) => (tipo === 'application/pdf' ? 'picture-as-pdf-ou
 }
 .fotos--2,
 .fotos--4 {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .fotos--3 {
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   grid-template-rows: 1fr 1fr;
   .foto:first-child {
     grid-row: span 2;

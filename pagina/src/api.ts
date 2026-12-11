@@ -175,9 +175,6 @@ export const modificar = (llave: string, viaje: number, pedido: PedidoModificaci
 export const huellaModificacion = (llave: string, viaje: number, token: string) =>
   pedir<{ script: string | null }>(`/mis-compras/viajes/${viaje}/huella?token=${token}`, { llave })
 
-export const cambiarFacturacion = (llave: string, compra: number, datos: { nit: string; nombreFactura?: string }) =>
-  pedir<{ ok: true; reemitidas: Array<{ venta: number; error: string | null }> }>(`/mis-compras/compras/${compra}/facturacion`, { method: 'PUT', body: datos, llave })
-
 /** PDF del viaje (boletos con los datos de la factura): la llave va en la cabecera, por eso se baja como blob. */
 export async function pdfViaje(llave: string, viaje: number): Promise<Blob> {
   let res: Response

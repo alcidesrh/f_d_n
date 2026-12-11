@@ -211,11 +211,6 @@ export interface SolicitudPago {
   continuar?: Record<string, string>
 }
 
-export interface ErrorApi {
-  error: string
-  codigo: string
-}
-
 /** «Mis compras»: reglas con las que el cliente modifica (`ConfiguracionPagina`). */
 export interface PoliticaModificacion {
   modificacionesPorAsiento: number

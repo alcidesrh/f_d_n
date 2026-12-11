@@ -837,7 +837,7 @@ defineExpose({
 }
 .ed-tips li {
   display: grid;
-  grid-template-columns: 1.1rem 1fr;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
   gap: 0.4rem;
   align-items: start;
 }

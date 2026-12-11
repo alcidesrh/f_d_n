@@ -26,7 +26,7 @@ class SecurityController extends AbstractController
     ) {
     }
 
-    /** Devuelve (y reactiva) el token del usuario; lo crea si no tiene. */
+    /** Devuelve el token del usuario: el vigente, uno nuevo si lo habían revocado o vencido, o lo crea si no tiene. */
     #[Route('/api/login', name: 'app_login', methods: ['POST'])]
     public function login(IriConverterInterface $iriConverter, #[CurrentUser] ?Usuario $user = null): Response
     {
@@ -39,6 +39,9 @@ class SecurityController extends AbstractController
             $token = (new ApiToken())->setUsuario($user);
             $user->addApiToken($token);
             $this->entityManager->persist($token);
+        } elseif (!$token->isValid()) {
+            // Revocado por un logout (o vencido): un valor robado antes no debe revivir con este login.
+            $token->renovar()->setExpira(null);
         }
         $token->setActivo(true);
         $this->entityManager->flush();

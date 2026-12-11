@@ -122,7 +122,7 @@
     <!-- Contenido para quien llega a la página (y para los buscadores); se oculta al empezar la compra. -->
     <section
       v-if="!viaje.completa"
-      class="contenedor mt-12 grid gap-3 md:grid-cols-3 md:gap-4"
+      class="contenedor mt-12 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4"
       :class="{ 'max-md:hidden': viaje.enCompra }"
     >
       <div v-for="b in beneficios" :key="b.titulo" class="panel flex gap-3">
@@ -159,7 +159,7 @@
         </RouterLink>
       </div>
       <ul
-        class="m-0 mt-4 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
+        class="m-0 mt-4 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2 lg:grid-cols-3"
       >
         <li v-for="s in servicios" :key="s.id">
           <RouterLink

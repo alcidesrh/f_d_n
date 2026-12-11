@@ -41,6 +41,12 @@
       "maplibre-gl": [
         "./node_modules/maplibre-gl"
       ],
+      "pmtiles": [
+        "./node_modules/pmtiles"
+      ],
+      "geojson": [
+        "./node_modules/@types/geojson"
+      ],
       "@protomaps/basemaps": [
         "./node_modules/@protomaps/basemaps"
       ]

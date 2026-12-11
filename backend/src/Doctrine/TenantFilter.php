@@ -21,7 +21,7 @@ use Doctrine\ORM\Query\Filter\SQLFilter;
  *
  * Es la red gruesa: qué puede hacer con cada fila lo decide su capacidad
  * (`App\Acceso\Autorizacion`). Entidades fuera de esta lista (Enclave,
- * Trayecto, Cliente, Status, ...) son catálogos globales y no se filtran.
+ * Trayecto, Cliente, ...) son catálogos globales y no se filtran.
  */
 final class TenantFilter extends SQLFilter
 {

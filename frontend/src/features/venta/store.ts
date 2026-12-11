@@ -265,8 +265,13 @@ export const useVentaStore = defineStore("venta", () => {
       sube.value = tramo?.sube ?? subidaPorDefecto(d, estacionId.value);
       baja.value = tramo?.baja ?? bajadaPorDefecto(d, sube.value);
       await cargarOcupacion();
+      // Mientras cargaba se eligió otra salida (o se cerró): esta suscripción no la cerraría nadie.
+      if (salidaId.value !== id) return;
+      desuscribir?.();
       desuscribir = suscribir(d.topico, () => void refrescarOcupacion());
     } catch (e) {
+      // El fallo de una salida que ya no está abierta no cierra la que se eligió después.
+      if (salidaId.value !== id) return;
       notify.error(api.errorVenta(e)?.error ?? "No se pudo abrir el salida.");
       cerrarSalida();
     } finally {

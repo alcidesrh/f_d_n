@@ -53,7 +53,7 @@
                 <div class="min-w-0 basis-full @md:flex-1 @md:basis-0">
                   <span class="block font-medium">{{ t.nombre }}</span>
                   <span class="block text-xs text-muted-color">
-                    {{ t.cuando }}<template v-if="t.ajuste"> <Tag value="ajustada" severity="secondary" class="!px-1 !py-0 !text-[0.65rem]" /></template>
+                    {{ t.cuando }}<template v-if="t.ajuste"> <Tag value="ajustada" severity="secondary" class="!px-1 !py-0 !text-xs" /></template>
                     · <code>{{ t.codigo }}</code> · cola {{ t.cola }}
                   </span>
                 </div>

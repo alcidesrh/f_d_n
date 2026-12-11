@@ -10,11 +10,14 @@ use App\Entity\Enum\EstadoBoletoAsiento;
 use App\Entity\Enum\EstadoPagoWeb;
 use App\Entity\Enum\TransicionBoleto;
 use App\Entity\PagoWeb;
+use App\Entity\Salida;
+use App\Ruta\ParadasDeRutas;
 use App\Venta\Boleto\DatosBoleto;
 use App\Venta\Boleto\Flujo\FlujoBoleto;
 use App\Venta\EnLinea\AjustesPagina;
 use App\Venta\Excepcion\VentaRechazada;
 use App\Venta\HorasSalida;
+use App\Venta\Itinerarios;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -35,6 +38,8 @@ final class MisCompras
         private readonly FlujoBoleto $flujo,
         private readonly AgendaCompras $agenda,
         private readonly ClockInterface $reloj,
+        private readonly Itinerarios $itinerarios,
+        private readonly ParadasDeRutas $paradas,
     ) {}
 
     /** Si hay alguna compra completada con ese correo (para enviarle el enlace de acceso). */
@@ -53,7 +58,9 @@ final class MisCompras
         $pendientes = [];
         $futuros = [];
         $pasados = [];
-        foreach ($this->pagos($correo) as $pago) {
+        $pagos = $this->pagos($correo);
+        $this->precargar($pagos);
+        foreach ($pagos as $pago) {
             $ventas = array_values(array_filter([$pago->getBoletoVenta(), $pago->getBoletoVentaRegreso()]));
             foreach ($ventas as $i => $venta) {
                 $sentido = count($ventas) > 1 ? ($i === 0 ? "ida" : "regreso") : null;
@@ -149,14 +156,77 @@ final class MisCompras
         return $b?->getSalida()?->getEmpresa()?->getId();
     }
 
-    /** @return list<PagoWeb> */
+    /** @return list<PagoWeb> con sus ventas (ida y regreso) */
     private function pagos(string $correo): array
     {
-        return $this->em->getRepository(PagoWeb::class)->findBy(
-            ["correo" => LlaveCliente::normalizar($correo), "estado" => EstadoPagoWeb::COMPLETADO],
-            ["id" => "DESC"],
-            200,
-        );
+        /** @var list<PagoWeb> $pagos */
+        $pagos = $this->em->createQueryBuilder()
+            ->select("p", "v", "vr")
+            ->from(PagoWeb::class, "p")
+            ->leftJoin("p.boletoVenta", "v")
+            ->leftJoin("p.boletoVentaRegreso", "vr")
+            ->where("p.correo = :correo AND p.estado = :estado")
+            ->setParameter("correo", LlaveCliente::normalizar($correo))
+            ->setParameter("estado", EstadoPagoWeb::COMPLETADO)
+            ->orderBy("p.id", "DESC")
+            ->setMaxResults(200)
+            ->getQuery()
+            ->getResult();
+
+        return $pagos;
+    }
+
+    /**
+     * Lo que recorre `viaje()` para todas las compras, en pocas consultas: los
+     * boletos de cada venta con su asiento, su salida (y empresa) y su
+     * trayecto (con sus enclaves), la factura, las paradas de las rutas y el
+     * horario de las salidas (`HorasSalida`). Sin esto, cada venta, boleto,
+     * asiento, salida, trayecto y enclave era una consulta.
+     *
+     * @param list<PagoWeb> $pagos
+     */
+    private function precargar(array $pagos): void
+    {
+        $ventas = [];
+        foreach ($pagos as $pago) {
+            foreach ([$pago->getBoletoVenta(), $pago->getBoletoVentaRegreso()] as $venta) {
+                if ($venta !== null) {
+                    $ventas[(int) $venta->getId()] = true;
+                }
+            }
+        }
+        if ($ventas === []) {
+            return;
+        }
+        $this->em->createQueryBuilder()
+            ->select("v", "f", "b", "a", "s", "em", "t", "o", "d")
+            ->from(BoletoVenta::class, "v")
+            ->leftJoin("v.factura", "f")
+            ->leftJoin("v.asientos", "b")
+            ->leftJoin("b.asiento", "a")
+            ->leftJoin("b.salida", "s")
+            ->leftJoin("s.empresa", "em")
+            ->leftJoin("b.trayecto", "t")
+            ->leftJoin("t.origen", "o")
+            ->leftJoin("t.destino", "d")
+            ->where("v.id IN (:ventas)")
+            ->orderBy("b.id", "ASC")
+            ->setParameter("ventas", array_keys($ventas))
+            ->getQuery()
+            ->getResult();
+
+        $salidas = [];
+        foreach ($pagos as $pago) {
+            foreach ([$pago->getBoletoVenta(), $pago->getBoletoVentaRegreso()] as $venta) {
+                foreach ($venta?->getAsientos() ?? [] as $b) {
+                    if ($b->getSalida() !== null) {
+                        $salidas[(int) $b->getSalida()->getId()] = $b->getSalida();
+                    }
+                }
+            }
+        }
+        $this->paradas->cargar(array_values(array_unique(array_filter(array_map(static fn(Salida $s) => $s->getRuta()?->getId(), $salidas)))));
+        $this->itinerarios->deSalidas(array_values($salidas));
     }
 
     /**

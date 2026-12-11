@@ -86,7 +86,7 @@ const ETIQUETAS: Record<ItemLeyenda, string> = {
 <style scoped>
 .bm-legend {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
   font-size: 0.78rem;
@@ -96,7 +96,7 @@ const ETIQUETAS: Record<ItemLeyenda, string> = {
 }
 .bm-legend--ayuda {
   width: auto;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--p-text-color);
 }
 .bm-legend-v {

@@ -3,7 +3,8 @@
   con GSAP Draggable. Todos los nodos están "expandidos": cada fila es un
   nodo desplazado a la derecha según su profundidad. Lo que muestra cada
   fila lo pone quien lo usa (slot `row`, con el `id`; clases `outline-text`,
-  `outline-label` y `outline-sub`): el editor de menús y la jerarquía de roles.
+  `outline-label` y `outline-sub`): el editor de menús, la jerarquía de roles
+  y el índice del manual (`removable` falso, `isLeaf` para los tutoriales).
 
   - Arrastrar el tirador mueve el bloque (el nodo y sus descendientes):
     la posición vertical elige la fila destino y la horizontal la sangría
@@ -72,6 +73,7 @@
           <icon name="format-indent-increase" />
         </button>
         <button
+          v-if="removable"
           type="button"
           :title="removeTitle"
           @click="emit('update:rows', liftRow(rows, index))"
@@ -95,6 +97,7 @@ import {
   placeBlock,
   rowKey,
   takeBlock,
+  type IsLeaf,
   type OutlineRow,
 } from '@/core/outline/outline'
 
@@ -109,8 +112,17 @@ const props = withDefaults(
     emptyText?: string
     /** Título del botón que quita un nodo (sus hijos suben un nivel). */
     removeTitle?: string
+    /** Falso: sin el botón de quitar y soltar fuera no quita (el árbol solo se reordena). */
+    removable?: boolean
+    /** Nodos que no admiten hijos: ni arrastrando ni con →/← queda nada debajo de ellos. */
+    isLeaf?: IsLeaf
   }>(),
-  { emptyText: 'Arrastrá elementos de la paleta hasta aquí', removeTitle: 'Quitar' },
+  {
+    emptyText: 'Arrastrá elementos de la paleta hasta aquí',
+    removeTitle: 'Quitar',
+    removable: true,
+    isLeaf: undefined,
+  },
 )
 defineSlots<{ row(props: { id: number; depth: number }): unknown }>()
 const emit = defineEmits<{ 'update:rows': [rows: OutlineRow[]] }>()
@@ -219,9 +231,9 @@ function onDrag(this: Draggable) {
       gsap.set(el, { x: this.x + (row.depth - root!.depth) * INDENT, y: this.y + (k + 1) * ROW_H })
   })
 
-  const outside = !pointerInside(this.pointerEvent)
+  const outside = props.removable && !pointerInside(this.pointerEvent)
   const index = Math.min(Math.max(Math.round(this.y / ROW_H), 0), drag.rest.length)
-  const depth = clampDepth(drag.rest, index, (this.x - PADDING) / INDENT)
+  const depth = clampDepth(drag.rest, index, (this.x - PADDING) / INDENT, props.isLeaf)
   const previous = target.value
   if (
     outside === removing.value &&
@@ -243,7 +255,7 @@ function onRelease(this: Draggable) {
   const next = removing.value
     ? rest
     : target.value
-      ? placeBlock(rest, block, target.value.index, target.value.depth)
+      ? placeBlock(rest, block, target.value.index, target.value.depth, props.isLeaf)
       : props.rows
   drag = null
   dragKeys.value = new Set()
@@ -260,14 +272,14 @@ function onRelease(this: Draggable) {
 /** Cambia el nivel del bloque de `index` en `delta` (si el árbol lo admite). */
 function shift(index: number, delta: number) {
   const { rest } = takeBlock(props.rows, index)
-  const depth = clampDepth(rest, index, props.rows[index]!.depth + delta)
+  const depth = clampDepth(rest, index, props.rows[index]!.depth + delta, props.isLeaf)
   if (depth !== props.rows[index]!.depth)
-    emit('update:rows', moveBlock(props.rows, index, index, depth))
+    emit('update:rows', moveBlock(props.rows, index, index, depth, props.isLeaf))
 }
 
 function canIndent(index: number): boolean {
   const { rest } = takeBlock(props.rows, index)
-  return depthRange(rest, index).max > props.rows[index]!.depth
+  return depthRange(rest, index, props.isLeaf).max > props.rows[index]!.depth
 }
 
 function syncDraggables() {
@@ -313,7 +325,12 @@ function previewIncoming(rect: DOMRect, pointer?: PointerEvent | MouseEvent | To
     Math.max(Math.round((rect.top - root.top - PADDING) / ROW_H), 0),
     props.rows.length,
   )
-  const depth = clampDepth(props.rows, index, (rect.left - root.left - PADDING) / INDENT)
+  const depth = clampDepth(
+    props.rows,
+    index,
+    (rect.left - root.left - PADDING) / INDENT,
+    props.isLeaf,
+  )
   const previous = incoming.value
   if (previous && previous.index === index && previous.depth === depth) return true
   incoming.value = { index, depth }
@@ -329,7 +346,7 @@ function commitIncoming(id: number): boolean {
   if (!at) return false
   emit(
     'update:rows',
-    placeBlock(props.rows, [{ key: rowKey(id), id, depth: 0 }], at.index, at.depth),
+    placeBlock(props.rows, [{ key: rowKey(id), id, depth: 0 }], at.index, at.depth, props.isLeaf),
   )
   return true
 }

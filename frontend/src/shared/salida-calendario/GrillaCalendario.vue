@@ -3,7 +3,7 @@
   medio y sutilmente resaltada; hoy, con su número en el color primario) y una
   fila por cada hora (`HH:MM`) con alguna salida en los días a la vista. En
   cada cruce, las salidas de esa hora una debajo de otra, como fichas con la
-  ruta sobre el color de su empresa; con el interruptor «Ocupación», también
+  ruta sobre el color de su empresa; con el interruptor «Demanda», también
   lo ocupado (asientos o porciento) y una barra de fondo que se llena con la
   ocupación. El alto de la fila lo da la celda con más salidas. Las
   columnas tienen un ancho fijo: son tantas como entran a lo ancho (lo mide
@@ -67,7 +67,7 @@ const marco = ref<HTMLElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
 
 const ahora = computed(() => ahoraEn(store.ahora));
-/** Lo ocupado (relleno, número y nivel en cada ficha; total y barra en cada día): con el interruptor «Ocupación». */
+/** Lo ocupado (relleno, número y nivel en cada ficha; total y barra en cada día): con el interruptor «Demanda». */
 const conOcupacion = computed(() => props.ocupacion && store.verOcupacion);
 /** La línea del ahora va encima de esta fila: la primera con una hora por venir (todas pasaron: debajo de la última). */
 const filaAhora = computed(() => {
@@ -246,7 +246,7 @@ defineExpose({ centrar });
 
 .cal__dia {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
   align-items: baseline;
   gap: 0 0.35rem;

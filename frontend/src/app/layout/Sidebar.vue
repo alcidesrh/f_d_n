@@ -14,7 +14,7 @@
         </button>
       </div>
     </div>
-    <nav class="mt-5">
+    <nav>
       <slot name="menu-content"> </slot>
     </nav>
   </aside>

@@ -8,10 +8,6 @@
  */
 import { createI18n } from 'vue-i18n'
 import es from './mensajes/es'
-import en from './mensajes/en'
-import fr from './mensajes/fr'
-import de from './mensajes/de'
-import it from './mensajes/it'
 
 export const IDIOMAS = ['es', 'en', 'fr', 'de', 'it'] as const
 export type Idioma = (typeof IDIOMAS)[number]
@@ -69,13 +65,34 @@ export function idiomaDelNavegador(preferidos: readonly string[] = typeof naviga
 
 export const idiomaInicial = (): Idioma => idiomaGuardado() ?? idiomaDelNavegador()
 
+/**
+ * Los textos de los otros idiomas se bajan al usarlos (`cargarMensajes`, desde
+ * el guard del router, antes de pintar): cada visita usa uno solo y el español,
+ * el de respaldo, va siempre.
+ */
+const MENSAJES: Record<Exclude<Idioma, 'es'>, () => Promise<{ default: Mensajes }>> = {
+  en: () => import('./mensajes/en'),
+  fr: () => import('./mensajes/fr'),
+  de: () => import('./mensajes/de'),
+  it: () => import('./mensajes/it'),
+}
+
 export function crearI18n(idioma: Idioma = IDIOMA_DEFECTO) {
   return createI18n<[Mensajes], Idioma, false>({
     legacy: false,
     locale: idioma,
     fallbackLocale: IDIOMA_DEFECTO,
-    messages: { es, en, fr, de, it },
+    // Solo el español; `locale` puede ser otro mientras `cargarMensajes` trae los suyos.
+    messages: { es } as Record<Idioma, Mensajes>,
     missingWarn: false,
     fallbackWarn: false,
   })
+}
+
+type I18nGlobal = ReturnType<typeof crearI18n>['global']
+
+/** Trae los textos de `idioma` si todavía no están (no cambia el idioma activo). */
+export async function cargarMensajes(global: I18nGlobal, idioma: Idioma): Promise<void> {
+  if (idioma === 'es' || global.availableLocales.includes(idioma)) return
+  global.setLocaleMessage(idioma, (await MENSAJES[idioma]()).default)
 }

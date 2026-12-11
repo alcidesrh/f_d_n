@@ -139,7 +139,7 @@
           </li>
         </ul>
 
-        <ul class="m-0 flex list-none flex-col gap-1.5 p-0" :class="maximizado ? '' : 'max-h-[28rem] overflow-y-auto'" aria-label="Buses en recorrido">
+        <ul class="m-0 flex list-none flex-col gap-1.5 p-0" :class="maximizado ? '' : '@4xl:max-h-[28rem] @4xl:overflow-y-auto'" aria-label="Buses en recorrido">
           <li v-for="b in visibles" :key="b.salidaId">
             <button type="button" class="flex w-full items-center gap-2 rounded-border border bg-transparent p-2 text-left text-sm" :class="b.salidaId === seleccionadoId ? 'border-primary' : 'border-surface-200'" :aria-pressed="b.salidaId === seleccionadoId" @click="elegir(b.salidaId, true)">
               <span class="inline-block size-3 shrink-0 rounded-full" :style="{ background: colorEmpresa(b.empresaColor) }" />
@@ -513,17 +513,34 @@ async function cargar(silencioso: boolean) {
   }
 }
 
+/** Con la pestaña oculta ni se consulta ni se anima; al volver, se pone al día si ya tocaba. */
+const pestanaVisible = () => document.visibilityState === "visible";
+let ultimaConsulta = 0;
+function consultar() {
+  if (!pestanaVisible()) return;
+  ultimaConsulta = Date.now();
+  void cargar(true);
+}
+function alVolver() {
+  if (!pestanaVisible()) return;
+  animar();
+  if (Date.now() - ultimaConsulta >= REFRESCO_MS) consultar();
+}
+
 onMounted(() => {
   window.addEventListener("keydown", alTeclear);
+  document.addEventListener("visibilitychange", alVolver);
+  ultimaConsulta = Date.now();
   void cargar(false);
-  temporizador = setInterval(() => void cargar(true), REFRESCO_MS);
-  animacion = setInterval(animar, ANIMACION_MS);
+  temporizador = setInterval(consultar, REFRESCO_MS);
+  animacion = setInterval(() => pestanaVisible() && animar(), ANIMACION_MS);
 });
 
 onBeforeUnmount(() => {
   clearInterval(temporizador);
   clearInterval(animacion);
   window.removeEventListener("keydown", alTeclear);
+  document.removeEventListener("visibilitychange", alVolver);
   document.body.style.overflow = "";
   for (const marca of [...marcadores.values(), ...marcadoresTelefono.values()]) marca.remove();
   marcadores.clear();

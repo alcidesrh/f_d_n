@@ -365,6 +365,28 @@ export const router = createRouter({
       },
     },
     {
+      // Manual de uso con videos (ADR-083): cualquiera con sesión lo lee; los borradores, solo quien lo edita.
+      path: "/manual/:id(\\d+)?",
+      name: "manual",
+      component: () => import("@/features/manual/ManualPage.vue"),
+      meta: {
+        title: "Manual de uso",
+        label: "Manual de uso",
+        icon: "menu-book-outline",
+      },
+    },
+    {
+      path: "/manual/editar/:id(\\d+)?",
+      name: "manual-editar",
+      component: () => import("@/features/manual/ManualEditorPage.vue"),
+      meta: {
+        capacidad: "manual.editar",
+        title: "Editar el manual",
+        label: "Editar el manual",
+        icon: "edit-note",
+      },
+    },
+    {
       path: "/autorizaciones",
       name: "autorizaciones",
       component: () => import("@/features/autorizacion/AutorizacionesPage.vue"),
@@ -579,18 +601,6 @@ export const router = createRouter({
         title: "Cuadre de voucher",
         label: "Cuadre de voucher",
         icon: "confirmation-number-outline",
-      },
-    },
-    {
-      path: "/reporte/boleto-manifiesto",
-      name: "reporte-boleto-manifiesto",
-      component: () => import("@/features/reporte/ManifiestoSalidaPage.vue"),
-      props: { tipo: "boleto" },
-      meta: {
-        capacidad: "salida.ver",
-        title: "Boleto Manifiesto",
-        label: "Boleto Manifiesto",
-        icon: "description-outline",
       },
     },
     {

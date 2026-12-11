@@ -4,6 +4,11 @@
       <template #start>
         <PageHead title="" />
       </template>
+      <template #end>
+        <RouterLink :to="{ name: 'manual' }" class="p-button p-button-sm p-button-outlined">
+          <icon name="menu-book-outline" class="mr-1" />Manual con videos
+        </RouterLink>
+      </template>
     </Toolbar>
 
     <div class="ayuda px-2">
@@ -317,7 +322,7 @@ watch(
 }
 @container (min-width: 40rem) {
   .equivalencia {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 .equivalencia--cabecera {

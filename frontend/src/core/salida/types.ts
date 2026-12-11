@@ -204,7 +204,7 @@ export interface CambioSalida {
   propagar: boolean
 }
 
-export type TipoManifiesto = 'interno' | 'piloto' | 'boleto'
+export type TipoManifiesto = 'interno' | 'piloto'
 
 export interface ResumenClase {
   clase: 'A' | 'B'

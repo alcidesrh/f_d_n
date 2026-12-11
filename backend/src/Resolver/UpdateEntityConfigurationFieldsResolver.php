@@ -5,7 +5,9 @@ namespace App\Resolver;
 use ApiPlatform\GraphQl\Resolver\MutationResolverInterface;
 use ApiPlatform\Metadata\IriConverterInterface;
 use App\Entity\EntityConfiguration;
+use App\Entity\FormFieldConfig;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Guarda los campos del formulario de una entidad desde el editor (las
@@ -25,8 +27,7 @@ final class UpdateEntityConfigurationFieldsResolver implements MutationResolverI
     {
         $args = $context['args']['input'];
 
-        // Cargar la entidad (acepta IRI o ID numérico)
-        // $id = $this->extractId($args['id']);
+        // Cargar la entidad por su clase
         $entity = $this->entityManager->getRepository(EntityConfiguration::class)->findOneBy(['entityClass' => $args['entityClass']]);
 
         if (!$entity) {
@@ -37,6 +38,11 @@ final class UpdateEntityConfigurationFieldsResolver implements MutationResolverI
         if (isset($args['formFields'])) {
             foreach ($args['formFields'] as $data) {
                 $field = $this->iriConverter->getResourceFromIri($data['id']);
+                // Solo campos de esta configuración: el IRI viene del cliente y `loadData` llama
+                // a los setters de cualquier entidad (posiciones de menús, de otras configuraciones…).
+                if (!$field instanceof FormFieldConfig || $field->entityConfig->getId() !== $entity->getId()) {
+                    throw new AccessDeniedHttpException('Ese campo no es de esta configuración.');
+                }
                 $field->loadData($data);
             }
         }
@@ -44,14 +50,5 @@ final class UpdateEntityConfigurationFieldsResolver implements MutationResolverI
         $this->entityManager->flush();
 
         return $entity;
-    }
-
-    private function extractId(string|int $iriOrId): int|string
-    {
-        if (is_string($iriOrId) && str_starts_with($iriOrId, '/')) {
-            $parts = explode('/', rtrim($iriOrId, '/'));
-            return end($parts);
-        }
-        return $iriOrId;
     }
 }

@@ -244,9 +244,10 @@ onBeforeUnmount(() => {
  * El marco deja a los lados el ancho de una etiqueta para los extremos.
  */
 .rango {
-  --tag: 3.1rem;
-  --alto-tag: 1.4rem;
-  --linea-y: 2rem;
+  --tag: 3.9rem;
+  --alto-tag: 2rem;
+  --linea-y: 2.6rem;
+  --knob: 0.95rem;
   display: flex;
   align-items: flex-start;
   gap: 0.25rem;
@@ -349,7 +350,7 @@ onBeforeUnmount(() => {
   border-radius: var(--p-border-radius-md, 0.4rem);
   background: var(--p-primary-color);
   color: var(--p-primary-contrast-color);
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   font-weight: 650;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--p-primary-color) 35%, transparent);
   transition:
@@ -375,9 +376,9 @@ onBeforeUnmount(() => {
   height: calc(var(--linea-y) - var(--alto-tag) + 0.1rem);
 }
 .rango__asa::after {
-  top: calc(var(--linea-y) - 0.3rem);
-  width: 0.7rem;
-  height: 0.7rem;
+  top: calc(var(--linea-y) - var(--knob) / 2);
+  width: var(--knob);
+  height: var(--knob);
   border: 2px solid var(--p-content-background);
   border-radius: 999px;
 }
@@ -385,13 +386,13 @@ onBeforeUnmount(() => {
   right: -1px;
 }
 .rango__asa--desde::after {
-  right: -0.35rem;
+  right: calc(var(--knob) / -2);
 }
 .rango__asa--hasta::before {
   left: -1px;
 }
 .rango__asa--hasta::after {
-  left: -0.35rem;
+  left: calc(var(--knob) / -2);
 }
 .rango__asa--activa .rango__valor,
 .rango__asa:hover .rango__valor {

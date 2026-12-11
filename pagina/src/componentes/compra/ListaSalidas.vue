@@ -55,7 +55,7 @@
       </p>
       <button
         type="button"
-        class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-medium text-primary hover:underline"
+        class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-medium text-primary hover:underline pointer-coarse:min-h-11"
         @click="editar"
       >
         <icon name="edit" size="1rem" />{{ t("salidas.editar") }}

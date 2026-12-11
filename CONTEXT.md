@@ -453,3 +453,22 @@ Modelo: nuevo
 Registro compartido en un mensaje (`{tipo, id}`), mostrado con su estado actual y con los permisos de quien lee, no de quien envía. Tarjeta propia: boleto, salida (el reporte de salida, calculado), ocupación por vendedor de una salida (la de "Salida iniciada") y bus (con su croquis); el resto, genérica.
 _Avoid_: adjunto, captura
 Modelo: concepto
+
+## Manual de uso
+
+**Manual de uso** (`/manual`):
+Tutoriales para el personal, ordenados en un árbol de **temas**, armados desde la aplicación por quien tiene `manual.editar` (ADR-083). Lo publicado lo lee cualquiera con sesión. No es la **ayuda** (`/ayuda`): esas son guías cortas escritas en el código, por pantalla.
+_Avoid_: documentación, wiki
+Modelo: nuevo
+**Tema** (del manual, `ManualEntrada` de tipo `tema`):
+Entrada del índice que agrupa subtemas y tutoriales; solo tiene título, ícono y resumen.
+_Avoid_: carpeta, sección, categoría
+Modelo: nuevo
+**Tutorial** (`ManualEntrada` de tipo `tutorial`):
+Hoja del índice: su contenido es una lista de **bloques** (texto, subtítulo, aviso, imagen, video, documento) que se pinta con una plantilla fija. Nace en **borrador** (solo lo ven quienes editan el manual) hasta que se publica.
+_Avoid_: página, lección, artículo
+Modelo: nuevo
+**Biblioteca** (del manual, `ManualRecurso`):
+Los videos, imágenes y documentos subidos al manual; un tutorial los muestra por id y uno mismo puede estar en varios. No se borra mientras algún tutorial lo use.
+_Avoid_: adjuntos, medios
+Modelo: nuevo

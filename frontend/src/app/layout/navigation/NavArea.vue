@@ -6,7 +6,7 @@
 <template>
   <NavMenuBar v-if="area === 'topbar_right'" :menus="menus" />
   <template v-else>
-    <div class="border-t border-t-surface-300" v-for="(menu, i) in menus" :key="menu.id" :class="{ 'border-0': i }">
+    <div class="border-t border-t-surface-200 first:border-t-0" v-for="(menu, i) in menus" :key="menu.id" :class="{ 'border-0': i }">
       <section class="nav-section" :class="{ open: opened.has(menu.id) }">
         <button v-if="menus.length > 1" type="button" class="nav-section-title" :class="{ 'nav-section-title--mini': sidebar?.compact }" :title="sidebar?.compact ? menu.nombre : undefined" :aria-label="menu.nombre" @click="toggle(menu)">
           <icon :weight="200" class="text-surface-800" :name="!opened.has(menu.id) ? 'add' : 'remove'" size="1rem" />

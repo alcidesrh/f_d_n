@@ -112,8 +112,10 @@
   opacity: 0.3;
   color: var(--p-zinc-200);
 
-  letter-spacing: 1.8rem;
-  transform: scaleY(2.3);
+  --espaciado: 1.8rem;
+  letter-spacing: var(--espaciado);
+  /* El espacio tras la última letra corre la sigla a la izquierda: la mitad se compensa para que quede al centro, como el reloj. */
+  transform: translateX(calc(var(--espaciado) / 2)) scaleY(2.3);
 }
 
 .btn-siderbar-header {

@@ -319,7 +319,7 @@ onMounted(async () => {
 }
 .filtros {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 0 1rem 1rem;
 }

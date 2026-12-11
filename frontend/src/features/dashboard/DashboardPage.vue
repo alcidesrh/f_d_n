@@ -56,19 +56,6 @@
               </TableroPanel>
             </div>
           </div>
-
-          <!-- <div class="fila-1-1">
-            <div class="relleno">
-              <TableroPanel sin-borde titulo="Operación de hoy" icono="today-outline" :subtitulo="`${datos.operacionHoy.total} salidas programadas para hoy`">
-                <OperacionHoy :operacion="datos.operacionHoy" />
-              </TableroPanel>
-            </div>
-            <div class="relleno">
-              <TableroPanel sin-borde titulo="Saldo de agencias" icono="account-balance-wallet-outline" subtitulo="Días de venta que cubre el saldo" ayuda="Saldo disponible dividido entre lo que la agencia vendió por día la última semana.">
-                <CoberturaAgencias :agencias="datos.agencias" />
-              </TableroPanel>
-            </div>
-          </div> -->
         </template>
       </div>
     </template>
@@ -211,10 +198,13 @@ onBeforeUnmount(() => {
 /* El mismo marco que `TableroPanel` (`.tablero-panel`): el filtro y los paneles `sin-borde` van dentro. */
 .zona {
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-content-border-radius, 0.75rem);
-  padding: 1rem;
+  /*border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius, 0.75rem);*/
+  padding: 2rem;
   min-width: 0;
+  box-shadow: 0px 2px 28px var(--p-surface-200);
+
+  margin-top: 2rem;
 }
 .fila-1-1 {
   display: grid;

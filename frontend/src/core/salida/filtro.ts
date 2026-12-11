@@ -83,22 +83,6 @@ export function deDia(s: string): Date {
   return new Date(a!, m! - 1, d)
 }
 
-/** `AAAA-MM-DD` o `AAAA-MM-DDTHH:MM` → `Date` local. */
-export function deFechaHora(s: string): Date {
-  const [dia, hora = '00:00'] = s.split('T')
-  const [h, m] = hora.split(':').map(Number)
-  const d = deDia(dia!)
-  d.setHours(h!, m!)
-  return d
-}
-
-/** Minutos hacia abajo al múltiplo de `paso`. */
-export function redondearMinutos(d: Date, paso = 5): Date {
-  const r = new Date(d)
-  r.setMinutes(r.getMinutes() - (r.getMinutes() % paso), 0, 0)
-  return r
-}
-
 /** `Date` local → `AAAA-MM-DDTHH:MM` (lo que espera la edición de una salida). */
 export const aFechaHora = (d: Date) => `${aDia(d)}T${dos(d.getHours())}:${dos(d.getMinutes())}`
 

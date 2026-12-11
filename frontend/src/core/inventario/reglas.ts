@@ -4,7 +4,7 @@
  * le falta al formulario. Quien decide (permisos, existencia suficiente,
  * costo promedio) es el backend; esto solo muestra y avisa antes.
  */
-import type { Borrador, EstadoExistencia, Niveles, PuedeEnAlmacen, Registro, TipoAlmacen, TipoRegistrable } from './tipos'
+import type { Borrador, EstadoExistencia, Niveles, PuedeEnAlmacen, Registro, TipoRegistrable } from './tipos'
 
 type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast'
 
@@ -13,13 +13,6 @@ export const ESTADOS: Record<EstadoExistencia, { etiqueta: string; severidad: Se
   bajo_minimo: { etiqueta: 'Bajo el mínimo', severidad: 'warn' },
   por_reponer: { etiqueta: 'Por reponer', severidad: 'info' },
   bien: { etiqueta: 'Bien', severidad: 'success' },
-}
-
-export const TIPOS_ALMACEN: Record<TipoAlmacen, string> = {
-  estacion: 'Estación',
-  taller: 'Taller',
-  oficina: 'Oficina',
-  bus: 'Bus',
 }
 
 export const REGISTRABLES: Record<TipoRegistrable, { etiqueta: string; ayuda: string }> = {

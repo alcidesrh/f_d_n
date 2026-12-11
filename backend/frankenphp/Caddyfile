@@ -32,8 +32,23 @@
 }
 
 # Lo que comparten el sitio del personal y la web pública: el registro (sin el `authorization` que Mercure
-# pone en la URL de las suscripciones) y el hub Mercure. El mismo `name` hace que los dos usen un solo hub.
+# pone en la URL de las suscripciones ni la `clave` de los GPS) y el hub Mercure. El mismo `name` hace que los dos usen un solo hub.
 (comun) {
+	# Cabeceras de seguridad. Con `?` solo se ponen si la respuesta no trae la suya (PHP puede
+	# decidir otra). SAMEORIGIN deja los iframes propios (vista previa de PDF, retorno de 3-D Secure)
+	# y evita que otro sitio enmarque la app (clickjacking). HSTS solo por HTTPS y fuera de
+	# localhost (en desarrollo forzaría HTTPS también en el Vite de http://localhost:9000).
+	header {
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "SAMEORIGIN"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	@hsts {
+		protocol https
+		not host localhost
+	}
+	header @hsts ?Strict-Transport-Security "max-age=31536000"
+
 	log {
 		# Redact the authorization query parameter that can be set by Mercure
 		format filter {
@@ -41,6 +56,8 @@
 			fields {
 				uri query {
 					replace authorization REDACTED
+					# Clave compartida de los GPS (Traccar Client la pone en la URL, /api/seguimiento/gps).
+					replace clave REDACTED
 				}
 			}
 		}

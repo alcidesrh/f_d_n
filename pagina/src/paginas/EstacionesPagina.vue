@@ -12,7 +12,7 @@
         <InputText v-model="filtro" :placeholder="t('estaciones.buscar')" fluid class="!bg-white" />
       </IconField>
 
-      <div v-if="!estaciones" class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div v-if="!estaciones" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         <Skeleton v-for="n in 6" :key="n" height="9rem" border-radius="1rem" />
       </div>
       <p v-else-if="!grupos.length" class="panel m-0 text-sm text-muted-color">{{ t('estaciones.ninguna') }}</p>

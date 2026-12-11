@@ -2,7 +2,7 @@
 <template>
   <div>
     <CabeceraPagina :titulo="c.titulo" :entradilla="c.entradilla" />
-    <div class="contenedor mt-6 grid gap-4 md:grid-cols-2">
+    <div class="contenedor mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
       <section v-for="s in c.lista" :id="s.id" :key="s.id" class="panel flex flex-col gap-3">
         <div class="flex items-center gap-3">
           <span class="grid size-11 shrink-0 place-items-center rounded-xl" :class="s.id.startsWith('oro') ? 'bg-amber-100 text-amber-800' : 'bg-marca-50 text-marca-800'">

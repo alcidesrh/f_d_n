@@ -1,5 +1,7 @@
 <!--
-  Lista marcable de encomiendas en «Procesar por salida»: en bodega
+  Lista marcable de encomiendas en «Procesar por salida» (con alto propio
+  solo cuando las dos listas van lado a lado; en el teléfono sigue a la
+  página: un solo scroll): en bodega
   (resalta las que esta salida lleva a su destino) o a bordo (resalta las que
   bajan aquí). Marcar todas / ninguna arriba.
 -->
@@ -9,7 +11,7 @@
       <Checkbox :model-value="todas" :indeterminate="algunas && !todas" binary @update:model-value="alternarTodas" />
       Todas
     </label>
-    <ul class="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 @4xl:max-h-[28rem] @4xl:overflow-y-auto">
       <li v-for="e in filas" :key="e.id">
         <label class="fila" :class="{ 'fila-destacada': destacada(e), 'fila-on': modelValue.includes(e.id) }">
           <Checkbox :model-value="modelValue.includes(e.id)" binary @update:model-value="alternar(e.id)" />
