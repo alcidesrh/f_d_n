@@ -56,6 +56,31 @@ const PANTALLAS = [
   '/configuracion/cybersource',
   '/configuracion/bitacora-diaria',
   '/auditoria/bitacora-diaria',
+  // Las que faltaban (auditoría responsive 2026-12): todas las rutas sin parámetro obligatorio.
+  '/chat',
+  '/correo',
+  '/rutas/nueva',
+  '/encomiendas/especiales',
+  '/agencias/depositos/registrar',
+  '/seguimiento/reproducir',
+  '/flota/mantenimiento',
+  '/afectaciones',
+  '/inventario',
+  '/pagos/transacciones',
+  '/pagos/enlaces',
+  '/reporte/detalle-factura-boletos',
+  '/reporte/cuadre-voucher',
+  '/reporte/boleto-manifiesto-interno',
+  '/reporte/encomienda-manifiesto',
+  '/reporte/encomienda-pendientes-entrega',
+  '/administracion/programador',
+  '/administracion/sincronizacion',
+  '/administracion/sistema',
+  '/configuracion/publicacion',
+  '/configuracion/suplantacion',
+  '/configuracion/mensajes-predeterminados',
+  '/configuracion/entidades/bus',
+  '/form/build',
 ]
 
 async function entrar(page: Page) {
@@ -124,7 +149,7 @@ test('la barra del listado guarda lo secundario en «Más» solo si no cabe', as
 
 for (const ancho of ANCHOS) {
   test(`sin desborde horizontal en ${ancho.nombre} (${ancho.width}px)`, async ({ page }) => {
-    test.setTimeout(240_000)
+    test.setTimeout(420_000)
     await page.setViewportSize({ width: ancho.width, height: ancho.height })
     await entrar(page)
     expect(await pantallasQueDesbordan(page)).toEqual([])
