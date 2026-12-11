@@ -411,7 +411,7 @@
             </Button>
             <Button
               type="submit"
-              class="boton-compra min-w-0 flex-1 whitespace-nowrap"
+              class="boton-compra min-w-0 flex-1 leading-tight"
               size="large"
               :loading="pagando"
             >
@@ -792,17 +792,17 @@ function desafiar(
 <style scoped>
 /*
  * Volver y cancelar en la barra de abajo: en teléfono el texto va bajo el ícono, así caben
- * junto a «Pagar» con el total; desde sm, en línea.
+ * junto a «Pagar» con el total (que baja de línea si no cabe); desde md, en línea.
  */
 .accion-barra {
   flex-direction: column;
   flex-shrink: 0;
   gap: 0.125rem;
   padding: 0.25rem 0.625rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.1;
 }
-@media (min-width: 640px) {
+@media (width >= 48rem) {
   .accion-barra {
     flex-direction: row;
     gap: 0.375rem;
