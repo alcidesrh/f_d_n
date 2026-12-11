@@ -143,7 +143,8 @@ final class Conversaciones
     {
         /** @var list<ChatCanal> $canales */
         $canales = $this->em->createQuery(
-            "SELECT c, m, u FROM App\Entity\ChatCanal c JOIN c.miembros yo WITH yo.usuario = :yo JOIN c.miembros m JOIN m.usuario u ORDER BY c.actividad DESC",
+            // Con la agencia y la estación de cada miembro: el perfil las nombra (si no, una consulta por cada una).
+            "SELECT c, m, u, ua, ue FROM App\Entity\ChatCanal c JOIN c.miembros yo WITH yo.usuario = :yo JOIN c.miembros m JOIN m.usuario u LEFT JOIN u.agencia ua LEFT JOIN u.estacion ue ORDER BY c.actividad DESC",
         )->setParameter("yo", $yo->getId())->getResult();
         $canales = array_values(array_filter($canales, static fn(ChatCanal $c) => !$c->sinContraparte()));
         if ($canales === []) {
@@ -169,7 +170,8 @@ final class Conversaciones
         $ultimos = [];
         /** @var ChatMensaje $m */
         foreach ($this->em->createQuery(
-            "SELECT x, a FROM App\Entity\ChatMensaje x LEFT JOIN x.autor a WHERE x.id IN (
+            // Con sus archivos: el extracto de uno sin texto los cuenta.
+            "SELECT x, a, ar FROM App\Entity\ChatMensaje x LEFT JOIN x.autor a LEFT JOIN x.archivos ar WHERE x.id IN (
                 SELECT MAX(y.id) FROM App\Entity\ChatMensaje y JOIN App\Entity\ChatMiembro ym WITH ym.canal = y.canal AND ym.usuario = :yo GROUP BY y.canal)",
         )->setParameter("yo", $yo->getId())->getResult() as $m) {
             $ultimos[(int) $m->getCanal()->getId()] = $m;
@@ -445,7 +447,9 @@ final class Conversaciones
     public function mensajes(ChatCanal $canal, ?int $antes = null, ?int $despues = null): array
     {
         $qb = $this->em->createQueryBuilder()
-            ->select("x", "a", "r", "ra", "v")->from(ChatMensaje::class, "x")->leftJoin("x.autor", "a")
+            ->select("x", "a", "aa", "ae", "r", "ra", "v")->from(ChatMensaje::class, "x")->leftJoin("x.autor", "a")
+            // La agencia y la estación del autor, que nombra su perfil.
+            ->leftJoin("a.agencia", "aa")->leftJoin("a.estacion", "ae")
             ->leftJoin("x.respuestaA", "r")->leftJoin("r.autor", "ra")->leftJoin("x.via", "v")
             ->where("x.canal = :canal")->setParameter("canal", $canal)
             ->setMaxResults(self::PAGINA);
