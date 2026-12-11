@@ -36,6 +36,11 @@ security:
                 check_path: /api/login
                 username_path: username
                 password_path: password
+            # Contra la fuerza bruta en /api/login: 5 intentos fallidos por usuario e IP
+            # (y 25 por IP) cada 15 minutos; después, 401 hasta que pase el intervalo.
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             logout:
                 # Respuesta y revocación del token: App\EventListener\LogoutListener.
                 path: /api/logout
