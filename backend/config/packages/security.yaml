@@ -72,6 +72,8 @@ security:
         - { path: '^/api/chat/canales/\d+/foto/[0-9a-f]{32}$', roles: PUBLIC_ACCESS }
         # Fotos de perfil: URL firmada y estable (App\Cuenta\FotoPerfil), sin Bearer.
         - { path: '^/api/usuarios/-?\d+/foto/[0-9a-f]{32}$', roles: PUBLIC_ACCESS }
+        # Archivos del manual de uso: URL firmada que vence (App\Manual\Recursos), sin Bearer.
+        - { path: '^/api/manual/recursos/\d+/[0-9a-f]{32}$', roles: PUBLIC_ACCESS }
         # Adjuntos del correo: URL firmada que vence (App\Correo\Adjuntos), sin Bearer.
         - { path: '^/api/correo/adjuntos/\d+/[0-9a-f]{32}$', roles: PUBLIC_ACCESS }
         # Correo entrante de MailPace: firmado con Ed25519 (App\Correo\Entrante\Mailpace), sin Bearer.

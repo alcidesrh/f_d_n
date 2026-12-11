@@ -203,3 +203,28 @@ describe('liftRow', () => {
     expect(shape(liftRow(OUTLINE, 3))).toEqual(shape(OUTLINE).filter(([id]) => id !== 4))
   })
 })
+
+describe('hojas (isLeaf)', () => {
+  // 1 y 5 son hojas: no admiten hijos.
+  const isLeaf = (id: number) => id === 1 || id === 5
+
+  it('no deja meter nada debajo de una hoja', () => {
+    // Después de 1 (hoja, nivel 0): solo al mismo nivel.
+    expect(depthRange(OUTLINE, 1, isLeaf)).toEqual({ min: 0, max: 0 })
+    // Después de 5 (hoja, nivel 1): a su nivel o más arriba, nunca dentro.
+    expect(depthRange(OUTLINE, 5, isLeaf)).toEqual({ min: 0, max: 1 })
+    // Después de 4 (no hoja): sin cambio.
+    expect(depthRange(OUTLINE, 4, isLeaf)).toEqual(depthRange(OUTLINE, 4))
+  })
+
+  it('al mover, la sangría pedida bajo una hoja se ajusta', () => {
+    // 6 al final pedido como hijo de 5 (hoja): queda hermano de 5.
+    expect(shape(moveBlock(OUTLINE, 5, 5, 2, isLeaf))).toEqual(shape(rows([[1, 0], [2, 0], [3, 1], [4, 2], [5, 1], [6, 1]])))
+    // 2 pedido como hijo de 1 (hoja): se queda en la raíz, con su bloque.
+    expect(shape(moveBlock(OUTLINE, 1, 1, 1, isLeaf))).toEqual(shape(OUTLINE))
+  })
+
+  it('sin isLeaf todo sigue igual', () => {
+    expect(shape(moveBlock(OUTLINE, 1, 1, 1))).toEqual(shape(rows([[1, 0], [2, 1], [3, 2], [4, 3], [5, 2], [6, 0]])))
+  })
+})

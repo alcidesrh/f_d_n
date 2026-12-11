@@ -94,6 +94,8 @@ enum Capacidad: string
 
     case COMBUSTIBLE_PRECIOS = 'combustible.precios';
 
+    case MANUAL_EDITAR = 'manual.editar';
+
     public function nombre(): string
     {
         return match ($this) {
@@ -155,6 +157,7 @@ enum Capacidad: string
             self::INVENTARIO_AJUSTAR => 'Contar y ajustar las existencias de los almacenes',
             self::INVENTARIO_ARTICULOS => 'Mantener los artículos, los almacenes y sus mínimos',
             self::COMBUSTIBLE_PRECIOS => 'Registrar el precio del combustible del día (costo de las salidas)',
+            self::MANUAL_EDITAR => 'Editar el manual de uso: temas, tutoriales y sus videos, imágenes y documentos',
         };
     }
 
@@ -176,6 +179,7 @@ enum Capacidad: string
             'correo' => 'Correo',
             'afectacion', 'inventario' => 'Logística',
             'combustible' => 'Flota',
+            'manual' => 'Manual de uso',
             default => 'Sistema',
         };
     }

@@ -65,20 +65,43 @@ export function blockEnd(rows: readonly OutlineRow[], index: number): number {
   return end
 }
 
+/** Nodos que no admiten hijos (un tutorial del manual): nada queda debajo de ellos. */
+export type IsLeaf = (id: number) => boolean
+
 /**
  * Sangrías válidas para un bloque insertado en la posición `at`: como mucho
  * un nivel más que la fila anterior y, para no dejar huérfana a la fila
- * siguiente, al menos su nivel.
+ * siguiente, al menos su nivel. Con `isLeaf`, nunca como hijo de una hoja.
  */
-export function depthRange(rows: readonly OutlineRow[], at: number): { min: number; max: number } {
+export function depthRange(
+  rows: readonly OutlineRow[],
+  at: number,
+  isLeaf?: IsLeaf,
+): { min: number; max: number } {
   const previous = rows[at - 1]
   const next = rows[at]
-  const max = previous ? previous.depth + 1 : 0
+  let max = previous ? previous.depth + 1 : 0
+  while (isLeaf && max > 0) {
+    const parent = parentAt(rows, at, max)
+    if (!parent || !isLeaf(parent.id)) break
+    max--
+  }
   return { min: Math.min(next?.depth ?? 0, max), max }
 }
 
-export function clampDepth(rows: readonly OutlineRow[], at: number, depth: number): number {
-  const { min, max } = depthRange(rows, at)
+/** La fila que sería padre de una insertada en `at` con la sangría `depth`. */
+function parentAt(rows: readonly OutlineRow[], at: number, depth: number): OutlineRow | undefined {
+  for (let i = at - 1; i >= 0; i--) if (rows[i]!.depth === depth - 1) return rows[i]
+  return undefined
+}
+
+export function clampDepth(
+  rows: readonly OutlineRow[],
+  at: number,
+  depth: number,
+  isLeaf?: IsLeaf,
+): number {
+  const { min, max } = depthRange(rows, at, isLeaf)
   return Math.max(min, Math.min(Math.round(depth), max))
 }
 
@@ -88,10 +111,11 @@ export function placeBlock(
   block: readonly OutlineRow[],
   at: number,
   depth: number,
+  isLeaf?: IsLeaf,
 ): OutlineRow[] {
   if (block.length === 0) return [...rows]
   const index = Math.max(0, Math.min(at, rows.length))
-  const offset = clampDepth(rows, index, depth) - block[0]!.depth
+  const offset = clampDepth(rows, index, depth, isLeaf) - block[0]!.depth
   const moved = block.map((row) => ({ ...row, depth: row.depth + offset }))
   return [...rows.slice(0, index), ...moved, ...rows.slice(index)]
 }
@@ -114,9 +138,10 @@ export function moveBlock(
   from: number,
   to: number,
   depth: number,
+  isLeaf?: IsLeaf,
 ): OutlineRow[] {
   const { rest, block } = takeBlock(rows, from)
-  return placeBlock(rest, block, to, depth)
+  return placeBlock(rest, block, to, depth, isLeaf)
 }
 
 /**

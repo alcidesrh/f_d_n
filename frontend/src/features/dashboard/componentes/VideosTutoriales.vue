@@ -1,20 +1,26 @@
 <!--
   Videos cortos sobre lo nuevo del sistema (`public/videos/`), en orden. Se
   reproducen al hacer clic; al empezar uno se pausa el que estuviera sonando.
+  Arriba, el enlace al manual de uso completo (ADR-083).
 -->
 <template>
-  <section class="videos" aria-label="Videos sobre el nuevo sistema">
-    <figure v-for="(v, i) in VIDEOS" :key="v.archivo" class="video">
-      <video
-        :ref="(el) => (elementos[i] = el as HTMLVideoElement | null)"
-        :src="`${base}videos/${v.archivo}#t=0.5`"
-        controls
-        preload="metadata"
-        playsinline
-        @play="pausarOtros(i)"
-      />
-      <figcaption><span class="numero">{{ i + 1 }}</span>{{ v.titulo }}</figcaption>
-    </figure>
+  <section class="flex flex-col gap-2" aria-label="Videos sobre el nuevo sistema">
+    <RouterLink :to="{ name: 'manual' }" class="manual">
+      <icon name="menu-book-outline" />Ver el manual de uso completo<icon name="arrow-forward" />
+    </RouterLink>
+    <div class="videos">
+      <figure v-for="(v, i) in VIDEOS" :key="v.archivo" class="video">
+        <video
+          :ref="(el) => (elementos[i] = el as HTMLVideoElement | null)"
+          :src="`${base}videos/${v.archivo}#t=0.5`"
+          controls
+          preload="metadata"
+          playsinline
+          @play="pausarOtros(i)"
+        />
+        <figcaption><span class="numero">{{ i + 1 }}</span>{{ v.titulo }}</figcaption>
+      </figure>
+    </div>
   </section>
 </template>
 
@@ -35,6 +41,19 @@ function pausarOtros(actual: number) {
 </script>
 
 <style scoped>
+.manual {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-end;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--p-primary-color);
+  text-decoration: none;
+}
+.manual:hover {
+  text-decoration: underline;
+}
 .videos {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
