@@ -36,7 +36,14 @@ final class MapaTarifas
      */
     public function ruta(int $rutaId): ?array
     {
-        $ruta = $this->em->find(Ruta::class, $rutaId);
+        // Con sus paradas y enclaves en la misma consulta: cada enclave suelto es una consulta (ADR-046).
+        $ruta = $this->em->createQueryBuilder()
+            ->select("r", "p", "e")->from(Ruta::class, "r")
+            ->leftJoin("r.paradas", "p")
+            ->leftJoin("p.enclave", "e")
+            ->where("r.id = :id")
+            ->setParameter("id", $rutaId)
+            ->getQuery()->getOneOrNullResult();
         if (!$ruta instanceof Ruta) {
             return null;
         }
@@ -96,8 +103,14 @@ final class MapaTarifas
         }
 
         $tarifas = $this->em->createQueryBuilder()
-            ->select("b", "t")->from(BoletoTarifa::class, "b")
+            ->select("b", "t", "o", "d", "em", "bu", "bc", "u")->from(BoletoTarifa::class, "b")
             ->join("b.trayecto", "t")
+            ->join("t.origen", "o")
+            ->join("t.destino", "d")
+            ->leftJoin("b.empresa", "em")
+            ->leftJoin("b.bus", "bu")
+            ->leftJoin("b.busClase", "bc")
+            ->leftJoin("b.usuario", "u")
             ->where("IDENTITY(t.origen) = :id OR IDENTITY(t.destino) = :id")
             ->setParameter("id", $enclaveId)
             ->orderBy("b.vigenteDesde", "DESC")
@@ -212,7 +225,12 @@ final class MapaTarifas
         }
 
         $tarifas = $this->em->createQueryBuilder()
-            ->select("b")->from(BoletoTarifa::class, "b")
+            // Con lo que muestra cada tarifa (`tarifa()`): si no, una consulta por empresa, bus, clase y usuario.
+            ->select("b", "em", "bu", "bc", "u")->from(BoletoTarifa::class, "b")
+            ->leftJoin("b.empresa", "em")
+            ->leftJoin("b.bus", "bu")
+            ->leftJoin("b.busClase", "bc")
+            ->leftJoin("b.usuario", "u")
             ->where("b.trayecto IN (:trayectos)")
             ->setParameter("trayectos", array_map(static fn(array $p) => $p[2], $pares))
             ->orderBy("b.vigenteDesde", "DESC")
