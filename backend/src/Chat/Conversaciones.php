@@ -661,8 +661,18 @@ final class Conversaciones
     public function avisarSistema(array $usuarios, string $texto, array $adjuntos = [], array $archivos = []): void
     {
         $mensajes = [];
+        // Los canales del sistema de todos, con sus miembros (los avisa `avisarMensaje`), en una consulta.
+        $existentes = [];
+        if ($usuarios !== []) {
+            $filas = $this->em->createQuery("SELECT c, m, c.clave AS clave FROM App\Entity\ChatCanal c LEFT JOIN c.miembros m WHERE c.clave IN (:claves)")
+                ->setParameter("claves", array_map(static fn(Usuario $u) => ChatCanal::claveSistema((int) $u->getId()), array_values($usuarios)))
+                ->getResult();
+            foreach ($filas as $f) {
+                $existentes[(string) $f["clave"]] = $f[0];
+            }
+        }
         foreach (array_values($usuarios) as $i => $u) {
-            $canal = $this->em->getRepository(ChatCanal::class)->findOneBy(["clave" => ChatCanal::claveSistema((int) $u->getId())]);
+            $canal = $existentes[ChatCanal::claveSistema((int) $u->getId())] ?? null;
             if ($canal === null) {
                 $canal = ChatCanal::sistema($u);
                 $this->em->persist($canal);
