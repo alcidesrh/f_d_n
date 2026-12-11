@@ -53,6 +53,16 @@ class ApiToken extends Base {
         $this->token = $tokenType . bin2hex(random_bytes(32));
     }
 
+    /**
+     * Otro secreto para el mismo registro: el valor revocado (logout) o vencido
+     * no vuelve a servir aunque el usuario entre de nuevo.
+     */
+    public function renovar(): self {
+        $this->token = self::PERSONAL_ACCESS_TOKEN_PREFIX . bin2hex(random_bytes(32));
+
+        return $this;
+    }
+
 
     public function getUsuario(): ?Usuario {
         return $this->usuario;
