@@ -58,20 +58,6 @@ security:
         strategy: unanimous
 
     access_control:
-        # - { path: "^/", roles: PUBLIC_ACCESS }
-        # - { path: "^/api/graphiql", roles: PUBLIC_ACCESS }
-        # - { path: "^/_wdt", roles: PUBLIC_ACCESS }
-        # - { path: "^/docs/graphql", roles: PUBLIC_ACCESS }
-        # - { path: "^/graphql/graphiql", roles: PUBLIC_ACCESS }
-        # - { path: "^/_profiler", roles: PUBLIC_ACCESS }
-        # - { path: "^/bundles", roles: PUBLIC_ACCESS }
-        # - { path: "^/docs", roles: PUBLIC_ACCESS }
-        # - { path: "^/login*", roles: PUBLIC_ACCESS }
-        # # - { path: "^/login$", roles: PUBLIC_ACCESS }
-        # - { path: "^/api/me/permissions", roles: ROLE_USER }
-        # - { path: "^/api$", roles: PUBLIC_ACCESS }
-        # - { path: "^/api/", roles: ROLE_USER }
-        # - { request_matcher: App\Security\GraphiQLRequestMatcher, roles: PUBLIC_ACCESS }
         # Página web pública y su API (venta en línea, ADR-021).
         - { path: "^/api/publico/", roles: PUBLIC_ACCESS }
         - { path: "^/pagina", roles: PUBLIC_ACCESS }
