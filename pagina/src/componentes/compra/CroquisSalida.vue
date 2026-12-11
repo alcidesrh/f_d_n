@@ -173,12 +173,17 @@ function alCambiar() {
 
 watch(
   () => [props.salida.id, props.salida.trayecto] as const,
-  async () => {
+  async (_, __, alLimpiar) => {
+    // Si se cierra la salida (o cambia) mientras carga, no se suscribe: nadie
+    // cerraría ese EventSource y cada venta de la salida volvería a pedirla.
+    let vigente = true;
+    alLimpiar(() => (vigente = false));
     desuscribir?.();
+    desuscribir = null;
     detalle.value = null;
     await cargar();
     const d = detalle.value as SalidaPublico | null;
-    if (d) desuscribir = suscribir(d.topico, alCambiar);
+    if (d && vigente) desuscribir = suscribir(d.topico, alCambiar);
   },
   { immediate: true },
 );
