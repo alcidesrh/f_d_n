@@ -180,9 +180,13 @@ onUnmounted(() => {
     opacity: 0.3;
   }
 }
-@media (max-width: 640px) {
+/* En el teléfono, solo el punto; el texto desde md. */
+.sinc__texto {
+  display: none;
+}
+@media (width >= 48rem) {
   .sinc__texto {
-    display: none;
+    display: inline;
   }
 }
 .sinc-detalle {
@@ -199,7 +203,7 @@ onUnmounted(() => {
 }
 .sinc-detalle__datos {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.2rem 0.75rem;
   margin: 0;
   font-size: 0.85rem;

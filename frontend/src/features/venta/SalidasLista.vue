@@ -240,7 +240,7 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
 /* Venta pausada (ADR-080): rojo y en mayúsculas pequeñas, como una etiqueta. */
 .pausada {
   margin-top: 0.15rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -47,7 +47,7 @@
       >
         <button
           type="button"
-          class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-primary"
+          class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-primary pointer-coarse:min-h-11"
           @click="alternarTodos"
         >
           <icon
@@ -67,7 +67,7 @@
       <button
         v-if="!filtro"
         type="button"
-        class="flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-wide text-muted-color"
+        class="flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-wide text-muted-color pointer-coarse:min-h-11"
         :aria-expanded="abiertos.has(option.departamento)"
         @click.stop="alternar(option.departamento)"
       >
@@ -149,7 +149,8 @@ const abiertos = ref(new Set<string>());
 const ptSelect = {
   overlay: { class: `!bg-white ${SELECT_PANEL}` },
   // Departamento con fondo tenue; sus estaciones sangradas para marcar la jerarquía.
-  optionGroup: { class: "!py-1.5" },
+  // Con el dedo, el botón del departamento ocupa todo el alto de la fila (2.75rem): se abre tocando en cualquier parte.
+  optionGroup: { class: "!py-1.5 pointer-coarse:!py-0" },
 };
 
 const nombrePorId = computed(

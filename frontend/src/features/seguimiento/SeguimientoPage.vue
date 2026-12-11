@@ -139,7 +139,7 @@
           </li>
         </ul>
 
-        <ul class="m-0 flex list-none flex-col gap-1.5 p-0" :class="maximizado ? '' : 'max-h-[28rem] overflow-y-auto'" aria-label="Buses en recorrido">
+        <ul class="m-0 flex list-none flex-col gap-1.5 p-0" :class="maximizado ? '' : '@4xl:max-h-[28rem] @4xl:overflow-y-auto'" aria-label="Buses en recorrido">
           <li v-for="b in visibles" :key="b.salidaId">
             <button type="button" class="flex w-full items-center gap-2 rounded-border border bg-transparent p-2 text-left text-sm" :class="b.salidaId === seleccionadoId ? 'border-primary' : 'border-surface-200'" :aria-pressed="b.salidaId === seleccionadoId" @click="elegir(b.salidaId, true)">
               <span class="inline-block size-3 shrink-0 rounded-full" :style="{ background: colorEmpresa(b.empresaColor) }" />

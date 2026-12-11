@@ -1,7 +1,7 @@
 <!-- Pie: contacto, enlaces y avisos de la venta en línea. -->
 <template>
   <footer class="mt-12 bg-marca-950 text-blue-50">
-    <div class="contenedor grid gap-8 py-10 md:grid-cols-3">
+    <div class="contenedor grid grid-cols-1 gap-8 py-10 md:grid-cols-3">
       <section>
         <div class="flex items-center gap-2 text-white">
           <span class="grid size-9 place-items-center rounded-xl bg-white/10"><icon name="bus" size="1.3rem" /></span>

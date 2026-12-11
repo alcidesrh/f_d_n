@@ -246,7 +246,7 @@ defineExpose({ centrar });
 
 .cal__dia {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
   align-items: baseline;
   gap: 0 0.35rem;

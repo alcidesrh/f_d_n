@@ -268,5 +268,10 @@ function alTocar(e: MouseEvent) {
     width: 2.6rem;
     height: 2.6rem;
   }
+  /* Mensajes/Correo y el modo de la ventana: el área táctil mínima. */
+  .seccion,
+  .modo {
+    height: var(--tap-min);
+  }
 }
 </style>

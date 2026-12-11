@@ -242,7 +242,7 @@ onMounted(cargarDia);
 }
 .bitacora-entrada {
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
   gap: 0.75rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--p-content-border-color);

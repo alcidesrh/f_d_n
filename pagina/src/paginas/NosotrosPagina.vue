@@ -2,7 +2,7 @@
 <template>
   <div>
     <CabeceraPagina :titulo="c.titulo" :entradilla="c.entradilla" />
-    <div class="contenedor mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="contenedor mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <article class="panel prosa">
         <p v-for="(p, i) in c.historia" :key="i">{{ p }}</p>
       </article>

@@ -2,7 +2,7 @@
 <template>
   <div>
     <CabeceraPagina :titulo="c.titulo" :entradilla="c.entradilla" />
-    <div class="contenedor mt-6 grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div class="contenedor mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <nav class="hidden lg:block" :aria-label="c.titulo">
         <ul class="sticky top-24 m-0 flex list-none flex-col gap-1 p-0 text-sm">
           <li v-for="(s, i) in c.secciones" :key="i">
