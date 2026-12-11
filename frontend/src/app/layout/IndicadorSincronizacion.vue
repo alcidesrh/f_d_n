@@ -117,12 +117,26 @@ function alternar() {
 
 const fecha = (iso: string) => new Date(iso).toLocaleString()
 
+// Va en la cabecera de todas las pantallas: con la pestaña oculta no se pregunta; al volver,
+// solo si lo último ya tiene más de un minuto.
 let timer: ReturnType<typeof setInterval>
-onMounted(() => {
+let ultimaCarga = 0
+const visibleLaPestana = () => document.visibilityState === 'visible'
+function refrescar() {
+  if (!visibleLaPestana() || Date.now() - ultimaCarga < CADA_MS - 1000) return
+  ultimaCarga = Date.now()
   void cargar()
-  timer = setInterval(() => void cargar(), CADA_MS)
+}
+onMounted(() => {
+  ultimaCarga = Date.now()
+  void cargar()
+  timer = setInterval(refrescar, CADA_MS)
+  document.addEventListener('visibilitychange', refrescar)
 })
-onUnmounted(() => clearInterval(timer))
+onUnmounted(() => {
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange', refrescar)
+})
 </script>
 
 <style scoped>
