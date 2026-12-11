@@ -455,6 +455,12 @@ onMounted(() => {
     border-color 0.15s,
     color 0.15s;
 }
+/* Con el dedo, el área táctil mínima (docs/frontend/responsive.md). */
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--tap-min);
+  }
+}
 .chip--activo {
   border-color: var(--p-primary-color);
   background: var(--p-primary-color);

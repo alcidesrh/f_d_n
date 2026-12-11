@@ -565,6 +565,12 @@ onMounted(async () => {
   font-weight: 500;
   cursor: pointer;
 }
+/* Con el dedo, el área táctil mínima (docs/frontend/responsive.md). */
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--tap-min);
+  }
+}
 .chip-on {
   border-color: var(--p-primary-color);
   background: var(--p-primary-color);

@@ -540,9 +540,9 @@ const consecuenciaFallo = computed(() => {
   transform: translateX(-50%);
   background: var(--p-surface-200);
   color: var(--p-surface-700);
-  padding: 3px 10px;
+  padding: 0.1875rem 0.625rem;
   opacity: 0.6;
-  margin-top: -10px;
+  margin-top: -0.625rem;
   min-height: auto;
   border: 1px solid var(--p-surface-300);
   &:hover {
@@ -553,7 +553,7 @@ const consecuenciaFallo = computed(() => {
   }
   & > :deep(span) {
     font-weight: 700 !important;
-    font-size: 10px !important;
+    font-size: 0.75rem !important;
   }
 }
 @media (width >= 48rem) {
@@ -582,6 +582,12 @@ const consecuenciaFallo = computed(() => {
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
+}
+/* Con el dedo, el área táctil mínima (docs/frontend/responsive.md). */
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--tap-min);
+  }
 }
 .chip-on {
   border-color: var(--p-primary-color);
