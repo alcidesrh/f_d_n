@@ -47,6 +47,11 @@ e2e-token: ## Imprime un token Bearer de la cuenta de pruebas (uso: curl -H "Aut
 		-d "{\"username\":\"$$E2E_ADMIN_USER\",\"password\":\"$$E2E_ADMIN_PASSWORD\"}" \
 		| grep -o '"token":"[^"]*"' | head -n 1 | cut -d '"' -f 4
 
+# Otro FDN (la laptop) con los datos de la VPS y su propia cola del legado (ADR-084).
+copia-vps: ## En la laptop: reemplaza la base de aquí por una copia de la de la VPS y la deja como instancia «solo traer» (uso: make copia-vps si=1)
+	@test "$(si)" = 1 || { echo "Reemplaza la base de aquí por la de la VPS. Para seguir: make copia-vps si=1" >&2; exit 1; }
+	@scripts/copia-vps.sh
+
 ## —— Docker 🐳 ————————————————————————————————————————————————————————————————
 up: ## Start the docker hub (PHP,caddy,MySQL,redis,adminer,elasticsearch)
 	$(DOCKER_COMP) up --detach

@@ -3,7 +3,8 @@
 
   - Estado: interruptor, último ciclo y barrido, lo que espera en cada lado,
     salidas sin traer, conexión y configuración del legado (si FDN no
-    responde: permitir o bloquear), configuración del servidor (sin secretos).
+    responde: permitir o bloquear), las instancias de FDN que lo leen, cada
+    una con su cola (ADR-084), configuración del servidor (sin secretos).
   - Pendientes: los cambios de aquí que esperan ir al legado (reintentar o descartar).
   - Comandos: conciliar, instalar o quitar en el legado, precompras, y lo
     que se trae del legado (tarifas de encomiendas, roles y usuarios, geografía).
@@ -83,9 +84,25 @@
                     <div><dt>Esperan venir aquí</dt><dd>{{ legado.pendientes }}<template v-if="legado.pendientesConError"> · {{ legado.pendientesConError }} con error</template></dd></div>
                     <div><dt>URL de FDN guardada</dt><dd class="break-all">{{ legado.urlFdn ?? "—" }}</dd></div>
                     <div><dt>Clave</dt><dd>{{ !legado.claveConfigurada ? "sin clave" : legado.claveCoincide === false ? "no coincide con la de aquí" : "coincide" }}</dd></div>
+                    <div v-if="legado.version !== undefined"><dt>Versión del esquema</dt><dd>{{ legado.version }}<template v-if="legado.version !== legado.versionCodigo"> (este código espera la {{ legado.versionCodigo }})</template></dd></div>
+                    <div v-if="legado.version !== undefined"><dt>Principal</dt><dd>{{ legado.principal ?? "—" }}</dd></div>
                   </template>
                 </dl>
-                <div v-if="legado.accesible && legado.instalado && !estado.configuracion.soloTraer" class="flex flex-col gap-1">
+                <div v-if="legado.accesible && legado.instancias?.length" class="flex flex-col gap-1">
+                  <h3 class="m-0 text-sm font-semibold">Instancias de FDN que leen el legado</h3>
+                  <ul class="m-0 flex list-none flex-col p-0 text-sm">
+                    <li v-for="i in legado.instancias" :key="i.nombre" class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-surface-200 py-1 dark:border-surface-700">
+                      <span class="font-medium">{{ i.nombre }}</span>
+                      <Tag :value="i.principal ? 'principal' : 'solo trae'" :severity="i.principal ? 'info' : 'secondary'" />
+                      <Tag v-if="i.nombre === estado.configuracion.instancia" value="esta" severity="contrast" />
+                      <Tag v-if="!i.activa" value="de baja" severity="warn" />
+                      <span class="text-muted-color">
+                        latido {{ fechaCorta(i.vistoEn) }} · {{ i.pendientes }} {{ i.pendientes === 1 ? "pendiente" : "pendientes" }}<template v-if="i.conError"> · {{ i.conError }} con error</template><template v-if="i.motivoBaja"> · {{ i.motivoBaja }}</template>
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+                <div v-if="legado.accesible && legado.instalado && esPrincipal(estado, legado)" class="flex flex-col gap-1">
                   <span class="text-sm font-medium">Si FDN no responde al apartar un asiento, el legado…</span>
                   <SelectButton :model-value="legado.siFalla" :options="SI_FALLA" option-label="label" option-value="value" :allow-empty="false" :disabled="cambiandoSiFalla" @update:model-value="siFalla" />
                 </div>
@@ -98,6 +115,7 @@
               <p class="m-0 text-xs text-muted-color">Variables de entorno: se cambian en <code>.env.prod.local</code> (producción, con <code>make prod</code>) o <code>backend/.env.local</code>. Los secretos no se muestran.</p>
               <dl class="datos">
                 <div><dt>Modo</dt><dd>{{ estado.configuracion.soloTraer ? "Solo traer (SINCRONIZACION_SOLO_TRAER)" : "Completo: trae y lleva" }}</dd></div>
+                <div><dt>SINCRONIZACION_INSTANCIA</dt><dd class="break-all">{{ estado.configuracion.instancia || "—" }}</dd></div>
                 <div><dt>SINCRONIZACION_URL_FDN</dt><dd class="break-all">{{ estado.configuracion.urlFdn || "—" }}</dd></div>
                 <div><dt>SINCRONIZACION_CLAVE</dt><dd>{{ estado.configuracion.claveConfigurada ? "configurada" : "vacía" }}</dd></div>
                 <div><dt>SINCRONIZACION_USUARIO_LEGADO</dt><dd>{{ estado.configuracion.usuarioLegado ?? "—" }}</dd></div>
@@ -139,6 +157,7 @@ import {
   avisosConfiguracion,
   cambiarSiFalla,
   correrAhora,
+  esPrincipal,
   fetchAdministracion,
   fetchLegado,
   type EstadoAdministracion,

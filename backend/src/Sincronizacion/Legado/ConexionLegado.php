@@ -20,17 +20,33 @@ use Symfony\Contracts\Service\ResetInterface;
  * terminar cada petición (`reset`) y, si estuvo quieta, se comprueba antes de
  * usarla. Una conexión dblib caída no se recupera sola.
  *
- * Con `SINCRONIZACION_SOLO_TRAER=1` (un FDN de desarrollo contra el legado de
- * producción) solo escribe en las tablas `sync_*` y en el esquema (instalar
- * los triggers): nunca un boleto, un cliente o una encomienda.
+ * Varias instancias de FDN pueden leer el mismo legado (ADR-084), cada una con
+ * su nombre (`SINCRONIZACION_INSTANCIA`), que va en el `CONTEXT_INFO`: los
+ * triggers anotan lo que escribe una a las demás. Solo la principal
+ * (`sync_config.principal`) escribe en el legado; cualquier otra que lo
+ * intente recibe `NoEsPrincipal`, también si olvidó el modo «solo traer».
+ *
+ * Con `SINCRONIZACION_SOLO_TRAER=1` (una instancia que solo lee, como un FDN
+ * de desarrollo contra el legado de producción) solo escribe en su cola y en
+ * su fila de instancia: nunca un boleto, un cliente, una encomienda ni la
+ * configuración o el esquema de la sincronización.
  */
 class ConexionLegado implements ResetInterface
 {
     /** Segundos sin uso tras los que se comprueba la conexión antes de usarla. */
     private const COMPROBAR_TRAS = 5;
 
-    /** `CONTEXT_INFO` de las escrituras de FDN ('FDNSYNC'); lo comparan los triggers. */
+    /** Comienzo del `CONTEXT_INFO` de las escrituras de FDN ('FDNSYNC'); lo comparan los triggers. */
     public const MARCA = "0x46444E53594E43";
+
+    /** Nombre de una instancia: minúsculas, dígitos, `-` y `_`; cabe en `sync_instancia.nombre`. */
+    public const NOMBRE_INSTANCIA = '/^[a-z0-9][a-z0-9_-]{0,39}$/';
+
+    /** Segundos que se recuerda cuál es la principal del legado. */
+    private const RECORDAR_PRINCIPAL = 60;
+
+    /** Tablas en que escribe una instancia «solo traer»: su cola y su fila. */
+    public const TABLAS_SOLO_TRAER = ["sync_cola", "sync_instancia"];
 
     /**
      * Las opciones de sesión de cualquier cliente de SQL Server salvo FreeTDS,
@@ -43,6 +59,11 @@ class ConexionLegado implements ResetInterface
     private ?\PDO $pdo = null;
     private int $ultimoUso = 0;
 
+    /** @var array{0: ?string, 1: int}|null la principal según el legado y hasta cuándo vale */
+    private ?array $principal = null;
+
+    private bool $instalando = false;
+
     public function __construct(
         private readonly SondaLegado $sonda,
         #[Autowire(env: "systemfdn_host")] private readonly string $host,
@@ -51,24 +72,107 @@ class ConexionLegado implements ResetInterface
         #[Autowire(env: "systemfdn_user")] private readonly string $usuario,
         #[Autowire(env: "systemfdn_password")] private readonly string $clave,
         #[Autowire(env: "bool:SINCRONIZACION_SOLO_TRAER")] public readonly bool $soloTraer = false,
+        /** Nombre de esta instancia en `sync_instancia` del legado (ADR-084); vacío o no válido, no sincroniza. */
+        #[Autowire(env: "SINCRONIZACION_INSTANCIA")] public readonly string $instancia = "",
     ) {}
 
+    public static function nombreValido(string $nombre): bool
+    {
+        return preg_match(self::NOMBRE_INSTANCIA, $nombre) === 1;
+    }
+
     /**
-     * En modo «solo traer», rechaza la sentencia que escriba en una tabla que
-     * no sea `sync_*`. El DDL (CREATE/DROP TRIGGER, ALTER TABLE) pasa: es la
-     * instalación.
+     * El `CONTEXT_INFO` de la sesión: 'FDNSYNC:' y el nombre de la instancia en
+     * 40 caracteres (los triggers lo leen así). Sin nombre válido, 'FDNSYNC' a
+     * secas: el legado no se lo anota a nadie, como en la versión 1.
+     */
+    public static function marca(string $instancia): string
+    {
+        return "0x" . strtoupper(bin2hex(self::nombreValido($instancia) ? "FDNSYNC:" . str_pad($instancia, 40) : "FDNSYNC"));
+    }
+
+    /**
+     * En modo «solo traer», rechaza la sentencia que escriba en otra tabla que
+     * su cola y su fila de instancia, o que cambie el esquema: instalar,
+     * desinstalar y la configuración son de la principal.
      *
      * @throws \LogicException
      */
     public static function exigirSoloSync(string $sql): void
     {
         $sql = (string) preg_replace('/--[^\n]*/', '', $sql);
-        preg_match_all('/\b(?:INSERT\s+(?:INTO\s+)?|UPDATE\s+|DELETE\s+(?:FROM\s+)?|MERGE\s+(?:INTO\s+)?)(?:\[?dbo\]?\.)?\[?(@?\w+)/i', $sql, $m);
+        if (preg_match('/\b(CREATE|ALTER|DROP|TRUNCATE|EXEC|EXECUTE|GRANT|REVOKE|DENY|sp_\w+)\b/i', $sql, $ddl) === 1) {
+            throw new \LogicException("Sincronización en modo «solo traer»: no cambia el esquema del legado ({$ddl[1]}).");
+        }
+        preg_match_all('/\b(?:INSERT\s+(?:INTO\s+)?|UPDATE\s+(?:TOP\s*\(\s*\d+\s*\)\s*)?|DELETE\s+(?:TOP\s*\(\s*\d+\s*\)\s*)?(?:FROM\s+)?|MERGE\s+(?:INTO\s+)?)(?:\[?dbo\]?\.)?\[?(@?\w+)/i', $sql, $m);
         foreach ($m[1] as $tabla) {
-            // `AFTER INSERT, UPDATE AS` de un trigger; `@ids`, variable de tabla.
-            if (!str_starts_with(strtolower($tabla), "sync_") && !str_starts_with($tabla, "@") && strtoupper($tabla) !== "AS") {
+            // `@ids`, variable de tabla.
+            if (!in_array(strtolower($tabla), self::TABLAS_SOLO_TRAER, true) && !str_starts_with($tabla, "@")) {
                 throw new \LogicException("Sincronización en modo «solo traer»: no se escribe en «{$tabla}» del legado.");
             }
+        }
+    }
+
+    /**
+     * La instancia principal según `sync_config` del legado; null si no hay
+     * (sin instalar, o instalado con la versión 1). Se recuerda un minuto.
+     */
+    public function principal(bool $fresca = false): ?string
+    {
+        if (!$fresca && $this->principal !== null && $this->principal[1] > time()) {
+            return $this->principal[0];
+        }
+        $nombre = null;
+        // Por separado: si la columna no existe, la consulta que la nombra no compila.
+        if ($this->valor("SELECT COL_LENGTH('dbo.sync_config', 'principal')") !== null) {
+            $valor = $this->valor("SELECT principal FROM dbo.sync_config WHERE id = 1");
+            $nombre = is_string($valor) && $valor !== "" ? $valor : null;
+        }
+        $this->principal = [$nombre, time() + self::RECORDAR_PRINCIPAL];
+
+        return $nombre;
+    }
+
+    /**
+     * Lo que hace la instalación: escribe allá aunque esta instancia aún no
+     * sea la principal (va a serlo). En modo «solo traer» no cambia nada.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $trabajo
+     *
+     * @return T
+     */
+    public function instalando(\Closure $trabajo): mixed
+    {
+        $this->instalando = true;
+        try {
+            return $trabajo();
+        } finally {
+            $this->instalando = false;
+            $this->principal = null;
+        }
+    }
+
+    /**
+     * Una escritura en el legado: en «solo traer», solo en su cola y su fila;
+     * si no, solo desde la principal.
+     *
+     * @throws \LogicException
+     */
+    private function exigirEscritura(string $sql): void
+    {
+        if ($this->soloTraer) {
+            self::exigirSoloSync($sql);
+
+            return;
+        }
+        if ($this->instalando) {
+            return;
+        }
+        $principal = $this->principal();
+        if ($principal === null || $principal !== $this->instancia) {
+            throw new NoEsPrincipal($this->instancia, $principal);
         }
     }
 
@@ -110,9 +214,7 @@ class ConexionLegado implements ResetInterface
      */
     public function ejecutar(string $sql, array $params = []): int
     {
-        if ($this->soloTraer) {
-            self::exigirSoloSync($sql);
-        }
+        $this->exigirEscritura($sql);
         $stmt = $this->pdo()->prepare($sql);
         $stmt->execute(self::parametros($params));
 
@@ -127,9 +229,7 @@ class ConexionLegado implements ResetInterface
      */
     public function insertar(string $tabla, array $datos): int
     {
-        if ($this->soloTraer) {
-            self::exigirSoloSync("INSERT INTO [{$tabla}]");
-        }
+        $this->exigirEscritura("INSERT INTO [{$tabla}]");
         $campos = implode(", ", array_map(static fn(string $c) => "[{$c}]", array_keys($datos)));
         $args = implode(", ", array_map(static fn(string $c) => ":{$c}", array_keys($datos)));
         $stmt = $this->pdo()->prepare(
@@ -216,7 +316,7 @@ class ConexionLegado implements ResetInterface
             $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
             $pdo->setAttribute(\PDO::ATTR_DEFAULT_FETCH_MODE, \PDO::FETCH_ASSOC);
             $pdo->exec(self::OPCIONES_SESION);
-            $pdo->prepare("SET CONTEXT_INFO " . self::MARCA)->execute();
+            $pdo->prepare("SET CONTEXT_INFO " . self::marca($this->instancia))->execute();
             $this->pdo = $pdo;
         }
 

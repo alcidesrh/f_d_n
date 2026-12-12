@@ -8,6 +8,8 @@ services:
       DEFAULT_URI: https://fdn2.duckdns.org
       MERCURE_PUBLIC_URL: https://fdn2.duckdns.org/.well-known/mercure
       TRUSTED_HOSTS: ^(localhost|fdn2\.duckdns\.org)$$|backend$$
+      # La misma instancia que en prod: la principal del legado (ADR-084).
+      SINCRONIZACION_INSTANCIA: vps
   worker:
     environment: *vps-environment
   worker-pesadas:

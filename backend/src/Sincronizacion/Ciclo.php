@@ -6,6 +6,7 @@ namespace App\Sincronizacion;
 
 use App\Sincronizacion\Legado\ApartadosLegado;
 use App\Sincronizacion\Legado\ImportadorLegado;
+use App\Sincronizacion\Legado\Instancias;
 use App\Sincronizacion\Nuevo\ClientesLocales;
 use App\Sincronizacion\Nuevo\ExportadorCambios;
 use Doctrine\DBAL\Connection;
@@ -15,6 +16,10 @@ use Doctrine\DBAL\Connection;
  * lleva lo que quedó pendiente de aquí y limpia. Lo corre cada minuto la
  * tarea `sincronizar_legado` del programador (ADR-044); `app:sincronizar`, una
  * vez a mano. Con el interruptor apagado no hace nada.
+ *
+ * Antes de nada, esta instancia tiene que poder sincronizar (ADR-084: nombre,
+ * versión del esquema, principal o dada de alta) y deja su latido. La
+ * principal, además, da de baja a las instancias que no laten.
  */
 class Ciclo
 {
@@ -24,6 +29,7 @@ class Ciclo
         private readonly ImportadorLegado $importador,
         private readonly ExportadorCambios $exportador,
         private readonly ApartadosLegado $apartados,
+        private readonly Instancias $instancias,
         private readonly Connection $db,
     ) {}
 
@@ -36,10 +42,15 @@ class Ciclo
         $resumen = [];
         $error = null;
         try {
+            $this->instancias->exigir();
+            $this->instancias->latido();
             $this->locales->realinear();
             $resumen["legado"] = $this->importador->procesar();
             $resumen["nuevo"] = $this->exportador->procesar();
             $this->apartados->limpiar();
+            if ($this->instancias->esPrincipal() && array_sum($purga = $this->instancias->purgar()) > 0) {
+                $resumen["instancias"] = $purga;
+            }
             $this->db->executeStatement("DELETE FROM sync_cambio WHERE procesado_en < NOW() - INTERVAL '7 days'");
         } catch (\Throwable $e) {
             $error = $e->getMessage();
