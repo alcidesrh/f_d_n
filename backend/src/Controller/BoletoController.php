@@ -82,7 +82,9 @@ final class BoletoController extends AbstractController
     }
 
     /**
-     * `?desde&hasta` (AAAA-MM-DD; por defecto ±30 días), `id`, `reasignado`,
+     * `?desde&hasta` (AAAA-MM-DD; por defecto ±30 días), `fecha` (el día de la
+     * salida, en cualquier fecha de venta) y `hora` (HH:MM, con `fecha`: esa
+     * salida exacta), `id`, `reasignado`,
      * `salida`, `documento`, `estado` (separados por coma), `asiento`,
      * `clase`, `serie`, `factura`, `origen`, `destino`, `referencia`,
      * `autorizacion`, `clienteDocumento`, `clienteBoleto`, `empresa`, `ruta`, `mios=1`

@@ -27,6 +27,13 @@ describe('calendario de salidas', () => {
     expect(diaConHora('2026-10-22', null)).toEqual(new Date(2026, 9, 22))
   })
 
+  it('los minutos de la hora elegida van de cinco en cinco', () => {
+    expect(horaElegida(new Date(2026, 9, 22, 15, 7), '14:30')).toBe('15:05')
+    expect(horaElegida(new Date(2026, 9, 22, 15, 8), '14:30')).toBe('15:10')
+    expect(horaElegida(new Date(2026, 9, 22, 14, 58), '14:30')).toBe('15:00')
+    expect(horaElegida(new Date(2026, 9, 22, 0, 2), null)).toBeNull()
+  })
+
   it('la ventana empieza en la fecha elegida', () => {
     expect(ventana('2026-10-22', 1)).toEqual(['2026-10-22'])
     expect(ventana('2026-10-22', 7)).toEqual(['2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27', '2026-10-28'])

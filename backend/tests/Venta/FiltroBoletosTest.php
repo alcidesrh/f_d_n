@@ -87,6 +87,19 @@ final class FiltroBoletosTest extends TestCase
         $this->assertSame("fecha_invalida", $this->codigo(["fecha" => "09/10/2026"]));
     }
 
+    public function testHoraDeLaSalidaVaConLaFecha(): void
+    {
+        $f = FiltroBoletos::desdeQuery(["fecha" => "2026-10-09", "hora" => "06:30"], self::hoy());
+
+        $this->assertSame("2026-10-09 06:30", $f->horaSalida->format("Y-m-d H:i"));
+        $this->assertNull(FiltroBoletos::desdeQuery(["fecha" => "2026-10-09"], self::hoy())->horaSalida);
+        // Sin fecha la hora no tiene día al que acotar; y debe ser HH:MM de verdad.
+        $this->assertSame("parametro_invalido", $this->codigo(["hora" => "06:30"]));
+        $this->assertSame("parametro_invalido", $this->codigo(["fecha" => "2026-10-09", "hora" => "6:30"]));
+        $this->assertSame("parametro_invalido", $this->codigo(["fecha" => "2026-10-09", "hora" => "24:00"]));
+        $this->assertSame("parametro_invalido", $this->codigo(["fecha" => "2026-10-09", "hora" => "06:300"]));
+    }
+
     public function testCanalesDeVenta(): void
     {
         $f = FiltroBoletos::desdeQuery(["canal" => "web, estacion,web"], self::hoy());

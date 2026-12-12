@@ -49,6 +49,8 @@ export interface FiltroBoletos {
   hasta: string | null
   /** `AAAA-MM-DD`: el día de la salida, en cualquier fecha de venta; con él no aplica el rango. */
   fecha: string | null
+  /** `HH:MM`, con `fecha`: solo las salidas a esa hora exacta. */
+  hora: string | null
   id: number | null
   salida: number | null
   /** Vacío = todos. */
@@ -84,6 +86,7 @@ export function filtroInicial(desde: string | null = null, hasta: string | null 
     desde,
     hasta,
     fecha: null,
+    hora: null,
     id: null,
     salida: null,
     estados: [],
@@ -112,6 +115,7 @@ export function aQuery(f: FiltroBoletos, p: Pagina): string {
   poner('desde', f.desde)
   poner('hasta', f.hasta)
   poner('fecha', f.fecha)
+  poner('hora', f.hora)
   poner('id', f.id)
   poner('salida', f.salida)
   poner('estado', f.estados.join(','))

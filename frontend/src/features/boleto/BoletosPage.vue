@@ -2,9 +2,10 @@
   Boletos (el "Boletos" del legado): arriba, los filtros (se aplican al
   cambiar; el id y el asiento, con retardo): el calendario de salidas sin la
   grilla y sin días: su fecha es el día de las salidas cuyos boletos se ven
-  (sin fecha, cualquier día), y con ella su hora (en el mismo selector) acota
-  los horarios de la ruta fijada en la leyenda, que también filtra los
-  boletos. Luego el id, el asiento y la clase; debajo, casillas: «Mis
+  (sin fecha, cualquier día), y con ella su hora (en el mismo selector, de
+  cinco en cinco minutos, que se aplica con «Aceptar») solo las de esa hora.
+  La ruta fijada en la leyenda también acota los boletos, y sus horarios
+  eligen una salida. Luego el id, el asiento y la clase; debajo, casillas: «Mis
   boletos» (los que vendió el usuario), «Reasignado», «Anulados» y el canal;
   y la empresa. Debajo, el panel de acciones sobre el boleto elegido y la
   lista paginada en el servidor. Se elige un boleto con un clic (o Enter) y el panel
@@ -22,7 +23,7 @@
         ><template #icon><icon name="filter-alt-off-outline" class="mr-1" /></template
       ></Button>
     </div>
-    <!-- Filtros: el calendario sin días (la fecha y la hora van en un solo selector; vacío al entrar, son los boletos de cualquier día; la hora y la ruta de la leyenda acotan las salidas). -->
+    <!-- Filtros: el calendario sin días (la fecha y la hora van en un solo selector, que se aplica con «Aceptar»; vacío al entrar, son los boletos de cualquier día; la ruta de la leyenda y sus horarios acotan las salidas y los boletos). -->
     <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="false" :empresas="false" :dias="false" extra-en-linea vaciable fecha-y-hora :reestablecer="false">
       <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3" role="group" aria-label="Id, asiento y clase">
@@ -398,12 +399,11 @@ watch(
     espera = setTimeout(aplicar, ESPERA_TEXTO);
   },
 );
-// Otro día: la lista vuelve a la primera página y la salida elegida, si era de otro día, se suelta.
+// Otro día u otra hora: la lista vuelve a la primera página y la salida elegida se suelta (los horarios son del día y la hora vistos).
 watch(
-  () => [calendario.fecha, sinFecha.value],
+  () => [calendario.fecha, calendario.hora, sinFecha.value],
   () => {
     pagina.value = { ...pagina.value, pagina: 1 };
-    // Los horarios son del día visto: al cambiarlo, la salida elegida se suelta.
     borrador.salida = null;
   },
 );
@@ -414,8 +414,8 @@ function paginar(e: { page: number; rows: number }) {
 }
 
 // —— Datos ——
-/** La fecha del calendario es el día de las salidas (sus boletos en cualquier fecha de venta); sin ella, cualquier día. */
-const consulta = computed(() => aQuery({ ...aplicado.value, fecha: sinFecha.value ? null : calendario.fecha }, pagina.value));
+/** La fecha del calendario es el día de las salidas (sus boletos en cualquier fecha de venta), y con su hora, solo esa; sin fecha, cualquier día. */
+const consulta = computed(() => aQuery({ ...aplicado.value, fecha: sinFecha.value ? null : calendario.fecha, hora: sinFecha.value ? null : calendario.hora }, pagina.value));
 let pedido = 0;
 async function cargar() {
   const n = ++pedido;

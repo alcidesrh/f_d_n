@@ -62,6 +62,8 @@ final readonly class FiltroBoletos
         public array $canales = [],
         /** Día de la salida: sus boletos en cualquier fecha de venta, en lugar del rango (`fecha` en el query). */
         public ?\DateTimeImmutable $diaSalida = null,
+        /** Con `diaSalida`, la hora exacta de la salida (`hora` en el query): solo las de esa hora. */
+        public ?\DateTimeImmutable $horaSalida = null,
         /** Id de la ruta de la salida (la que se fija en la leyenda del calendario). */
         public ?int $ruta = null,
     ) {
@@ -104,6 +106,8 @@ final readonly class FiltroBoletos
             throw new VentaRechazada("No se puede ordenar por esa columna.", "parametro_invalido", 400);
         }
 
+        $diaSalida = Parametros::dia($q["fecha"] ?? null, "la fecha");
+
         return new self(
             $desde,
             $hasta,
@@ -129,9 +133,27 @@ final readonly class FiltroBoletos
             empresa: Parametros::entero($q["empresa"] ?? null, "la empresa"),
             mios: Parametros::bandera($q["mios"] ?? null),
             canales: array_values(array_unique($canales, SORT_REGULAR)),
-            diaSalida: Parametros::dia($q["fecha"] ?? null, "la fecha"),
+            diaSalida: $diaSalida,
+            horaSalida: self::horaSalida($q["hora"] ?? null, $diaSalida),
             ruta: Parametros::entero($q["ruta"] ?? null, "la ruta"),
         );
+    }
+
+    /** `HH:MM` el día de la salida (`fecha`): la hora exacta de esa salida; sin día no tiene sentido. */
+    private static function horaSalida(mixed $v, ?\DateTimeImmutable $dia): ?\DateTimeImmutable
+    {
+        $hora = Parametros::texto($v);
+        if ($hora === null) {
+            return null;
+        }
+        if ($dia === null) {
+            throw new VentaRechazada("La hora necesita la fecha de la salida.", "parametro_invalido", 400);
+        }
+        if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) {
+            throw new VentaRechazada("La hora de la salida no es válida (HH:MM).", "parametro_invalido", 400);
+        }
+
+        return $dia->setTime((int) substr($hora, 0, 2), (int) substr($hora, 3, 2));
     }
 
     /** Fin exclusivo del rango (el día siguiente a `hasta`). */

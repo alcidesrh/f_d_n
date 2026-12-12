@@ -58,9 +58,6 @@
 
     <!-- Ancho: tabla -->
     <div class="hidden @4xl:block">
-      <div v-if="datos?.total" class="flex justify-end pb-2">
-        <PaginadorLista :rows="porPagina" :first="(pagina - 1) * porPagina" :total-records="datos.total" :rows-per-page-options="[25, 50, 100]" @page="alPaginar" />
-      </div>
       <DataTable :value="datos?.items ?? []" data-key="id" lazy size="small" striped-rows>
         <template #empty><p class="m-0 py-6 text-center text-sm text-muted-color">No hay salidas con estos filtros.</p></template>
         <Column header="Salida">
@@ -110,7 +107,7 @@
           </template>
         </Column>
       </DataTable>
-      <div v-if="datos?.total" class="flex justify-end pt-2">
+      <div v-if="datos?.total" class="flex justify-center pt-2">
         <PaginadorLista :rows="porPagina" :first="(pagina - 1) * porPagina" :total-records="datos.total" :rows-per-page-options="[25, 50, 100]" @page="alPaginar" />
       </div>
     </div>

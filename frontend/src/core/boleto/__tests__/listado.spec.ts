@@ -56,6 +56,11 @@ describe('listado de boletos', () => {
     expect(filtrosActivos({ ...filtroInicial(), fecha: '2026-10-09' })).toBe(0)
   })
 
+  it('la hora de la salida va con su día', () => {
+    expect(aQuery({ ...filtroInicial(), fecha: '2026-10-09', hora: '06:30' }, paginaInicial())).toContain('fecha=2026-10-09&hora=06%3A30&')
+    expect(aQuery({ ...filtroInicial(), hora: null }, paginaInicial())).not.toContain('hora')
+  })
+
   it('manda el asiento y los canales cuando se eligen', () => {
     const q = aQuery({ ...filtroInicial(), asiento: 12, canales: ['estacion', 'web'] }, paginaInicial())
     expect(q).toContain('asiento=12&')

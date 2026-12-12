@@ -190,10 +190,13 @@ export function horaMinuto(iso: string | Date): string {
 /**
  * La hora que eligió el usuario en el selector de fecha y hora, o null si no
  * la cambió (la mostrada, `null` = 00:00). El selector copia la hora del modelo
- * al elegir un día: solo una hora distinta a la mostrada cuenta.
+ * al elegir un día: solo una hora distinta a la mostrada cuenta. Los minutos
+ * van de cinco en cinco (lo que se escribe a mano se redondea al más cercano).
  */
 export function horaElegida(elegida: Date, mostrada: string | null): string | null {
-  const hora = horaMinuto(elegida);
+  const cinco = new Date(elegida);
+  cinco.setMinutes(Math.round(elegida.getMinutes() / 5) * 5, 0, 0);
+  const hora = horaMinuto(cinco);
   return hora === (mostrada ?? "00:00") ? null : hora;
 }
 

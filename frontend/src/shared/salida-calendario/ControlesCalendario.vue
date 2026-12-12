@@ -15,7 +15,9 @@
   una fila propia debajo. Con `extraEnLinea`, lo del slot sigue a los
   controles como uno más (llena la fila y baja desde la izquierda).
   Con `fechaYHora`, la hora va en el mismo selector de la fecha (un `DatePicker`
-  con hora) en vez de la lista de horas: sin hora elegida no filtra. Sin
+  con hora, de cinco en cinco minutos) en vez de la lista de horas: sin hora
+  elegida no filtra. Lo elegido se aplica con «Aceptar» (el botón del panel,
+  que busca de nuevo); quitar la fecha con el ícono la vacía al momento. Sin
   `reestablecer`, no se ofrece el botón «Reestablecer».
 -->
 <template>
@@ -25,9 +27,12 @@
         <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día anterior" v-tooltip.bottom="'Día anterior'" @click="store.mover(-1)">
           <template #icon><icon name="chevron-left" /></template>
         </Button>
-        <DatePicker v-model="fecha" date-format="dd/mm/yy" :show-time="fechaYHora" hour-format="24" show-icon icon-display="input" :show-clear="vaciable" :placeholder="vaciable ? 'Cualquier fecha' : undefined" :class="fechaYHora ? 'w-[13.5rem]' : vaciable ? 'w-[11rem]' : 'w-[9.5rem]'" size="small" input-class="tabular-nums" :aria-label="fechaYHora ? 'Fecha y hora' : 'Fecha'">
-          <template #clearicon="{ clearCallback }">
-            <icon name="close" class="p-datepicker-clear-icon" v-tooltip.top="'Quitar la fecha y la hora'" @click="clearCallback" />
+        <DatePicker ref="selector" v-model="fecha" date-format="dd/mm/yy" :show-time="fechaYHora" hour-format="24" :step-minute="5" show-icon icon-display="input" :show-clear="vaciable" :placeholder="vaciable ? 'Cualquier fecha' : undefined" :class="fechaYHora ? 'w-[13.5rem]' : vaciable ? 'w-[11rem]' : 'w-[9.5rem]'" size="small" input-class="tabular-nums" :aria-label="fechaYHora ? 'Fecha y hora' : 'Fecha'" @hide="alCerrar">
+          <template #clearicon>
+            <icon name="close" class="p-datepicker-clear-icon" v-tooltip.top="'Quitar la fecha y la hora'" @click="quitar" />
+          </template>
+          <template v-if="fechaYHora" #footer>
+            <div class="flex justify-end p-2"><Button label="Aceptar" size="small" @click="aceptar" /></div>
           </template>
         </DatePicker>
         <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día siguiente" v-tooltip.bottom="'Día siguiente'" @click="store.mover(1)">
@@ -97,26 +102,60 @@ const OPCIONES_DIAS: { v: Dias; l: string }[] = [
 
 const store = useCalendarioSalidasStore();
 
+/** Con `fechaYHora`, lo que el selector muestra: un borrador que «Aceptar» pasa al calendario. */
+const borrador = ref<Date | null>(null);
+/** Lo que el calendario tiene aplicado: sin fecha, o el día con su hora. */
+const aplicado = (): Date | null => (sinFecha.value ? null : diaConHora(store.fecha, store.hora));
+// Cuando cambia lo aplicado (también al aceptar), el borrador lo sigue.
+watch([sinFecha, () => store.fecha, () => store.hora], () => {
+  borrador.value = aplicado();
+}, { immediate: true });
+
 const fecha = computed<Date | null>({
-  get: () => {
-    if (sinFecha.value) return null;
-    return props.fechaYHora ? diaConHora(store.fecha, store.hora) : deDia(store.fecha);
-  },
+  get: () => (props.fechaYHora ? borrador.value : sinFecha.value ? null : deDia(store.fecha)),
   set: (d) => {
-    if (!d) {
-      if (props.vaciable) {
-        sinFecha.value = true;
-        if (props.fechaYHora) store.hora = null;
-      }
+    if (props.fechaYHora) {
+      // Sin fecha aplicada, el primer día elegido empieza a las 00:00: el reloj del selector arranca en la hora actual, y sin tocarlo no filtra.
+      borrador.value = d && !borrador.value && sinFecha.value ? diaConHora(aDia(d), null) : d;
       return;
     }
-    // Con fecha puesta, la hora cambia solo si el usuario la movió; sin fecha, el día llega con una hora que no cuenta.
-    const elegida = props.fechaYHora && !sinFecha.value ? horaElegida(d, store.hora) : null;
-    if (elegida) store.hora = elegida;
+    if (!d) {
+      if (props.vaciable) sinFecha.value = true;
+      return;
+    }
     sinFecha.value = false;
     store.irA(aDia(d));
   },
 });
+
+/** PrimeVue no ofrece cerrar el panel como método: su estado es `overlayVisible`. */
+const selector = ref<{ overlayVisible: boolean } | null>(null);
+function ocultar() {
+  if (selector.value) selector.value.overlayVisible = false;
+}
+/** Cerrar sin «Aceptar» descarta lo elegido: el selector vuelve a lo aplicado. */
+function alCerrar() {
+  borrador.value = aplicado();
+}
+/** «Aceptar»: el día y la hora del borrador pasan al calendario, y el listado se busca de nuevo. */
+function aceptar() {
+  const d = borrador.value;
+  if (d) {
+    const elegida = horaElegida(d, store.hora);
+    sinFecha.value = false;
+    store.irA(aDia(d));
+    if (elegida) store.hora = elegida;
+  } else if (props.vaciable) {
+    sinFecha.value = true;
+    store.hora = null;
+  }
+  ocultar();
+}
+/** El ícono de quitar vacía la fecha (y la hora) al momento, sin esperar a «Aceptar». */
+function quitar() {
+  sinFecha.value = true;
+  if (props.fechaYHora) store.hora = null;
+}
 /** Las horas con salidas en los días cargados, con cuántas hay («06:30 · 4»). */
 const horas = computed(() => {
   const n = new Map<string, number>();
