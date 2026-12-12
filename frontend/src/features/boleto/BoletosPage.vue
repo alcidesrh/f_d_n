@@ -2,11 +2,11 @@
   Boletos (el "Boletos" del legado): arriba, los filtros (se aplican al
   cambiar; el id y el asiento, con retardo): el calendario de salidas sin la
   grilla y sin días: su fecha es el día de las salidas cuyos boletos se ven
-  (hoy, al abrir), y su hora acota el buscador de la salida (por ruta, parada,
-  bus o id; borrarla la suelta). La ruta fijada en la leyenda acota el
-  buscador y filtra los boletos. Luego el id, el asiento y la clase; debajo,
-  «Mis boletos» (los que vendió el usuario), «Reasignado», «Anulados», el
-  canal y la empresa. Debajo, el panel de acciones sobre el boleto elegido y la
+  (sin fecha, cualquier día), y con ella su hora (en el mismo selector) acota
+  los horarios de la ruta fijada en la leyenda, que también filtra los
+  boletos. Luego el id, el asiento y la clase; debajo, casillas: «Mis
+  boletos» (los que vendió el usuario), «Reasignado», «Anulados» y el canal;
+  y la empresa. Debajo, el panel de acciones sobre el boleto elegido y la
   lista paginada en el servidor. Se elige un boleto con un clic (o Enter) y el panel
   ofrece Consultar, Cancelar, Revertir, Anular, Chequear, Reasignar, Correo, Imp.
   factura, Bitácora y Chat; cada acción explica por qué no se puede si no se
@@ -22,8 +22,8 @@
         ><template #icon><icon name="filter-alt-off-outline" class="mr-1" /></template
       ></Button>
     </div>
-    <!-- Filtros: el calendario sin días (la fecha, vacía al entrar, es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
-    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="false" :empresas="false" :dias="false" extra-en-linea vaciable>
+    <!-- Filtros: el calendario sin días (la fecha y la hora van en un solo selector; vacío al entrar, son los boletos de cualquier día; la hora y la ruta de la leyenda acotan las salidas). -->
+    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="false" :empresas="false" :dias="false" extra-en-linea vaciable fecha-y-hora :reestablecer="false">
       <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3" role="group" aria-label="Id, asiento y clase">
         <label class="filtro-campo">
@@ -48,11 +48,11 @@
       <!-- Filas de abajo: el canal, los del usuario, los reasignados y la empresa (como los demás chips, sin colores). -->
       <template #abajo>
         <div class="flex w-full flex-col gap-3">
-          <div class="chips" role="group" aria-label="Mis boletos, estado y canal de venta">
-            <button type="button" class="chip" :class="{ 'chip-on': borrador.mios }" :aria-pressed="borrador.mios" v-tooltip.top="'Solo los que vendió usted'" @click="borrador.mios = !borrador.mios">Mis boletos</button>
-            <button type="button" class="chip" :class="{ 'chip-on': soloReasignados }" :aria-pressed="soloReasignados" v-tooltip.top="'Solo los reasignados'" @click="borrador.estados = soloReasignados ? [] : ['reasignado']">Reasignado</button>
-            <button type="button" class="chip" :class="{ 'chip-on': soloAnulados }" :aria-pressed="soloAnulados" v-tooltip.top="'Solo los anulados'" @click="borrador.estados = soloAnulados ? [] : ['anulado']">Anulados</button>
-            <button v-for="c in CANALES" :key="c.valor" type="button" class="chip" :class="{ 'chip-on': borrador.canales.includes(c.valor) }" :aria-pressed="borrador.canales.includes(c.valor)" @click="alternarCanal(c.valor)">{{ c.etiqueta }}</button>
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2" role="group" aria-label="Mis boletos, estado y canal de venta">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm" v-tooltip.top="'Solo los que vendió usted'"><Checkbox v-model="borrador.mios" binary /> Mis boletos</label>
+            <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm" v-tooltip.top="'Solo los reasignados'"><Checkbox :model-value="estadoMarcado('reasignado')" binary @update:model-value="alternarEstado('reasignado')" /> Reasignado</label>
+            <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm" v-tooltip.top="'Solo los anulados'"><Checkbox :model-value="estadoMarcado('anulado')" binary @update:model-value="alternarEstado('anulado')" /> Anulados</label>
+            <label v-for="c in CANALES" :key="c.valor" class="inline-flex cursor-pointer items-center gap-1.5 text-sm"><Checkbox :model-value="borrador.canales.includes(c.valor)" binary @update:model-value="alternarCanal(c.valor)" /> {{ c.etiqueta }}</label>
           </div>
           <div v-if="(calendario.opciones?.empresas.length ?? 0) > 1" class="chips" role="group" aria-label="Empresa">
             <button v-for="e in empresasFiltro" :key="e.id" type="button" class="chip" :class="{ 'chip-on': calendario.empresa === e.id }" :aria-pressed="calendario.empresa === e.id" @click="calendario.empresa = calendario.empresa === e.id ? null : e.id">{{ e.nombre }}</button>
@@ -88,10 +88,6 @@
 
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
-    <div v-if="datos" class="flex justify-end">
-      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :mas-de="datos.totalExacto === false" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
-    </div>
-
     <DataGrid :columns="columnasGrid" :rows="datos?.items ?? []" :row-key="(r) => String((r as BoletoFila).id)" :loading="cargando" :selected-keys="seleccion" density="compact" :card-fields="4" max-height="calc(100dvh - 14rem)" row-clickable resizable hideable :row-class="claseFila" @row-click="elegir($event as BoletoFila)" @sort="ordenar" @resize="redimensionar" @hide="ocultar">
       <!-- El asiento se titula con su ícono solo (el nombre queda en el tooltip y en «Columnas»). -->
       <template #header="{ column }">
@@ -124,7 +120,7 @@
       </template>
     </DataGrid>
 
-    <div v-if="datos" class="flex justify-end">
+    <div v-if="datos" class="flex justify-center">
       <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :mas-de="datos.totalExacto === false" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
     </div>
 
@@ -310,8 +306,11 @@ function ocultar(key: string) {
 
 // —— Filtros ——
 const borradorModificado = computed(() => borrador.id !== null || borrador.asiento !== null || borrador.clase !== null || borrador.salida !== null || borrador.ruta !== null || borrador.canales.length > 0 || borrador.mios || borrador.estados.length > 0);
-const soloReasignados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "reasignado");
-const soloAnulados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "anulado");
+/** Los estados son casillas: cada uno suma o quita del filtro (vacío = todos). */
+const estadoMarcado = (e: EstadoBoleto) => borrador.estados.includes(e);
+function alternarEstado(e: EstadoBoleto) {
+  borrador.estados = estadoMarcado(e) ? borrador.estados.filter((x) => x !== e) : [...borrador.estados, e];
+}
 
 // La empresa sale de los controles del calendario (también acota las salidas del buscador).
 const calendario = useCalendarioSalidasStore();

@@ -1,20 +1,112 @@
-<p>Hola {{ b.cliente.nombre ?? '' }},</p>
-<p>Gracias por viajar con {{ b.empresa.nombre ?? 'nosotros' }}. Adjuntamos su boleto
-{% if b.factura %}con los datos de su factura electrónica (DTE {{ b.factura.numero }}, serie {{ b.factura.serie }}){% endif %}.</p>
-{% for v in [b]|merge(otros ?? []) %}
-{% if otros ?? [] is not empty %}<p><strong>{{ loop.first ? 'Ida' : 'Regreso' }}{% if not loop.first and v.factura %} · DTE {{ v.factura.numero }}, serie {{ v.factura.serie }}{% endif %}</strong></p>{% endif %}
-<ul>
-  {#- Una compra modificada puede tener asientos en otras salidas: cada viaje con los suyos. -#}
-  {% for x in v.viajes %}
-  <li><strong>Salida:</strong> {% include 'venta/_hora_salida.html.twig' with { s: x.salida } %}</li>
-  <li><strong>De:</strong> {{ x.origen.nombre }} <strong>a</strong> {{ x.destino.nombre }}</li>
-  <li><strong>Asiento(s):</strong> {{ x.boletos|map(y => y.asiento)|join(', ') }}</li>
-  {% endfor %}
-  <li><strong>Total:</strong> {{ v.total.texto }}</li>
-</ul>
-{% endfor %}
-<p>Preséntelo (impreso o en su teléfono) a la hora de abordar.</p>
-{% if misCompras ?? null %}
-<p>¿Necesita cambiar la hora, la ruta o el asiento, o descargar su factura? Hágalo en <a href="{{ misCompras }}">Mis compras</a>, sin contraseña.
-No comparta este enlace: quien lo tenga puede modificar sus compras.</p>
-{% endif %}
+{#- Correo con el boleto en PDF (compra en la página web, reenvío desde el listado de boletos). Todos los estilos van en línea: Gmail quita el <style> del head y el correo se vería sin diseño. Cada bloque en su línea: la versión de texto se genera quitando las etiquetas. -#}
+{% set empresa = b.empresa.nombre ?? 'Fuente del Norte' %}
+{% set nombre = b.cliente.nombre ?? null %}
+{% set ventas = [b]|merge(otros ?? []) %}
+{% set fuente = 'font-family:Arial,Helvetica,sans-serif;' %}
+{% set estilo_seccion = fuente ~ 'font-size:12px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#0f2f5c;margin:22px 0 8px;' %}
+{% set estilo_viaje = 'background-color:#f8fafc;border:1px solid #dbe3ee;border-radius:6px;margin:0 0 10px;' %}
+{% set estilo_lbl = fuente ~ 'font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#64748b;' %}
+{% set estilo_val = fuente ~ 'font-size:15px;font-weight:bold;color:#0f172a;margin-top:2px;' %}
+{% set estilo_muted = fuente ~ 'font-size:13px;color:#64748b;' %}
+{% set estilo_total = fuente ~ 'font-size:20px;font-weight:bold;color:#0f172a;margin-top:2px;' %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Su boleto {{ b.codigoBarras }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#eef2f7;{{ fuente }}color:#1e293b;">
+<div style="display:none;max-height:0;overflow:hidden;">Su boleto {{ b.codigoBarras }} va adjunto en PDF.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef2f7" style="background-color:#eef2f7;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;background-color:#ffffff;border-radius:8px;">
+        <tr>
+          <td bgcolor="#0f2f5c" style="background-color:#0f2f5c;padding:20px 28px;border-radius:8px 8px 0 0;">
+            <div style="{{ fuente }}font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#bfdbfe;">Boleto electrónico</div>
+            <div style="{{ fuente }}font-size:18px;font-weight:bold;color:#ffffff;margin-top:4px;">{{ empresa }}</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:28px;{{ fuente }}font-size:15px;line-height:1.55;color:#1e293b;">
+            <p style="margin:0 0 14px;">{{ nombre ? 'Estimado(a) ' ~ nombre ~ ':' : 'Estimado(a) cliente:' }}</p>
+            <p style="margin:0 0 14px;">Gracias por su compra con {{ empresa }}. Su boleto N.º <strong>{{ b.codigoBarras }}</strong> va adjunto en PDF{% if b.factura %}, junto con los datos de su factura electrónica{% endif %}.</p>
+            <p style="margin:0 0 14px;"><strong>Preséntelo impreso o desde su teléfono al abordar.</strong></p>
+
+            {% for v in ventas %}
+              {% if ventas|length > 1 %}<div style="{{ estilo_seccion }}">{{ loop.first ? 'Ida' : 'Regreso' }}</div>{% endif %}
+              {#- Una compra modificada puede tener asientos en otras salidas: cada viaje con los suyos. -#}
+              {% for x in v.viajes %}
+              {% set s = x.salida %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="{{ estilo_viaje }}">
+                <tr>
+                  <td style="padding:16px 18px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td width="50%" valign="top" style="padding-right:8px;">
+                          <div style="{{ estilo_lbl }}">Salida</div>
+                          {% if s.salidaPrecision == 'desconocida' %}
+                            <div style="{{ estilo_val }}">{{ s.salidaOrigen|date('d/m/Y') }}</div>
+                            <div style="{{ estilo_muted }}">El bus sale de {{ s.rutaOrigen }} a las {{ s.salidaOrigen|date('h:i A') }}; confirme la hora de abordaje en la estación.</div>
+                          {% else %}
+                            <div style="{{ estilo_val }}">{{ s.salidaOrigen|date('d/m/Y h:i A') }}{% if s.salidaPrecision == 'estimada' %} <span style="font-size:13px;font-weight:normal;color:#64748b;">aprox.</span>{% endif %}</div>
+                          {% endif %}
+                        </td>
+                        <td width="50%" valign="top">
+                          <div style="{{ estilo_lbl }}">Asiento(s)</div>
+                          <div style="{{ estilo_val }}">{{ x.boletos|map(y => y.asiento)|join(', ') }}</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colspan="2" valign="top" style="padding-top:14px;">
+                          <div style="{{ estilo_lbl }}">Ruta</div>
+                          <div style="{{ estilo_val }}">{{ x.origen.nombre }} → {{ x.destino.nombre }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              {% endfor %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:4px;">
+                <tr>
+                  <td valign="bottom" style="{{ estilo_muted }}">{% if v.factura %}Factura electrónica: DTE {{ v.factura.numero }}, serie {{ v.factura.serie }}{% endif %}</td>
+                  <td align="right" valign="bottom">
+                    <div style="{{ estilo_lbl }}">Total</div>
+                    <div style="{{ estilo_total }}">{{ v.total.texto }}</div>
+                  </td>
+                </tr>
+              </table>
+            {% endfor %}
+
+            {% if misCompras ?? null %}
+            <div style="text-align:center;margin-top:26px;">
+              <p style="margin:0 0 16px;">¿Necesita cambiar la hora, la ruta o el asiento, o descargar su factura? Hágalo desde Mis compras, sin contraseña.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#1d4ed8" style="background-color:#1d4ed8;border-radius:6px;">
+                    <a href="{{ misCompras }}" style="display:inline-block;padding:12px 26px;{{ fuente }}font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Mis compras</a>
+                  </td>
+                </tr>
+              </table>
+              <div style="text-align:left;background-color:#fffbeb;border-left:3px solid #f59e0b;color:#92400e;font-size:13px;padding:10px 14px;margin-top:18px;">No comparta este enlace: quien lo tenga puede modificar sus compras.</div>
+            </div>
+            {% endif %}
+
+            <p style="margin:22px 0 14px;">Le deseamos un excelente viaje.</p>
+            <p style="margin:0;">Atentamente,<br>
+              <strong>{{ empresa }}</strong></p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="border-top:1px solid #e2e8f0;padding:16px 28px;{{ fuente }}font-size:12px;color:#64748b;">Mensaje automático de {{ empresa }}.</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ESTADOS_CALENDARIO, aQueryCalendario, ahoraEn, diasQueCaben, enRango, filasPorHora, horaMinuto, indicesDeRango, leyenda, muescaCercana, muescasDe, nivel, rangoEntre, textoOcupacion, tonoRuta, totales, ventana, ventanaCentrada } from '../calendario'
+import { ESTADOS_CALENDARIO, aQueryCalendario, ahoraEn, diasQueCaben, diaConHora, enRango, filasPorHora, horaElegida, horaMinuto, indicesDeRango, leyenda, muescaCercana, muescasDe, nivel, rangoEntre, textoOcupacion, tonoRuta, totales, ventana, ventanaCentrada } from '../calendario'
 import type { RutaCalendario, SalidaCalendario } from '../types'
 
 const salida = (id: number, fecha: string, extra: Partial<SalidaCalendario> = {}): SalidaCalendario => ({
@@ -18,6 +18,15 @@ const salida = (id: number, fecha: string, extra: Partial<SalidaCalendario> = {}
 const ruta = (id: number, nombre: string): RutaCalendario => ({ id, nombre, origen: 'Guatemala', destino: 'Flores', origenAlias: 'GUA', destinoAlias: 'FLO' })
 
 describe('calendario de salidas', () => {
+  it('la hora del selector cuenta solo si el usuario la cambió; un día sin hora es 00:00', () => {
+    expect(horaElegida(new Date(2026, 9, 22, 14, 30), '14:30')).toBeNull()
+    expect(horaElegida(new Date(2026, 9, 22, 0, 0), null)).toBeNull()
+    expect(horaElegida(new Date(2026, 9, 22, 15, 5), '14:30')).toBe('15:05')
+    expect(horaElegida(new Date(2026, 9, 22, 0, 0), '14:30')).toBe('00:00')
+    expect(diaConHora('2026-10-22', '06:45')).toEqual(new Date(2026, 9, 22, 6, 45))
+    expect(diaConHora('2026-10-22', null)).toEqual(new Date(2026, 9, 22))
+  })
+
   it('la ventana empieza en la fecha elegida', () => {
     expect(ventana('2026-10-22', 1)).toEqual(['2026-10-22'])
     expect(ventana('2026-10-22', 7)).toEqual(['2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27', '2026-10-28'])

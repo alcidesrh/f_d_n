@@ -87,11 +87,11 @@
 /* Reloj: solo con espacio (md+); en el teléfono la cabecera va a las acciones. */
 .header-clock {
   display: block;
-
   position: relative;
   font-family: "Rajdhani-600", sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 1.3rem;
+  font-weight: 700;
   @variant md {
     font-size: 2rem;
   }

@@ -13,12 +13,13 @@
   marcadas. Lo ocupado de cada salida se ve solo con el interruptor
   «Demanda» (apagado por defecto); sin `ocupacion` ni se ofrece. Sin `empresas`, el filtro de empresa lo pone la pantalla; con `extraEnLinea`, lo del slot sigue a los controles en la misma fila. El slot va al final de la fila de controles. `maxAlto` acota la
   grilla cuando hay algo debajo (si no, ocupa el resto de la ventana).
+  `fechaYHora` y `reestablecer` pasan a los controles (los boletos: la hora en el selector de la fecha y sin «Reestablecer»).
   Estado en `store.ts`; reglas en `core/salida/calendario`.
 -->
 <template>
   <div ref="raiz" class="flex flex-col gap-3">
     <div ref="cabecera" class="flex flex-col gap-3">
-      <ControlesCalendario :dias="dias" :grilla="grilla" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
+      <ControlesCalendario :dias="dias" :grilla="grilla" :ocupacion="grilla && ocupacion" :seleccion="grilla && seleccion" :empresas="empresas" :extra-en-linea="extraEnLinea" :vaciable="vaciable" :fecha-y-hora="fechaYHora" :reestablecer="reestablecer" v-model:sin-fecha="sinFecha" @hoy="irAHoy" @eliminar="emit('eliminar')"
         ><slot /><template v-if="$slots.abajo" #abajo><slot name="abajo" /></template
       ></ControlesCalendario>
       <LeyendaRutas />
@@ -41,7 +42,7 @@ import LeyendaRutas from './LeyendaRutas.vue'
 import RangoHoras from './RangoHoras.vue'
 import { useCalendarioSalidasStore } from './store'
 
-const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; vaciable?: boolean; maxAlto?: string }>(), { vaciable: false, grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, maxAlto: undefined })
+const props = withDefaults(defineProps<{ grilla?: boolean; seleccion?: boolean; ocupacion?: boolean; empresas?: boolean; dias?: boolean; extraEnLinea?: boolean; vaciable?: boolean; fechaYHora?: boolean; reestablecer?: boolean; maxAlto?: string }>(), { vaciable: false, grilla: true, seleccion: false, ocupacion: true, empresas: true, dias: true, extraEnLinea: false, fechaYHora: false, reestablecer: true, maxAlto: undefined })
 const emit = defineEmits<{ abrir: [evento: MouseEvent, salida: SalidaCalendario]; eliminar: [] }>()
 /** Sin fecha (con `vaciable`): cualquier día. */
 const sinFecha = defineModel<boolean>('sinFecha', { default: false })

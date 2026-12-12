@@ -23,7 +23,7 @@ export const guiasBoletos: Guia[] = [
       'Era la pantalla «Boletos» del sistema anterior: mismos filtros, ahora con las acciones junto a la lista.',
     pasos: [
       'Abra «Boletos» en el menú.',
-      'Arriba, elija la fecha: la lista muestra los boletos de las salidas de ese día (al abrir, las de hoy). Para ver solo una salida, elíjala en «Salida»; borre su texto para soltarla. La hora acota las salidas que ofrece «Salida».',
+      'Arriba, elija la fecha y, si quiere, la hora en el mismo selector: la lista muestra los boletos de las salidas de ese día; sin fecha, los de cualquier día. La hora acota los horarios de la ruta fijada en la leyenda del calendario. Quite la fecha y la hora con el ícono del selector.',
       'Filtre además por el id del boleto, por el número de asiento, por la clase (A o B), por canal de venta (estación, agencia o página web) o por empresa. El id busca en cualquier fecha.',
       'Elija un boleto de la lista. El panel de acciones se activa con el boleto elegido: Consultar, Cancelar, Revertir, Anular, Chequear, Reasignar, Correo, Imp. factura, Bitácora y Chat.',
       'Las columnas se ocultan o reordenan desde «Columnas»; el sistema recuerda su elección.',

@@ -272,6 +272,8 @@ export const router = createRouter({
         title: "Boletos",
         label: "Boletos",
         icon: "confirmation-number-outline",
+        // Elegir una fecha cambia `?fecha=`: la página se queda, con sus filtros (sin rearmarse).
+        conservar: true,
       },
     },
     {

@@ -187,6 +187,23 @@ export function horaMinuto(iso: string | Date): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+/**
+ * La hora que eligió el usuario en el selector de fecha y hora, o null si no
+ * la cambió (la mostrada, `null` = 00:00). El selector copia la hora del modelo
+ * al elegir un día: solo una hora distinta a la mostrada cuenta.
+ */
+export function horaElegida(elegida: Date, mostrada: string | null): string | null {
+  const hora = horaMinuto(elegida);
+  return hora === (mostrada ?? "00:00") ? null : hora;
+}
+
+/** Un día (`AAAA-MM-DD`) con su hora (`HH:MM`, o 00:00 si no la hay) como fecha local. */
+export function diaConHora(dia: string, hora: string | null): Date {
+  const [a, m, d] = dia.split("-").map(Number);
+  const [h, mi] = (hora ?? "00:00").split(":").map(Number);
+  return new Date(a!, m! - 1, d!, h!, mi!);
+}
+
 /** Mueve la fecha `n` días. */
 export const desplazar = (fecha: string, n: number) => sumarDias(fecha, n);
 

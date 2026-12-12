@@ -14,6 +14,9 @@
   a su manera. El slot va al final de la fila, a la derecha, y `abajo`, en
   una fila propia debajo. Con `extraEnLinea`, lo del slot sigue a los
   controles como uno más (llena la fila y baja desde la izquierda).
+  Con `fechaYHora`, la hora va en el mismo selector de la fecha (un `DatePicker`
+  con hora) en vez de la lista de horas: sin hora elegida no filtra. Sin
+  `reestablecer`, no se ofrece el botón «Reestablecer».
 -->
 <template>
   <section class="controles" aria-label="Controles del calendario">
@@ -22,7 +25,11 @@
         <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día anterior" v-tooltip.bottom="'Día anterior'" @click="store.mover(-1)">
           <template #icon><icon name="chevron-left" /></template>
         </Button>
-        <DatePicker v-model="fecha" date-format="dd/mm/yy" show-icon icon-display="input" :show-clear="vaciable" :placeholder="vaciable ? 'Cualquier fecha' : undefined" :class="vaciable ? 'w-[11rem]' : 'w-[9.5rem]'" size="small" input-class="tabular-nums" aria-label="Fecha" />
+        <DatePicker v-model="fecha" date-format="dd/mm/yy" :show-time="fechaYHora" hour-format="24" show-icon icon-display="input" :show-clear="vaciable" :placeholder="vaciable ? 'Cualquier fecha' : undefined" :class="fechaYHora ? 'w-[13.5rem]' : vaciable ? 'w-[11rem]' : 'w-[9.5rem]'" size="small" input-class="tabular-nums" :aria-label="fechaYHora ? 'Fecha y hora' : 'Fecha'">
+          <template #clearicon="{ clearCallback }">
+            <icon name="close" class="p-datepicker-clear-icon" v-tooltip.top="'Quitar la fecha y la hora'" @click="clearCallback" />
+          </template>
+        </DatePicker>
         <Button v-if="dias" severity="secondary" outlined size="small" class="tap-target" aria-label="Día siguiente" v-tooltip.bottom="'Día siguiente'" @click="store.mover(1)">
           <template #icon><icon name="chevron-right" /></template>
         </Button>
@@ -30,7 +37,7 @@
 
       <Select v-if="dias && !grilla" v-model="store.dias" :options="OPCIONES_DIAS" option-label="l" option-value="v" size="small" class="w-[7.5rem]" aria-label="Días visibles" />
 
-      <Select v-if="!grilla" v-model="store.hora" :options="horas" option-label="l" option-value="v" filter show-clear size="small" class="w-[9rem]" placeholder="Todas las horas" empty-message="Sin salidas" empty-filter-message="Ninguna" aria-label="Hora de salida">
+      <Select v-if="!grilla && !fechaYHora" v-model="store.hora" :options="horas" option-label="l" option-value="v" filter show-clear size="small" class="w-[9rem]" placeholder="Todas las horas" empty-message="Sin salidas" empty-filter-message="Ninguna" aria-label="Hora de salida">
         <template #dropdownicon><icon name="schedule-outline" /></template>
       </Select>
 
@@ -52,7 +59,7 @@
         </Button>
       </div>
 
-      <Button severity="secondary" outlined size="small" class="tap-target" label="Reestablecer" @click="emit('hoy')">
+      <Button v-if="reestablecer" severity="secondary" outlined size="small" class="tap-target" label="Reestablecer" @click="emit('hoy')">
         <template #icon><icon name="refresh" class="mr-1" /></template>
       </Button>
 
@@ -72,11 +79,11 @@
 
 <script setup lang="ts">
 import { tonoEmpresa } from "@/core/empresa/color";
-import { type Dias, horaMinuto } from "@/core/salida/calendario";
+import { type Dias, diaConHora, horaElegida, horaMinuto } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
 import { useCalendarioSalidasStore } from "./store";
 
-const props = withDefaults(defineProps<{ dias?: boolean; grilla?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean }>(), { dias: true, grilla: false, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false });
+const props = withDefaults(defineProps<{ dias?: boolean; grilla?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean; fechaYHora?: boolean; reestablecer?: boolean }>(), { dias: true, grilla: false, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false, fechaYHora: false, reestablecer: true });
 /** Con `vaciable`, la fecha se puede limpiar (sin fecha: cualquier día). */
 const sinFecha = defineModel<boolean>("sinFecha", { default: false });
 const emit = defineEmits<{ hoy: []; eliminar: [] }>();
@@ -91,12 +98,23 @@ const OPCIONES_DIAS: { v: Dias; l: string }[] = [
 const store = useCalendarioSalidasStore();
 
 const fecha = computed<Date | null>({
-  get: () => (sinFecha.value ? null : deDia(store.fecha)),
+  get: () => {
+    if (sinFecha.value) return null;
+    return props.fechaYHora ? diaConHora(store.fecha, store.hora) : deDia(store.fecha);
+  },
   set: (d) => {
-    if (d) {
-      sinFecha.value = false;
-      store.irA(aDia(d));
-    } else if (props.vaciable) sinFecha.value = true;
+    if (!d) {
+      if (props.vaciable) {
+        sinFecha.value = true;
+        if (props.fechaYHora) store.hora = null;
+      }
+      return;
+    }
+    // Con fecha puesta, la hora cambia solo si el usuario la movió; sin fecha, el día llega con una hora que no cuenta.
+    const elegida = props.fechaYHora && !sinFecha.value ? horaElegida(d, store.hora) : null;
+    if (elegida) store.hora = elegida;
+    sinFecha.value = false;
+    store.irA(aDia(d));
   },
 });
 /** Las horas con salidas en los días cargados, con cuántas hay («06:30 · 4»). */
