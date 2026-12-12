@@ -234,6 +234,11 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
 </script>
 
 <style scoped>
+/* Los títulos de las columnas, más marcados (el ordenado o filtrado conserva su color). */
+.salidas :deep(.dg-head .dg-cell:not(.is-sorted, .is-filtered)) {
+  color: var(--p-surface-700);
+  font-weight: 600;
+}
 /* Venta pausada (ADR-080): rojo y en mayúsculas pequeñas, como una etiqueta. */
 .pausada {
   margin-top: 0.15rem;

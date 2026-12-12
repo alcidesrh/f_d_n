@@ -322,7 +322,6 @@ final class ListadoBoletos
             "IDENTITY(b.reasignadoDe)" => $f->reasignadoDe,
             "s.id" => $f->salida,
             "r.id" => $f->ruta,
-            "IDENTITY(s.empresa)" => $f->empresa,
             "t.origen" => $f->origen,
             "t.destino" => $f->destino,
             "a.numero" => $f->numeroAsiento,
@@ -337,6 +336,10 @@ final class ListadoBoletos
                 $this->unir($qb, explode(".", $campo)[0]);
                 $qb->andWhere(sprintf("%s = :igual%d", $campo, $i))->setParameter("igual" . $i++, $valor);
             }
+        }
+
+        if ($f->empresas !== []) {
+            $qb->andWhere("IDENTITY(s.empresa) IN (:empresas)")->setParameter("empresas", $f->empresas);
         }
 
         $contiene = [

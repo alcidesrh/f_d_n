@@ -1,6 +1,8 @@
 <!--
-  Salidas (ADR-024): arriba, los controles del calendario (fecha, días, hora,
-  empresa y la ruta fijada en la leyenda) filtran las salidas. `/salidas` es la
+  Salidas (ADR-024): arriba, los controles del calendario (en la lista, la
+  fecha con su hora en un solo selector, como en los boletos —sin fecha, las
+  próximas de cualquier día—; las empresas en casillas y la ruta fijada en la
+  leyenda) filtran las salidas. `/salidas` es la
   lista; `/salidas/calendario` (el «Tablero» del menú Salida) es el calendario
   (un día por columna con la fecha elegida en medio, una fila por hora de
   salida), la misma pantalla con otra ruta. En
@@ -15,8 +17,9 @@
 -->
 <template>
   <div class="@container flex flex-col gap-3">
-    <CalendarioSalidas :grilla="vista === 'calendario'" seleccion @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar">
-      <!-- Al final de la fila de controles, a la derecha de «Reestablecer». -->
+    <!-- La lista, con la fecha y la hora en un selector que se aplica con «Aceptar» (y se puede vaciar); el calendario, con sus flechas y «Reestablecer». -->
+    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="vista === 'calendario'" :dias="vista === 'calendario'" :fecha-y-hora="vista === 'lista'" :vaciable="vista === 'lista'" :reestablecer="vista === 'calendario'" seleccion @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar">
+      <!-- Al final de la fila de controles. -->
       <RouterLink v-if="opciones?.puede.crear" :to="{ name: 'salidas-programar' }" class="no-underline">
         <Button label="Programar salidas" size="small"
           ><template #icon><icon name="calendar-add-on-outline" class="mr-1" /></template
@@ -148,13 +151,21 @@ const vista = computed<Vista>(() => (route.name === "salidas-calendario" ? "cale
 /** Página de la lista; lo demás del filtro sale de los controles del calendario. */
 const pagina = ref(1);
 const porPagina = ref(25);
-/** Lo mismo que muestra el calendario: sus días, empresa, hora y la ruta fijada en la leyenda, sin anuladas. */
+/** Fecha vaciada en el selector de la lista: las salidas de cualquier día. El calendario siempre tiene una. */
+const sinFecha = ref(false);
+watch(vista, (v) => v === "calendario" && (sinFecha.value = false));
+/**
+ * Lo mismo que muestra el calendario: su día, empresas, hora y la ruta fijada
+ * en la leyenda, sin anuladas. Sin fecha, las próximas (en curso y
+ * programadas) de cualquier día, de la más cercana a la más lejana.
+ */
 const filtro = computed<FiltroSalidas>(() => {
+  if (sinFecha.value) return { ...filtroInicial(), empresas: calendario.empresaIds, ruta: calendario.fijada, pagina: pagina.value, porPagina: porPagina.value };
   const dias = calendario.columnas;
   return {
     ...filtroInicial(),
     estados: [...ESTADOS_CALENDARIO],
-    empresa: calendario.empresa,
+    empresas: calendario.empresaIds,
     ruta: calendario.fijada,
     desde: dias[0] ?? null,
     hasta: dias[dias.length - 1] ?? null,
@@ -254,7 +265,7 @@ async function cargar() {
 }
 // La lista se pide mientras se ve (y al volver a ella); los días los pone el calendario al montarse.
 watch(
-  () => (vista.value === "lista" && filtro.value.desde ? aQuery(filtro.value) : null),
+  () => (vista.value === "lista" && (sinFecha.value || filtro.value.desde) ? aQuery(filtro.value) : null),
   (q) => q && void cargar(),
   { immediate: true },
 );
@@ -263,3 +274,12 @@ onMounted(async () => {
   opciones.value = await fetchOpciones().catch(() => null);
 });
 </script>
+
+<style scoped>
+/* Los títulos de las columnas, más marcados (como en la venta y los boletos). */
+:deep(.p-datatable-thead > tr > th),
+:deep(.p-datatable-column-title) {
+  color: var(--p-surface-700);
+  font-weight: 600;
+}
+</style>

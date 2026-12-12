@@ -6,9 +6,9 @@
   oculta, y también las flechas), una hora exacta (solo las salidas a esa
   hora, en todos los días; con `grilla` no se ofrecen ni los días, que son
   los que caben, ni la hora), si se ve la demanda de cada salida («Demanda»,
-  apagado por defecto) y, encendido, en asientos o en porciento, la empresa,
-  la selección de salidas para eliminarlas y «Reestablecer», que vuelve a
-  hoy.
+  apagado por defecto) y, encendido, en asientos o en porciento, las
+  empresas (casillas, «Todas» por defecto), la selección de salidas para
+  eliminarlas y «Reestablecer», que vuelve a hoy.
   `ocupacion` y `seleccion` muestran esos controles (solo tienen sentido con
   la grilla a la vista); sin `empresas`, la pantalla pone el filtro de empresa
   a su manera. El slot va al final de la fila, a la derecha, y `abajo`, en
@@ -73,17 +73,12 @@
 
     <div v-if="$slots.abajo" class="controles__abajo"><slot name="abajo" /></div>
 
-    <div v-if="empresas && (store.opciones?.empresas.length ?? 0) > 1" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Empresas">
-      <button v-for="e in store.opciones?.empresas ?? []" :key="e.id" type="button" class="estado" :class="{ 'estado--activo': store.empresa === e.id }" :aria-pressed="store.empresa === e.id" @click="store.empresa = store.empresa === e.id ? null : e.id">
-        <span class="estado__tono" :style="{ '--muestra': tonoEmpresa(e.color, 200), '--muestra-borde': tonoEmpresa(e.color, 400) }" aria-hidden="true" />
-        {{ e.nombre }}
-      </button>
-    </div>
+    <EmpresasCasillas v-if="empresas && (store.opciones?.empresas.length ?? 0) > 1" v-model="store.empresaIds" :empresas="store.opciones?.empresas ?? []" colores />
   </section>
 </template>
 
 <script setup lang="ts">
-import { tonoEmpresa } from "@/core/empresa/color";
+import EmpresasCasillas from "@/shared/empresa/EmpresasCasillas.vue";
 import { type Dias, diaConHora, horaElegida, horaMinuto } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
 import { useCalendarioSalidasStore } from "./store";
@@ -205,34 +200,5 @@ const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.
 /* Con la selección a la vista, ella empuja a la derecha; lo extra la sigue. */
 .controles__seleccion + .controles__extra {
   margin-left: 0;
-}
-/* Chip de filtro, igual que los de «Boletos»: fondo primary y contenido blanco cuando está activo. */
-.estado {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.125rem 0.625rem;
-  border: 1px solid var(--p-surface-300);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--p-text-color);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-/* El color de la empresa, el del fondo de sus fichas (unos pasos más intenso para verse como muestra; rampa: se invierte sola). */
-.estado__tono {
-  width: 0.75rem;
-  height: 0.75rem;
-  flex: none;
-  border: 1px solid var(--muestra-borde);
-  border-radius: 0.2rem;
-  background: var(--muestra);
-}
-.estado--activo {
-  border-color: var(--p-primary-color);
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
 }
 </style>

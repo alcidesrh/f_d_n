@@ -29,6 +29,7 @@ final readonly class FiltroBoletos
     /**
      * @param list<EstadoBoletoAsiento> $estados
      * @param list<CanalVenta> $canales
+     * @param list<int> $empresas
      */
     public function __construct(
         public \DateTimeImmutable $desde,
@@ -54,8 +55,8 @@ final readonly class FiltroBoletos
         public int $porPagina = 15,
         public string $orden = "id",
         public bool $descendente = true,
-        /** Id de la empresa de la salida. */
-        public ?int $empresa = null,
+        /** Ids de las empresas de la salida; vacío = todas. */
+        public array $empresas = [],
         /** Solo los boletos de las ventas que creó el usuario de la sesión. */
         public bool $mios = false,
         /** Canales de la venta (estación, agencia, página web); vacío = todos. */
@@ -130,7 +131,7 @@ final readonly class FiltroBoletos
             porPagina: in_array($porPagina, self::POR_PAGINA, true) ? $porPagina : 15,
             orden: $orden,
             descendente: ($q["dir"] ?? "desc") !== "asc",
-            empresa: Parametros::entero($q["empresa"] ?? null, "la empresa"),
+            empresas: Parametros::enteros($q["empresa"] ?? null, "la empresa"),
             mios: Parametros::bandera($q["mios"] ?? null),
             canales: array_values(array_unique($canales, SORT_REGULAR)),
             diaSalida: $diaSalida,

@@ -1,6 +1,7 @@
 /**
- * Casillas de empresa de la distribución de la venta: "Todas" (lista vacía,
- * lo de siempre) o las que se marcan. Puro (con tests).
+ * Casillas de empresa de un filtro (la distribución de la venta, las salidas,
+ * los boletos, la venta): "Todas" (lista vacía, lo de siempre) o las que se
+ * marcan. Puro (con tests).
  */
 
 /**

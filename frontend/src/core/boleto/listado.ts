@@ -63,8 +63,8 @@ export interface FiltroBoletos {
   origen: number | null
   /** Id de la estación donde baja. */
   destino: number | null
-  /** Id de la empresa de la salida. */
-  empresa: number | null
+  /** Ids de las empresas de la salida; vacío = todas. */
+  empresas: number[]
   /** Id de la ruta de la salida (la fijada en la leyenda del calendario). */
   ruta: number | null
   /** Canales de la venta; vacío = todos. */
@@ -96,7 +96,7 @@ export function filtroInicial(desde: string | null = null, hasta: string | null 
     factura: null,
     origen: null,
     destino: null,
-    empresa: null,
+    empresas: [],
     ruta: null,
     canales: [],
     mios: false,
@@ -125,7 +125,7 @@ export function aQuery(f: FiltroBoletos, p: Pagina): string {
   poner('factura', f.factura)
   poner('origen', f.origen)
   poner('destino', f.destino)
-  poner('empresa', f.empresa)
+  poner('empresa', f.empresas.join(','))
   poner('ruta', f.ruta)
   poner('canal', f.canales.join(','))
   poner('mios', f.mios ? 1 : null)
@@ -138,8 +138,8 @@ export function aQuery(f: FiltroBoletos, p: Pagina): string {
 
 /** Cuántos filtros (además del rango de fechas) hay aplicados. */
 export function filtrosActivos(f: FiltroBoletos): number {
-  const { desde: _d, hasta: _h, fecha: _f, estados, canales, mios, ...resto } = f
-  return Object.values(resto).filter((v) => v !== null && v !== '').length + (estados.length ? 1 : 0) + (canales.length ? 1 : 0) + (mios ? 1 : 0)
+  const { desde: _d, hasta: _h, fecha: _f, estados, canales, empresas, mios, ...resto } = f
+  return Object.values(resto).filter((v) => v !== null && v !== '').length + (estados.length ? 1 : 0) + (canales.length ? 1 : 0) + (empresas.length ? 1 : 0) + (mios ? 1 : 0)
 }
 
 /** Clic en una columna ordenable: la misma alterna la dirección; otra empieza descendente. */
@@ -215,6 +215,51 @@ export function disponibilidad(b: BoletoFila | null, puede: PuedeBoleto): Record
     pdf: sin(enProceso ?? sinValor),
     chat: sin(null),
   }
+}
+
+export const ACCIONES_BOLETO: AccionBoleto[] = ['consultar', 'bitacora', 'cancelar', 'revertir', 'anular', 'chequear', 'reasignar', 'correo', 'factura', 'pdf', 'chat']
+
+export interface EstadoAccionVarios extends EstadoAccion {
+  /** Los boletos a los que se aplica (los que la admiten), en el orden de la selección. */
+  admiten: number[]
+}
+
+/**
+ * Qué acciones admite una selección de boletos (uno o varios, también de
+ * otras páginas). Cada acción se aplica a los que la admiten y los demás se
+ * omiten: se habilita si al menos uno la admite, y el motivo dice a cuántos
+ * se aplica. Reasignar va con todos juntos (una sola reasignación): solo si
+ * todos la admiten y son de una misma venta. Con uno solo, lo mismo que
+ * `disponibilidad`.
+ */
+export function disponibilidadVarios(boletos: readonly BoletoFila[], puede: PuedeBoleto): Record<AccionBoleto, EstadoAccionVarios> {
+  if (boletos.length <= 1) {
+    const d = disponibilidad(boletos[0] ?? null, puede)
+    return Object.fromEntries(ACCIONES_BOLETO.map((a) => [a, { ...d[a], admiten: d[a].habilitada && boletos[0] ? [boletos[0].id] : [] }])) as Record<AccionBoleto, EstadoAccionVarios>
+  }
+  const porBoleto = boletos.map((b) => disponibilidad(b, puede))
+  const total = boletos.length
+  const deUno = (a: AccionBoleto): EstadoAccionVarios => {
+    const estados = porBoleto.map((d) => d[a])
+    const visible = estados.some((e) => e.visible)
+    const admiten = boletos.filter((_, i) => estados[i]!.habilitada).map((b) => b.id)
+    const noAdmite = estados.find((e) => !e.habilitada)?.motivo ?? null
+    const no = (motivo: string): EstadoAccionVarios => ({ visible, habilitada: false, motivo, admiten: [] })
+    if (!admiten.length) return no(`Ninguno de los ${total} lo admite${noAdmite ? `: ${noAdmite}` : ''}`)
+    if (a === 'reasignar') {
+      if (new Set(boletos.map((b) => b.ventaId)).size > 1) return no('Se reasignan juntos solo boletos de una misma venta')
+      const k = total - admiten.length
+      if (k) return no(`${k === 1 ? 'Uno' : k} de los ${total} no lo ${k === 1 ? 'admite' : 'admiten'}${noAdmite ? `: ${noAdmite}` : ''}`)
+    }
+    const omitidos = total - admiten.length
+    const conAutorizacion = estados.filter((e) => e.habilitada && e.conAutorizacion).length
+    const motivo = [
+      omitidos ? `Se aplica a ${admiten.length} de ${total}: ${omitidos === 1 ? 'el otro no lo admite' : `los otros ${omitidos} no lo admiten`}` : null,
+      conAutorizacion ? (conAutorizacion === admiten.length ? 'Requiere una autorización.' : `${conAutorizacion === 1 ? 'Uno requiere' : `${conAutorizacion} requieren`} una autorización.`) : null,
+    ].filter(Boolean)
+    return { visible, habilitada: true, motivo: motivo.length ? motivo.join(' · ') : null, conAutorizacion: conAutorizacion > 0, admiten }
+  }
+  return Object.fromEntries(ACCIONES_BOLETO.map((a) => [a, deUno(a)])) as Record<AccionBoleto, EstadoAccionVarios>
 }
 
 /**

@@ -63,7 +63,7 @@ final class FiltroBoletosTest extends TestCase
         $this->assertSame(15, $f->porPagina);
         $this->assertSame("fecha", $f->orden);
         $this->assertFalse($f->descendente);
-        $this->assertNull($f->empresa);
+        $this->assertSame([], $f->empresas);
         $this->assertNull($f->ruta);
         $this->assertFalse($f->mios);
     }
@@ -72,10 +72,16 @@ final class FiltroBoletosTest extends TestCase
     {
         $f = FiltroBoletos::desdeQuery(["empresa" => " 3 ", "ruta" => " 9 ", "mios" => "1"], self::hoy());
 
-        $this->assertSame(3, $f->empresa);
+        $this->assertSame([3], $f->empresas);
         $this->assertSame(9, $f->ruta);
         $this->assertTrue($f->mios);
         $this->assertFalse(FiltroBoletos::desdeQuery(["mios" => "0"], self::hoy())->mios);
+    }
+
+    public function testVariasEmpresas(): void
+    {
+        $this->assertSame([3, 5], FiltroBoletos::desdeQuery(["empresa" => "3, 5,3"], self::hoy())->empresas);
+        $this->assertSame("parametro_invalido", $this->codigo(["empresa" => "3,x"]));
     }
 
     public function testDiaDeLaSalida(): void

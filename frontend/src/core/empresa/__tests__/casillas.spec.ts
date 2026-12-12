@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { elegirEmpresas } from '../empresas'
+import { elegirEmpresas } from '../casillas'
 
 describe('elegirEmpresas', () => {
   const opciones = [8, 2, 4, 1]

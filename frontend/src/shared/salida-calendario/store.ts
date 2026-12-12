@@ -1,6 +1,6 @@
 /**
- * Estado del calendario de salidas: el filtro (la fecha, cuántos días, la
- * empresa y una hora exacta), cómo se muestra lo ocupado, las salidas de la
+ * Estado del calendario de salidas: el filtro (la fecha, cuántos días, las
+ * empresas y una hora exacta), cómo se muestra lo ocupado, las salidas de la
  * ventana, la ruta resaltada (la fijada en la leyenda filtra la grilla), las
  * salidas seleccionadas (para eliminarlas) y el reloj del «ahora». Con la
  * grilla a la vista (`grilla`) los días van alrededor de la fecha (ella en
@@ -34,7 +34,8 @@ export const useCalendarioSalidasStore = defineStore(
     const grilla = ref(false)
     /** Cuántos días caben a lo ancho de la grilla (impar). */
     const caben = ref(1)
-    const empresa = ref<number | null>(null)
+    /** Las empresas marcadas en el filtro; vacío = todas. */
+    const empresaIds = ref<number[]>([])
     /** Lo ocupado en la grilla (relleno, número y totales del día): apagado por defecto, con el interruptor «Demanda». */
     const verOcupacion = ref(false)
     const modo = ref<ModoOcupacion>('asientos')
@@ -60,7 +61,7 @@ export const useCalendarioSalidasStore = defineStore(
       const n = dias.value === 'ajustar' ? (grilla.value ? caben.value : 1) : dias.value
       return grilla.value ? ventanaCentrada(fecha.value, n) : ventana(fecha.value, n)
     })
-    const filtro = computed(() => ({ dias: columnas.value, estados: ESTADOS_CALENDARIO, empresa: empresa.value, ruta: null, bus: null }))
+    const filtro = computed(() => ({ dias: columnas.value, estados: ESTADOS_CALENDARIO, empresas: empresaIds.value, ruta: null, bus: null }))
     /** Las salidas recibidas son de la ventana pedida; si se cambió el filtro y aún no llega lo nuevo, se muestran igual. */
     /** Las recibidas, a la hora filtrada si la hay y, en la grilla, en el rango de horas. */
     const items = computed(() => {
@@ -168,7 +169,7 @@ export const useCalendarioSalidasStore = defineStore(
       dias,
       grilla,
       caben,
-      empresa,
+      empresaIds,
       modo,
       verOcupacion,
       seleccionando,

@@ -126,10 +126,10 @@ describe('filtro de salidas', () => {
   })
 
   it('solo manda lo que tiene valor', () => {
-    const f = { ...filtroInicial(), estados: [], empresa: 2, desde: '2026-10-01', orden: 'fecha' as const, direccion: 'desc' as const }
+    const f = { ...filtroInicial(), estados: [], empresas: [2, 5], desde: '2026-10-01', orden: 'fecha' as const, direccion: 'desc' as const }
     const q = new URLSearchParams(aQuery(f))
     expect(q.get('estado')).toBe('')
-    expect(q.get('empresa')).toBe('2')
+    expect(q.get('empresa')).toBe('2,5')
     expect(q.get('desde')).toBe('2026-10-01')
     expect(q.get('direccion')).toBe('desc')
     expect(filtrosActivos(f)).toBe(2)

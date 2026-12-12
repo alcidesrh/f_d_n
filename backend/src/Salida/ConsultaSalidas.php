@@ -187,7 +187,10 @@ final class ConsultaSalidas
             ->join("s.ruta", "r")
             ->leftJoin("s.bus", "b")
             ->leftJoin("s.empresa", "e");
-        $iguales = ["s.empresa" => $f->empresa, "s.ruta" => $f->ruta, "s.bus" => $f->bus];
+        if ($f->empresas !== []) {
+            $qb->andWhere("s.empresa IN (:empresas)")->setParameter("empresas", $f->empresas);
+        }
+        $iguales = ["s.ruta" => $f->ruta, "s.bus" => $f->bus];
         $n = 0;
         foreach ($iguales as $campo => $valor) {
             if ($valor !== null) {

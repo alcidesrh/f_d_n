@@ -24,7 +24,8 @@ export interface FiltroCalendario {
   dias: readonly string[];
   /** Vacío = todos. */
   estados: EstadoSalida[];
-  empresa: number | null;
+  /** Vacío = todas. */
+  empresas: number[];
   ruta: number | null;
   bus: number | null;
 }
@@ -51,7 +52,7 @@ export function diasQueCaben(ancho: number, columna: number): number {
 /** Query de `/gestion-salidas/calendario`: el rango de la ventana y el resto del filtro (estado vacío = todos). */
 export function aQueryCalendario(f: FiltroCalendario): string {
   const q = new URLSearchParams({ desde: f.dias[0]!, hasta: f.dias[f.dias.length - 1]!, estado: f.estados.join(",") });
-  if (f.empresa) q.set("empresa", String(f.empresa));
+  if (f.empresas.length) q.set("empresa", f.empresas.join(","));
   if (f.ruta) q.set("ruta", String(f.ruta));
   if (f.bus) q.set("bus", String(f.bus));
   return q.toString();

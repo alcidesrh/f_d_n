@@ -1,7 +1,8 @@
 <!--
   "Consultar" del listado de boletos: viaje, pasajero, venta, factura, los
   demás boletos de la venta y las reasignaciones. Los boletos relacionados se
-  abren aquí mismo (`ver`).
+  abren aquí mismo (`ver`). El slot `pie` va a la izquierda del pie (pasar
+  entre varios boletos elegidos).
 -->
 <template>
   <Dialog :visible="visible" modal class="w-[min(44rem,calc(100vw-1rem))]" @update:visible="emit('update:visible', $event)" @show="cargar">
@@ -75,6 +76,7 @@
       </section>
     </div>
     <template #footer>
+      <slot name="pie" />
       <Button label="Bitácora" severity="secondary" text :disabled="!b" @click="emit('bitacora')"><template #icon><icon name="history" class="mr-1" /></template></Button>
       <Button label="Cerrar" @click="emit('update:visible', false)" />
     </template>

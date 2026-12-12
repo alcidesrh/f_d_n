@@ -57,11 +57,12 @@ describe('calendario de salidas', () => {
   })
 
   it('arma la query con el rango de la ventana; sin estados pide todos', () => {
-    const f = { dias: ventana('2026-10-22', 7), estados: [...ESTADOS_CALENDARIO], empresa: 2, ruta: null, bus: null }
+    const f = { dias: ventana('2026-10-22', 7), estados: [...ESTADOS_CALENDARIO], empresas: [2, 5], ruta: null, bus: null }
     const q = new URLSearchParams(aQueryCalendario(f))
     expect(q.get('desde')).toBe('2026-10-22')
     expect(q.get('hasta')).toBe('2026-10-28')
-    expect(q.get('empresa')).toBe('2')
+    expect(q.get('empresa')).toBe('2,5')
+    expect(new URLSearchParams(aQueryCalendario({ ...f, empresas: [] })).has('empresa')).toBe(false)
     expect(q.get('estado')).toBe('programada,abordando,iniciada,finalizada')
     expect(new URLSearchParams(aQueryCalendario({ ...f, estados: [] })).get('estado')).toBe('')
   })

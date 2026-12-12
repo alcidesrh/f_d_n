@@ -1,6 +1,8 @@
 <!--
   Bitácora de una salida o de un boleto: quién hizo qué y cuándo, de lo más
-  viejo a lo más nuevo. Se alimenta de `GET /api/bitacora/{tipo}/{id}`.
+  viejo a lo más nuevo. Se alimenta de `GET /api/bitacora/{tipo}/{id}`; otro
+  `id` con el diálogo abierto se carga ahí mismo. El slot `pie`, si llega, es
+  el pie del diálogo.
 -->
 <template>
   <Dialog :visible="visible" modal :header="`Bitácora · ${TITULOS[tipo]} ${id}`" class="w-[min(34rem,calc(100vw-1rem))]" @update:visible="emit('update:visible', $event)" @show="cargar">
@@ -24,11 +26,12 @@
         </ol>
       </template>
     </div>
+    <template v-if="$slots.pie" #footer><slot name="pie" /></template>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { fetchBitacora } from '@/core/bitacora/api'
 import { lineasDeDetalle, quien } from '@/core/bitacora/formato'
 import type { Bitacora, EntradaBitacora, TipoBitacora } from '@/core/bitacora/types'
@@ -57,6 +60,11 @@ async function cargar() {
     if (mio === pedido) cargando.value = false
   }
 }
+
+watch(
+  () => props.id,
+  () => props.visible && void cargar(),
+)
 
 const lineas = (e: EntradaBitacora) => lineasDeDetalle(props.tipo, e)
 const fechaHora = (iso: string) => new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))

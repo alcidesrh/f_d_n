@@ -47,6 +47,21 @@ final class Parametros
         return (int) $t;
     }
 
+    /**
+     * Varios ids separados por comas (`1,3`), sin repetir; vacío, ninguno.
+     *
+     * @return list<int>
+     */
+    public static function enteros(mixed $v, string $campo): array
+    {
+        if ($v === null || $v === "") {
+            return [];
+        }
+        $partes = is_scalar($v) ? array_filter(array_map(trim(...), explode(",", (string) $v)), static fn(string $p) => $p !== "") : [""];
+
+        return array_values(array_unique(array_map(static fn(string $p) => (int) self::entero($p, $campo), $partes)));
+    }
+
     public static function texto(mixed $v, int $max = 100): ?string
     {
         $t = is_string($v) ? trim($v) : "";
