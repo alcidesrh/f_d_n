@@ -251,44 +251,51 @@ final class ConsultaTablero
         ];
     }
 
-    /** @return list<SalidaTablero> */
+    /**
+     * Las salidas del periodo con su ocupación. Cada agregado se acota por la fecha de la
+     * salida con su propio `JOIN`: con las salidas en un CTE, PostgreSQL no estima cuántas
+     * hay y el costo se le va a cientos de millones, lo que dispara el JIT (~1 s de
+     * compilación) y planes peores.
+     *
+     * @return list<SalidaTablero>
+     */
     private function salidas(Periodo $p, ?int $empresa): array
     {
         $filas = $this->db->fetchAllAssociative(
             sprintf(
-                "WITH sal AS (
-                    SELECT s.* FROM salida s WHERE s.fecha >= :desde AND s.fecha < :hasta %s
-                 ), bol AS (
-                    SELECT b.salida_id,
-                           SUM(b.orden_baja - b.orden_sube) FILTER (WHERE b.estado NOT IN (:libres)) AS ocupado,
-                           COUNT(*) FILTER (WHERE b.estado NOT IN (:libres)) AS boletos,
-                           COALESCE(SUM(b.precio_monto) FILTER (WHERE b.estado NOT IN (:libres) AND NOT %s AND b.precio_moneda = :moneda), 0) AS ingresos,
-                           COUNT(*) FILTER (WHERE b.estado = :cancelado) AS no_presentados
-                      FROM boleto_asiento b
-                      JOIN boleto_venta v ON v.id = b.boleto_venta_id AND v.estado = 'confirmada'
-                     WHERE b.salida_id IN (SELECT id FROM sal)
-                     GROUP BY b.salida_id
-                 ), par AS (
-                    SELECT sp.salida_id, MAX(sp.orden) AS tramos, MAX(sp.hora) AS llegada
-                      FROM salida_parada sp WHERE sp.salida_id IN (SELECT id FROM sal) GROUP BY sp.salida_id
-                 ), cap AS (
-                    SELECT a.bus_id, COUNT(*) AS asientos FROM asiento a WHERE a.bus_id IN (SELECT bus_id FROM sal) GROUP BY a.bus_id
-                 )
-                 SELECT sal.id, sal.fecha, sal.estado, sal.ruta_id, r.nombre AS ruta, sal.bus_id, bus.codigo AS bus,
+                "SELECT s.id, s.fecha, s.estado, s.ruta_id, r.nombre AS ruta, s.bus_id, bus.codigo AS bus,
                         COALESCE(NULLIF(e.alias, ''), e.nombre) AS empresa,
                         COALESCE(cap.asientos, 0) AS asientos, COALESCE(par.tramos, 0) AS tramos, par.llegada,
                         COALESCE(bol.ocupado, 0) AS ocupado, COALESCE(bol.boletos, 0) AS boletos,
                         COALESCE(bol.ingresos, 0) AS ingresos, COALESCE(bol.no_presentados, 0) AS no_presentados
-                   FROM sal
-                   JOIN ruta r ON r.id = sal.ruta_id
-                   LEFT JOIN bus ON bus.id = sal.bus_id
-                   LEFT JOIN empresa e ON e.id = sal.empresa_id
-                   LEFT JOIN cap ON cap.bus_id = sal.bus_id
-                   LEFT JOIN par ON par.salida_id = sal.id
-                   LEFT JOIN bol ON bol.salida_id = sal.id
-                  ORDER BY sal.fecha, sal.id",
-                $empresa !== null ? "AND s.empresa_id = :empresa" : "",
+                   FROM salida s
+                   JOIN ruta r ON r.id = s.ruta_id
+                   LEFT JOIN bus ON bus.id = s.bus_id
+                   LEFT JOIN empresa e ON e.id = s.empresa_id
+                   LEFT JOIN (SELECT a.bus_id, COUNT(*) AS asientos FROM asiento a GROUP BY a.bus_id) cap ON cap.bus_id = s.bus_id
+                   LEFT JOIN (
+                        SELECT sp.salida_id, MAX(sp.orden) AS tramos, MAX(sp.hora) AS llegada
+                          FROM salida_parada sp
+                          JOIN salida sp_s ON sp_s.id = sp.salida_id AND sp_s.fecha >= :desde AND sp_s.fecha < :hasta %1\$s
+                         GROUP BY sp.salida_id
+                   ) par ON par.salida_id = s.id
+                   LEFT JOIN (
+                        SELECT b.salida_id,
+                               SUM(b.orden_baja - b.orden_sube) FILTER (WHERE b.estado NOT IN (:libres)) AS ocupado,
+                               COUNT(*) FILTER (WHERE b.estado NOT IN (:libres)) AS boletos,
+                               COALESCE(SUM(b.precio_monto) FILTER (WHERE b.estado NOT IN (:libres) AND NOT %3\$s AND b.precio_moneda = :moneda), 0) AS ingresos,
+                               COUNT(*) FILTER (WHERE b.estado = :cancelado) AS no_presentados
+                          FROM boleto_asiento b
+                          JOIN salida b_s ON b_s.id = b.salida_id AND b_s.fecha >= :desde AND b_s.fecha < :hasta %2\$s
+                          JOIN boleto_venta v ON v.id = b.boleto_venta_id AND v.estado = 'confirmada'
+                         GROUP BY b.salida_id
+                   ) bol ON bol.salida_id = s.id
+                  WHERE s.fecha >= :desde AND s.fecha < :hasta %4\$s
+                  ORDER BY s.fecha, s.id",
+                $empresa !== null ? "AND sp_s.empresa_id = :empresa" : "",
+                $empresa !== null ? "AND b_s.empresa_id = :empresa" : "",
                 self::SIN_COBRO,
+                $empresa !== null ? "AND s.empresa_id = :empresa" : "",
             ),
             [
                 "desde" => $p->inicioLectura()->format("Y-m-d H:i:s"),
