@@ -20,13 +20,14 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-1">
-        <Tag v-if="a.estado !== 'resuelta'" :value="PRIORIDADES[a.tipo.prioridad].etiqueta" :severity="PRIORIDADES[a.tipo.prioridad].severidad" />
+        <Tag v-if="a.estado !== 'resuelta'" :value="PRIORIDADES[a.prioridad].etiqueta" :severity="PRIORIDADES[a.prioridad].severidad" />
         <Tag v-tooltip.top="ESTADOS[a.estado].explicacion" :value="ESTADOS[a.estado].etiqueta" :severity="ESTADOS[a.estado].severidad" />
       </div>
     </header>
 
     <blockquote class="afe__texto">
       <span class="text-xs text-muted-color">{{ a.automatica ? "La detectó el sistema" : a.reportadaPor?.nombre }} · {{ fecha(a.creadaEn) }}</span>
+      <p v-if="a.partes.length" class="m-0 text-sm"><span class="text-muted-color">Partes:</span> {{ a.partes.join(", ") }}</p>
       <p class="m-0 whitespace-pre-line">{{ a.descripcion }}</p>
     </blockquote>
 
@@ -60,7 +61,7 @@ const emit = defineEmits<{
 
 const ICONOS: Record<SujetoAfectacion, string> = { estacion: "location-city", bus: "directions-bus-outline", empresa: "domain" };
 const ACENTOS: Record<PrioridadAfectacion, string> = { urgente: "danger", grave: "warning", normal: "info" };
-const acento = computed(() => (props.a.estado === "resuelta" ? "success" : ACENTOS[props.a.tipo.prioridad]));
+const acento = computed(() => (props.a.estado === "resuelta" ? "success" : ACENTOS[props.a.prioridad]));
 
 const fecha = (iso: string) => new Intl.DateTimeFormat("es-GT", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 </script>

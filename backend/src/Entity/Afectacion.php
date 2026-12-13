@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Afectacion\AfectacionRechazada;
 use App\Entity\Enum\EstadoAfectacion;
+use App\Entity\Enum\PrioridadAfectacion;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -20,6 +21,11 @@ use Doctrine\ORM\Mapping as ORM;
  * al enviar el primer aviso; quien tiene el `target` del tipo la resuelve.
  * `enviadaEn`, `escaladaEn`, `ultimoAvisoEn` y `avisos` llevan el ritmo
  * del centinela (`App\Afectacion\ReglasCentinela`).
+ *
+ * Quien reporta puede darle su propia urgencia (`prioridad`, la app de
+ * pilotos, ADR-085): entonces rige el ritmo sugerido de esa prioridad en
+ * lugar del del tipo, y una urgente escala desde el primer aviso. `partes`
+ * son las partes del bus afectadas que marcó el piloto.
  *
  * Solo la API REST `/api/afectaciones` la expone; los cambios pasan por
  * `App\Afectacion\Afectaciones` y `Centinela`.
@@ -99,6 +105,18 @@ class Afectacion
     /** Cómo se resolvió (reparada, repuesta, cambiada por otra, con qué proveedor). */
     #[ORM\Column(type: "text", nullable: true)]
     private ?string $resolucion = null;
+
+    /** La urgencia que le dio quien la reportó; null = la del tipo. */
+    #[ORM\Column(length: 12, nullable: true, enumType: PrioridadAfectacion::class)]
+    private ?PrioridadAfectacion $prioridad = null;
+
+    /**
+     * Las partes del bus afectadas, si quien reporta las marcó.
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: "json", nullable: true)]
+    private ?array $partes = null;
 
     public function __construct(
         TipoAfectacion $tipo,
@@ -259,6 +277,51 @@ class Afectacion
     public function getResueltaPor(): ?Usuario
     {
         return $this->resueltaPor;
+    }
+
+    /** La que rige: la que le dio quien la reportó o, si no, la del tipo. */
+    public function getPrioridad(): PrioridadAfectacion
+    {
+        return $this->prioridad ?? $this->tipo->getPrioridad();
+    }
+
+    public function getPrioridadPropia(): ?PrioridadAfectacion
+    {
+        return $this->prioridad;
+    }
+
+    public function setPrioridad(?PrioridadAfectacion $prioridad): void
+    {
+        $this->prioridad = $prioridad;
+    }
+
+    /** @return list<string> */
+    public function getPartes(): array
+    {
+        return $this->partes ?? [];
+    }
+
+    /** @param list<string> $partes */
+    public function setPartes(array $partes): void
+    {
+        $partes = array_values(array_unique(array_filter(array_map(static fn($p) => mb_substr(trim((string) $p), 0, 60), $partes), static fn(string $p) => $p !== "")));
+        $this->partes = $partes === [] ? null : array_slice($partes, 0, 30);
+    }
+
+    /** Cada cuántos minutos repite el aviso una vez escalada (el del tipo, o el de su urgencia propia). */
+    public function intervaloMinutos(): int
+    {
+        return $this->prioridad?->intervaloSugerido() ?? $this->tipo->getIntervaloMinutos();
+    }
+
+    /** Minutos sin resolver tras los que escala; con urgencia propia urgente, desde el principio. */
+    public function escalarTrasMinutos(): int
+    {
+        return match ($this->prioridad) {
+            null => $this->tipo->getEscalarTrasMinutos(),
+            PrioridadAfectacion::URGENTE => 0,
+            default => $this->prioridad->escalarSugerido(),
+        };
     }
 
     public function getResolucion(): ?string

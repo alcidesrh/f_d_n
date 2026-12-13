@@ -19,6 +19,9 @@ use App\Entity\Enum\EstadoAfectacion;
  * 4. Ya escalada: el mismo aviso, a los mismos, cada `intervaloMinutos`
  *    desde el último, hasta que se resuelve.
  *
+ * El ritmo es el del tipo, salvo que quien reportó le diera su urgencia
+ * (`Afectacion::intervaloMinutos`, `escalarTrasMinutos`).
+ *
  * Una creada que ya pasó el tiempo de escalar (el aviso inicial no encontró
  * a nadie, o el centinela estuvo detenido) recibe directamente el escalamiento.
  */
@@ -53,9 +56,7 @@ final class ReglasCentinela
 
     public static function para(Afectacion $a, \DateTimeImmutable $ahora): string
     {
-        $t = $a->getTipo();
-
-        return self::decidir($a->getEstado(), $a->getCreadaEn(), $a->getEscaladaEn(), $a->getUltimoAvisoEn(), $t->getIntervaloMinutos(), $t->getEscalarTrasMinutos(), $ahora);
+        return self::decidir($a->getEstado(), $a->getCreadaEn(), $a->getEscaladaEn(), $a->getUltimoAvisoEn(), $a->intervaloMinutos(), $a->escalarTrasMinutos(), $ahora);
     }
 
     /**

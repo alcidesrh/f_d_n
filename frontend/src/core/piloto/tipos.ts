@@ -34,3 +34,9 @@ export interface EmpresaPilotos {
   avisar: boolean
   pilotos: PilotoGestion[]
 }
+
+/** Para «Reportar afectación»: el bus que conduce (null si no tiene) y las partes del bus que se pueden marcar. */
+export interface ParaReportarPiloto {
+  bus: { id: number; codigo: string; matricula: string | null } | null
+  partes: string[]
+}
