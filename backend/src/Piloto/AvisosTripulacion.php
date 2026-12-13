@@ -102,7 +102,7 @@ final class AvisosTripulacion
                 continue;
             }
             $delBus = $this->em->createQuery('SELECT s FROM App\Entity\Salida s WHERE s.bus = :bus AND s.estado = :estado AND s.fecha >= :ahora ORDER BY s.fecha ASC')
-                ->setParameters(['bus' => $bus, 'estado' => EstadoSalida::PROGRAMADA, 'ahora' => $ahora])
+                ->setParameter('bus', $bus)->setParameter('estado', EstadoSalida::PROGRAMADA)->setParameter('ahora', $ahora)
                 ->getResult();
             foreach ($delBus as $s) {
                 $enSalida($s, TextosTripulacion::ASIGNADA, $llegaron);

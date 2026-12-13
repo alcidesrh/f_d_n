@@ -55,9 +55,10 @@ final class AppPiloto
 
         /** @var list<Salida> $salidas */
         $salidas = $this->em->createQuery(
-            "SELECT s, b, r, o, d FROM App\Entity\Salida s JOIN s.bus b LEFT JOIN s.ruta r LEFT JOIN r.origen o LEFT JOIN r.destino d
+            // Origen y destino de la ruta salen de sus paradas (`Ruta::getOrigen()`), no son relaciones.
+            "SELECT s, b, r FROM App\Entity\Salida s JOIN s.bus b LEFT JOIN s.ruta r
              WHERE (b.piloto = :p OR b.copiloto = :p) AND s.fecha >= :desde AND s.fecha < :hasta ORDER BY s.fecha",
-        )->setParameters(['p' => $piloto, 'desde' => $inicio, 'hasta' => $fin])->getResult();
+        )->setParameter('p', $piloto)->setParameter('desde', $inicio)->setParameter('hasta', $fin)->getResult();
 
         return array_map(static function (Salida $s) use ($piloto): array {
             $bus = $s->getBus();
