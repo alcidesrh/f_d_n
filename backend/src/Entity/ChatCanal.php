@@ -93,6 +93,40 @@ class ChatCanal
         return $canal;
     }
 
+    /**
+     * El grupo «Pilotos {empresa}» (ADR-085): dirigido y sin dueño; lo
+     * mantiene `App\Piloto\GrupoPilotos` (nadie lo edita ni sale de él).
+     */
+    public static function pilotos(int $empresa, string $nombre): self
+    {
+        $canal = new self(TipoCanalChat::Grupo, null);
+        $canal->nombre = mb_substr($nombre, 0, 80);
+        $canal->clave = self::clavePilotos($empresa);
+        $canal->modo = ModoGrupoChat::Dirigido;
+
+        return $canal;
+    }
+
+    public static function clavePilotos(int $empresa): string
+    {
+        return sprintf("pilotos-%d", $empresa);
+    }
+
+    public function getClave(): ?string
+    {
+        return $this->clave;
+    }
+
+    public function esDePilotos(): bool
+    {
+        return $this->tipo === TipoCanalChat::Grupo && str_starts_with($this->clave ?? "", "pilotos-");
+    }
+
+    public function setNombre(string $nombre): void
+    {
+        $this->nombre = $nombre;
+    }
+
     public static function claveSistema(int $usuario): string
     {
         return sprintf("s-%d", $usuario);
@@ -239,7 +273,7 @@ class ChatCanal
     /** Edita el grupo: el dueño o, si ya no existe, cualquiera de sus miembros por sí mismos. */
     public function administra(Usuario $usuario): bool
     {
-        if ($this->tipo !== TipoCanalChat::Grupo) {
+        if ($this->tipo !== TipoCanalChat::Grupo || $this->esDePilotos()) {
             return false;
         }
 

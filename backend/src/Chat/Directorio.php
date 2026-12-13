@@ -9,6 +9,8 @@ namespace App\Chat;
  * administración y las estaciones hablan entre todas; una agencia solo habla
  * con su propia gente y con la administración (nunca con estaciones ni con
  * otras agencias). En un grupo la regla vale para cada par de miembros.
+ * Un piloto (ADR-085) solo conversa con quien atiende a los pilotos de su
+ * empresa (`piloto.logistica`); los pilotos no conversan entre sí.
  */
 final class Directorio
 {
@@ -16,6 +18,11 @@ final class Directorio
     {
         if ($a->id === $b->id) {
             return false;
+        }
+        if ($a->piloto || $b->piloto) {
+            [$piloto, $otro] = $a->piloto ? [$a, $b] : [$b, $a];
+
+            return $otro->atiendePilotosDe($piloto->empresaPiloto);
         }
         if ($a->agencia !== null && $b->agencia !== null) {
             return $a->agencia === $b->agencia;

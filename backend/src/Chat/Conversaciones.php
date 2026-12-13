@@ -17,6 +17,7 @@ use App\Entity\ChatSubgrupo;
 use App\Entity\Enum\ModoGrupoChat;
 use App\Entity\Enum\TipoCanalChat;
 use App\Entity\Usuario;
+use App\Piloto\AtencionPilotos;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -41,11 +42,12 @@ final class Conversaciones
         private readonly FotoGrupo $fotosGrupo,
         private readonly AvisosPush $push,
         private readonly Autorizacion $autorizacion,
+        private readonly AtencionPilotos $atencionPilotos,
     ) {}
 
     private function perfil(Usuario $u): Perfil
     {
-        return Perfil::de($u, $this->fotos);
+        return Perfil::de($u, $this->fotos, $this->atencionPilotos->logistica($u));
     }
 
     /**
@@ -61,7 +63,7 @@ final class Conversaciones
             return [];
         }
         $usuarios = $this->em->createQuery(
-            "SELECT u, a, e FROM App\Entity\Usuario u LEFT JOIN u.agencia a LEFT JOIN u.estacion e WHERE u.id IN (:ids)",
+            "SELECT u, a, e, p FROM App\Entity\Usuario u LEFT JOIN u.agencia a LEFT JOIN u.estacion e LEFT JOIN u.piloto p WHERE u.id IN (:ids)",
         )->setParameter("ids", $ids)->getResult();
         $mio = $this->perfil($yo);
 
@@ -75,7 +77,7 @@ final class Conversaciones
     public function contactos(Usuario $yo): array
     {
         $usuarios = $this->em->createQuery(
-            "SELECT u, a, e FROM App\Entity\Usuario u LEFT JOIN u.agencia a LEFT JOIN u.estacion e WHERE u.id != :yo",
+            "SELECT u, a, e, p FROM App\Entity\Usuario u LEFT JOIN u.agencia a LEFT JOIN u.estacion e LEFT JOIN u.piloto p WHERE u.id != :yo",
         )->setParameter("yo", $yo->getId())->getResult();
         $mio = $this->perfil($yo);
         $perfiles = array_values(array_filter(
@@ -243,6 +245,9 @@ final class Conversaciones
      */
     public function crearGrupo(Usuario $yo, string $nombre, array $miembros, string $modo = "abierto"): array
     {
+        if ($yo->esPiloto()) {
+            throw new ChatRechazado("Los pilotos no crean grupos.");
+        }
         $nombre = self::nombreGrupo($nombre);
         $modo = self::modo($modo);
         $usuarios = $this->usuarios($miembros, $yo);
@@ -344,6 +349,9 @@ final class Conversaciones
     {
         if ($canal->getTipo() !== TipoCanalChat::Grupo) {
             throw new ChatRechazado("Solo se sale de los grupos.");
+        }
+        if ($canal->esDePilotos()) {
+            throw new ChatRechazado("El grupo de pilotos lo mantiene el sistema: no se puede salir de él.");
         }
         if ($canal->getCreadoPor()?->getId() === $yo->getId()) {
             throw new ChatRechazado("El dueño no puede salir del grupo.");
@@ -834,6 +842,8 @@ final class Conversaciones
             "dueno" => $grupo ? $c->getCreadoPor()?->getId() : null,
             // Solo los grupos: lo fijó `$yo` (los directos se fijan por persona, ver `fijados`).
             "fijado" => $grupo && ($c->miembro($yo)?->esFijado() ?? false),
+            // El grupo «Pilotos {empresa}» (ADR-085): lo mantiene el sistema, nadie sale de él.
+            "dePilotos" => $c->esDePilotos(),
             "administro" => $c->administra($yo),
             "puedeEscribir" => $c->puedeEscribir($yo),
             "subgrupos" => array_values(array_map(fn(ChatSubgrupo $s) => [

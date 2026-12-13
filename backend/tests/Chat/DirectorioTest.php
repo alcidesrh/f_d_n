@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Chat;
 
+use App\Acceso\Alcance;
+use App\Acceso\Ambito;
 use App\Chat\Directorio;
 use App\Chat\Perfil;
 use PHPUnit\Framework\TestCase;
@@ -61,5 +63,33 @@ final class DirectorioTest extends TestCase
 
         $par = Directorio::parIncompatible([self::admin(1), self::agencia(2), self::estacion(3)]);
         $this->assertSame([2, 3], [$par[0]->id, $par[1]->id]);
+    }
+
+    private static function piloto(int $id, ?int $empresa = 1): Perfil
+    {
+        return new Perfil($id, "Piloto $id", piloto: true, empresaPiloto: $empresa);
+    }
+
+    /** @param list<int>|null $empresas null = todas */
+    private static function logistica(int $id, ?array $empresas, ?int $estacion = null): Perfil
+    {
+        return new Perfil($id, "Logística $id", estacion: $estacion, logistica: new Alcance([new Ambito($empresas, null)]));
+    }
+
+    public function testUnPilotoSoloConversaConLaLogisticaDeSuEmpresa(): void
+    {
+        $this->assertTrue(Directorio::puedenConversar(self::piloto(1, 7), self::logistica(2, [7])));
+        $this->assertTrue(Directorio::puedenConversar(self::logistica(2, null, 3), self::piloto(1, 7)));
+        $this->assertFalse(Directorio::puedenConversar(self::piloto(1, 7), self::logistica(2, [8])));
+        $this->assertFalse(Directorio::puedenConversar(self::piloto(1, 7), self::admin(2)));
+        $this->assertFalse(Directorio::puedenConversar(self::estacion(2), self::piloto(1, 7)));
+        $this->assertFalse(Directorio::puedenConversar(self::piloto(1, null), self::logistica(2, null)));
+    }
+
+    public function testLosPilotosNoConversanEntreSi(): void
+    {
+        $this->assertFalse(Directorio::puedenConversar(self::piloto(1, 7), self::piloto(2, 7)));
+        $this->assertNotNull(Directorio::parIncompatible([self::logistica(3, [7]), self::piloto(1, 7), self::piloto(2, 7)]));
+        $this->assertNull(Directorio::parIncompatible([self::logistica(3, [7]), self::logistica(4, null), self::piloto(1, 7)]));
     }
 }

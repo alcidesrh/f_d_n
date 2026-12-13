@@ -133,7 +133,7 @@ const gruposDisponibles = computed(() =>
 const puedeSalir = computed(() => {
   const c = canal.value
   const yo = c?.miembros.find((m) => m.id === chat.yo?.id)
-  return !!c && c.dueno !== chat.yo?.id && yo?.via === null
+  return !!c && !c.dePilotos && c.dueno !== chat.yo?.id && yo?.via === null
 })
 
 function porGrupo(id: number) {

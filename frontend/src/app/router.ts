@@ -482,6 +482,13 @@ export const router = createRouter({
       },
     },
     {
+      // Gestión de la app de pilotos (ADR-085): cuentas y avisos a mano.
+      path: "/pilotos/app",
+      name: "pilotos-app",
+      component: () => import("@/features/piloto/GestionPilotosPage.vue"),
+      meta: { capacidad: ["piloto.ver", "piloto.logistica", "piloto.administracion"], title: "App de pilotos", label: "App de pilotos", icon: "mobile-outline" },
+    },
+    {
       // App de pilotos (ADR-085): solo se abre desde su APK (`core/piloto/app.ts`).
       path: "/piloto",
       name: "piloto",
