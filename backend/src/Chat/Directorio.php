@@ -11,6 +11,9 @@ namespace App\Chat;
  * otras agencias). En un grupo la regla vale para cada par de miembros.
  * Un piloto (ADR-085) solo conversa con quien atiende a los pilotos de su
  * empresa (`piloto.logistica`); los pilotos no conversan entre sí.
+ * En el chat (ADR-086), de fuera de su agencia una agencia solo habla con la
+ * logística de agencias (`agencia.logistica`); donde eso no se calcula (el
+ * correo interno), con la administración.
  */
 final class Directorio
 {
@@ -30,7 +33,7 @@ final class Directorio
         if ($a->agencia !== null || $b->agencia !== null) {
             $otro = $a->agencia !== null ? $b : $a;
 
-            return $otro->ambito() === Perfil::ADMINISTRACION;
+            return $otro->logisticaAgencias ?? $otro->ambito() === Perfil::ADMINISTRACION;
         }
 
         return true;
