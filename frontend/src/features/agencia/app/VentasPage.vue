@@ -6,10 +6,10 @@
 -->
 <template>
   <div class="mx-auto flex w-full max-w-xl flex-col gap-3">
-    <div class="grid grid-cols-2 gap-2">
-      <DatePicker v-model="dia" date-format="D d/mm" :max-date="new Date()" show-icon icon-display="input" class="col-span-2 w-full" aria-label="Día" />
-      <Select v-model="ruta" :options="opcionesRuta" option-label="label" option-value="value" class="w-full" aria-label="Ruta" />
-      <Select v-model="usuario" :options="opcionesUsuario" option-label="label" option-value="value" class="w-full" aria-label="Usuario" />
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+      <Select v-model="ruta" :options="opcionesRuta" option-label="label" option-value="value" class="col-span-2 w-full min-w-0" label-class="truncate" aria-label="Ruta" />
+      <DatePicker v-model="dia" date-format="D d/mm" :max-date="new Date()" show-icon icon-display="input" input-class="w-full" class="w-full min-w-0" aria-label="Día" />
+      <Select v-model="usuario" :options="opcionesUsuario" option-label="label" option-value="value" class="w-full min-w-0" label-class="truncate" aria-label="Usuario" />
     </div>
 
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
@@ -72,7 +72,7 @@ const cargando = ref(false)
 const error = ref('')
 const resaltada = ref<number | null>(null)
 
-const opcionesRuta = computed(() => [{ label: 'Todas las rutas', value: null }, ...(store.rutas?.rutas ?? []).filter((r) => store.elegidas.includes(r.id)).map((r) => ({ label: r.siglas, value: r.id }))])
+const opcionesRuta = computed(() => [{ label: 'Todas las rutas', value: null }, ...(store.rutas?.rutas ?? []).filter((r) => store.elegidas.includes(r.id)).map((r) => ({ label: r.nombre, value: r.id }))])
 const opcionesUsuario = computed(() => [{ label: 'Todos', value: null }, ...usuarios.value.map((u) => ({ label: u.username, value: u.id }))])
 
 const fechaHora = (iso: string | null) =>

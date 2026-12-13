@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SalidaResumen } from '@/core/venta/types'
 import { esAppAgencia, rutaDeLaAppAgencia } from '../app'
-import { correoValido, estadoFila, libres, precioDesde, salidasDeLaAgencia, salidasDeRegreso, sigla, siglasRuta } from '../appVenta'
+import { correoValido, estadoFila, libres, precioDesde, salidasDeLaAgencia, salidasDeRegreso, nombreRuta, sigla, siglasRuta } from '../appVenta'
 
 const GUA = { id: 1, nombre: 'Guatemala', alias: 'gua' }
 const FLO = { id: 2, nombre: 'Flores', alias: null }
@@ -80,6 +80,11 @@ describe('salidas de la agencia', () => {
     expect(sigla(FLO)).toBe('FLO')
     expect(sigla(null)).toBe('?')
     expect(siglasRuta(regreso)).toBe('FLO → GUA')
+  })
+
+  it('nombre de la ruta con las estaciones, sin siglas', () => {
+    expect(nombreRuta(regreso)).toBe('Flores → Guatemala')
+    expect(nombreRuta({ origen: { ...GUA, nombre: ' ' }, destino: FLO })).toBe('GUA → Flores')
   })
 
   it('correo opcional', () => {

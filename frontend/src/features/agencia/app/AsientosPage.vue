@@ -1,14 +1,11 @@
 <!--
   Croquis de la salida elegida (ADR-086), ruta `/agencia/asientos?tramo=ida|regreso`.
-  Se tocan los asientos libres; en el regreso, tantos como en la ida. Abajo,
-  cuántos y cuánto, con «Atrás» y «Siguiente».
+  Solo el croquis (la salida ya se eligió en la pantalla anterior): se tocan los
+  asientos libres; en el regreso, tantos como en la ida. Abajo, pegada a las
+  pestañas, cuántos y cuánto, con «Atrás» y «Siguiente».
 -->
 <template>
   <div v-if="tramo" class="mx-auto flex w-full max-w-xl flex-col gap-3">
-    <header class="flex items-baseline justify-between gap-2">
-      <span class="text-lg font-semibold">{{ siglasRuta(tramo.salida.ruta) }}</span>
-      <span class="text-sm text-muted-color">{{ tipo === 'regreso' ? 'Regreso · ' : '' }}{{ dia(horaDeSalida(tramo.salida)) }} · {{ hora(horaDeSalida(tramo.salida)) }}</span>
-    </header>
     <Message v-if="tipo === 'regreso'" severity="info" :closable="false" class="!text-sm">Elija {{ store.maximo('regreso') }} {{ store.maximo('regreso') === 1 ? 'asiento' : 'asientos' }}, como en la ida.</Message>
 
     <Skeleton v-if="!tramo.detalle" height="24rem" />
@@ -29,8 +26,6 @@
 </template>
 
 <script setup lang="ts">
-import { horaDeSalida, siglasRuta } from '@/core/agencia/appVenta'
-import { hora } from '@/core/venta/modelo'
 import BusMap from '@/shared/bus-map/BusMap.vue'
 import { useVentaAgenciaStore, type TipoTramo } from './store'
 
@@ -47,8 +42,6 @@ const puedeSeguir = computed(() => {
   if (!t || !t.seleccion.length || !t.cotizacion || t.errorCotizacion) return false
   return tipo.value === 'ida' || t.seleccion.length === store.maximo('regreso')
 })
-
-const dia = (iso: string) => new Intl.DateTimeFormat('es-GT', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Guatemala' }).format(new Date(iso))
 
 function atras() {
   void router.push(tipo.value === 'regreso' ? { name: 'agencia-regreso' } : { name: 'agencia' })
@@ -71,13 +64,17 @@ onMounted(() => {
 
 <style scoped>
 .barra {
+  /* El contenedor que hace scroll (el <main> del diseño) tiene 0.75rem de relleno: sin el negativo, la barra
+     se pegaría a esa distancia de las pestañas y el croquis se vería por la rendija. */
   position: sticky;
-  bottom: 0;
+  bottom: -0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0;
+  margin: 0 -0.75rem -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--p-content-border-color);
   background: var(--p-surface-50);
 }
 </style>

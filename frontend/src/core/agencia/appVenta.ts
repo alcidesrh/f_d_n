@@ -18,6 +18,10 @@ export function sigla(estacion: { alias: string | null; nombre: string | null } 
 /** `GUA → FLO`. */
 export const siglasRuta = (ruta: Pick<RutaVenta, 'origen' | 'destino'>) => `${sigla(ruta.origen)} → ${sigla(ruta.destino)}`
 
+/** `Guatemala → Flores`; la sigla solo si a una estación le falta el nombre. */
+export const nombreRuta = (ruta: Pick<RutaVenta, 'origen' | 'destino'>) =>
+  `${ruta.origen?.nombre?.trim() || sigla(ruta.origen)} → ${ruta.destino?.nombre?.trim() || sigla(ruta.destino)}`
+
 /** Hora de subida del pasajero: la del origen del viaje, o la de salida del bus. */
 export const horaDeSalida = (s: SalidaResumen): string => s.viaje?.sube.hora ?? s.salida
 
