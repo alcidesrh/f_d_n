@@ -1,6 +1,6 @@
 <!--
   Salidas del día en la app de agencias (ADR-086): una fila por salida con solo
-  lo que sirve para elegir: hora, ruta en siglas, asientos libres y precio
+  lo que sirve para elegir: hora, ruta con los nombres de las estaciones, asientos libres y precio
   desde. Sin bus, empresa ni estado interno. Las que no se pueden vender
   (salió, llena, sin tarifa) se ven apagadas y no se eligen.
 -->
@@ -19,9 +19,9 @@
           :disabled="estado(s) !== 'disponible'"
           @click="emit('elegir', s)"
         >
-          <span class="text-lg font-semibold tabular-nums">{{ hora(horaDeSalida(s)) }}</span>
+          <span class="text-sm font-semibold tabular-nums">{{ hora(horaDeSalida(s)) }}</span>
           <span class="flex min-w-0 flex-col items-start">
-            <span class="truncate font-medium">{{ siglasRuta(s.ruta) }}</span>
+            <span class="w-full truncate text-sm font-medium">{{ nombreRuta(s.ruta) }}</span>
             <span class="text-xs text-muted-color">{{ detalle(s) }}</span>
           </span>
           <span class="text-right text-sm font-semibold tabular-nums">{{ precioDesde(s)?.texto ?? '' }}</span>
@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import { estadoFila, horaDeSalida, libres, precioDesde, siglasRuta, type EstadoFila } from '@/core/agencia/appVenta'
+import { estadoFila, horaDeSalida, libres, nombreRuta, precioDesde, type EstadoFila } from '@/core/agencia/appVenta'
 import { hora } from '@/core/venta/modelo'
 import type { SalidaResumen } from '@/core/venta/types'
 
@@ -62,9 +62,9 @@ function detalle(s: SalidaResumen): string {
 <style scoped>
 .salida-fila {
   display: grid;
-  grid-template-columns: 6.5rem 1fr auto;
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   width: 100%;
   min-height: 3.5rem;
   padding: 0.5rem 0.75rem;
