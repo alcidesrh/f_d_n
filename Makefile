@@ -84,6 +84,10 @@ dev:
 # Producción en la VPS con dominio propio: Caddy saca el certificado de Let's Encrypt para SERVER_NAME.
 # Secretos y variables en .env.prod.local (fuera de git; plantilla en .env.prod.dist).
 PROD_COMP = $(DOCKER_COMP) --env-file .env.prod.local -f compose.yaml -f compose.prod.yaml
+# Consola de Symfony en un contenedor de un solo uso, con /app/var nuevo: compila la caché con el código
+# recién bajado. El `backend` que corre todavía tiene la del código anterior (el código va montado y en prod
+# Symfony no recompila solo), y con ella un servicio cuyo constructor cambió revienta.
+PROD_CONSOLA = $(PROD_COMP) run --rm --no-deps -T backend bin/console
 
 prod-env:
 	@test -f .env.prod.local || { echo "Falta .env.prod.local (copia .env.prod.dist y llénalo)" >&2; exit 1; }
@@ -109,13 +113,14 @@ deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, ve
 	if cambio pagina frontend/src; then $(MAKE) -s pagina; fi; \
 	if cambio backend/Dockerfile frontend/Dockerfile; then $(MAKE) -s imagen; else $(MAKE) -s reiniciar; fi
 
-# Corren antes de reiniciar PHP y solo si todas las pendientes llegaron después de `desde`: una base
-# rehecha con SchemaTool (`doctrine:schema:create`) no tiene las versiones anotadas y migrate intentaría
+# Corren antes de reiniciar PHP, en un contenedor aparte (PROD_CONSOLA), y solo si todas las pendientes
+# llegaron después de `desde`: una base rehecha con SchemaTool (`doctrine:schema:create`) no tiene las
+# versiones anotadas y migrate intentaría
 # todas desde la primera. --all-or-nothing: en PostgreSQL, si una falla no queda ninguna aplicada.
 migraciones: prod-env ## Producción: aplica las migraciones pendientes que llegaron después de `desde=<commit>` (lo llama `make deploy`)
 	@test -n "$(desde)" || { echo "Uso: make migraciones desde=<commit>" >&2; exit 1; }
 	@nuevas=" $$(git diff --name-only --diff-filter=A $(desde) HEAD -- backend/migrations | sed -n 's/.*\(Version[0-9]\{14\}\)\.php$$/\1/p' | tr '\n' ' ')"; \
-	estado=$$($(PROD_COMP) exec -T backend bin/console doctrine:migrations:up-to-date --list-migrations --no-ansi 2>&1); \
+	estado=$$($(PROD_CONSOLA) doctrine:migrations:up-to-date --list-migrations --no-ansi 2>&1); \
 	case "$$estado" in \
 		*Out-of-date!*) ;; \
 		*Up-to-date!*|*"previously executed"*) echo "Sin migraciones pendientes."; exit 0;; \
@@ -125,7 +130,7 @@ migraciones: prod-env ## Producción: aplica las migraciones pendientes que lleg
 	ajenas=; for v in $$pendientes; do case "$$nuevas" in *" $$v "*) ;; *) ajenas="$$ajenas $$v";; esac; done; \
 	if [ -n "$$ajenas" ]; then echo "No migro: hay pendientes que no llegaron después de $(desde):$$ajenas. Revisa doctrine:migrations:status (¿base rehecha sin anotar las versiones?)." >&2; exit 1; fi; \
 	echo "Migraciones:" $$pendientes; \
-	$(PROD_COMP) exec -T backend bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
+	$(PROD_CONSOLA) doctrine:migrations:migrate --no-interaction --all-or-nothing
 
 reiniciar: prod-env ## Producción: reinicia los contenedores de PHP para que tomen el código (unos segundos)
 	$(PROD_COMP) up -d --no-build --force-recreate $(PROD_PHP)
