@@ -1,10 +1,20 @@
 apply plugin: 'com.android.application'
 
+// `-PfdnApp=piloto` compila la app de pilotos (ADR-085), otro paquete instalable junto
+// a la del personal. Va con `FDN_APP=piloto` al sincronizar (`capacitor.config.ts`).
+def fdnPiloto = (project.findProperty('fdnApp') ?: 'personal') == 'piloto'
+def fdnPaquete = fdnPiloto ? 'gt.fuentesdelnorte.piloto' : 'gt.fuentesdelnorte.personal'
+def fdnNombre = fdnPiloto ? 'FDN Pilotos' : 'Fuentes del Norte'
+
 android {
     namespace = "gt.fuentesdelnorte.personal"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "gt.fuentesdelnorte.personal"
+        applicationId fdnPaquete
+        resValue "string", "app_name", fdnNombre
+        resValue "string", "title_activity_main", fdnNombre
+        resValue "string", "package_name", fdnPaquete
+        resValue "string", "custom_url_scheme", fdnPaquete
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

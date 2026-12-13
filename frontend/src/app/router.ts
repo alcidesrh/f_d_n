@@ -4,6 +4,7 @@ import { usarRouter } from "@/core/auth/unauthorized";
 import { useSessionStore } from "@/core/auth/session";
 import { useAccesoStore } from "@/core/acceso/store";
 import { notify } from "@/core/notify";
+import { esAppPiloto, rutaDeLaAppPiloto } from "@/core/piloto/app";
 import { useNavigationHistoryStore } from "@/app/layout/navigationHistory";
 import { correoDeRuta, destinoDeRuta, useVentanaChat } from "@/features/chat/ventana";
 
@@ -481,6 +482,25 @@ export const router = createRouter({
       },
     },
     {
+      // App de pilotos (ADR-085): solo se abre desde su APK (`core/piloto/app.ts`).
+      path: "/piloto",
+      name: "piloto",
+      component: () => import("@/features/piloto/AvisosPilotoPage.vue"),
+      meta: { capacidad: "piloto.app", title: "Avisos", label: "Avisos del piloto", icon: "notifications-outline" },
+    },
+    {
+      path: "/piloto/reportar",
+      name: "piloto-reportar",
+      component: () => import("@/features/piloto/ReportarPilotoPage.vue"),
+      meta: { capacidad: "piloto.app", title: "Reportar afectación", label: "Reportar afectación", icon: "report-outline" },
+    },
+    {
+      path: "/piloto/salidas",
+      name: "piloto-salidas",
+      component: () => import("@/features/piloto/SalidasPilotoPage.vue"),
+      meta: { capacidad: "piloto.app", title: "Mis salidas", label: "Mis salidas", icon: "calendar-month-outline" },
+    },
+    {
       path: "/inventario",
       name: "inventario",
       component: () => import("@/features/inventario/InventarioPage.vue"),
@@ -816,7 +836,12 @@ router.beforeEach(async (to, from) => {
   }
 
   if (session.isAuthenticated && isPublic) {
-    return { name: "dashboard" };
+    return { name: esAppPiloto() ? "piloto" : "dashboard" };
+  }
+
+  // En el APK de pilotos (ADR-085) no hay más que sus pantallas y el chat.
+  if (session.isAuthenticated && esAppPiloto() && !rutaDeLaAppPiloto(to.path)) {
+    return { name: "piloto" };
   }
 
   // Accesos (ADR-039): solo se esconde lo que la API igual negaría.

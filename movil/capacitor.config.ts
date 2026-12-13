@@ -11,15 +11,25 @@ import type { CapacitorConfig } from '@capacitor/cli'
  */
 const url = (process.env.FDN_APP_URL ?? 'https://fdn2.duckdns.org').replace(/\/$/, '')
 
+/**
+ * `FDN_APP=piloto` arma la app de pilotos (ADR-085): otro paquete, otro nombre,
+ * abre en `/piloto` y agrega a su User-Agent la marca `FDN-Piloto/1`. Con esa marca
+ * el backend deja entrar solo a pilotos, y a los pilotos solo con ella
+ * (`App\Piloto\ReglasAccesoPiloto`). El paquete nativo lo elige Gradle con
+ * `-PfdnApp=piloto` (`android/app/build.gradle`): las dos opciones van juntas.
+ */
+const piloto = process.env.FDN_APP === 'piloto'
+
 const config: CapacitorConfig = {
-  appId: 'gt.fuentesdelnorte.personal',
-  appName: 'Fuentes del Norte',
+  appId: piloto ? 'gt.fuentesdelnorte.piloto' : 'gt.fuentesdelnorte.personal',
+  appName: piloto ? 'FDN Pilotos' : 'Fuentes del Norte',
+  ...(piloto ? { appendUserAgent: 'FDN-Piloto/1' } : {}),
   // Solo lo que va dentro del APK: la pantalla de «sin conexión».
   webDir: 'www',
   server: {
     url,
-    // Como la PWA: la app abre en el chat.
-    appStartPath: '/chat',
+    // Como la PWA: la app del personal abre en el chat; la de pilotos, en su inicio.
+    appStartPath: piloto ? '/piloto' : '/chat',
     // El servidor no respondió: pantalla local con «Reintentar».
     errorPath: 'index.html',
     allowNavigation: [new URL(url).host],

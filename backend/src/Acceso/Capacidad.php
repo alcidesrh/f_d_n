@@ -96,6 +96,10 @@ enum Capacidad: string
 
     case MANUAL_EDITAR = 'manual.editar';
 
+    case PILOTO_APP = 'piloto.app';
+    case PILOTO_LOGISTICA = 'piloto.logistica';
+    case PILOTO_ADMINISTRACION = 'piloto.administracion';
+
     public function nombre(): string
     {
         return match ($this) {
@@ -158,6 +162,9 @@ enum Capacidad: string
             self::INVENTARIO_ARTICULOS => 'Mantener los artículos, los almacenes y sus mínimos',
             self::COMBUSTIBLE_PRECIOS => 'Registrar el precio del combustible del día (costo de las salidas)',
             self::MANUAL_EDITAR => 'Editar el manual de uso: temas, tutoriales y sus videos, imágenes y documentos',
+            self::PILOTO_APP => 'Usar la app del piloto: sus salidas, sus avisos, reportar afectaciones del bus y hablar con logística',
+            self::PILOTO_LOGISTICA => 'Logística de pilotos: atender sus afectaciones, escribirles y ser su contacto en el chat',
+            self::PILOTO_ADMINISTRACION => 'Administración de pilotos: recibir sus afectaciones urgentes y escribirles',
         };
     }
 
@@ -180,6 +187,7 @@ enum Capacidad: string
             'afectacion', 'inventario' => 'Logística',
             'combustible' => 'Flota',
             'manual' => 'Manual de uso',
+            'piloto' => 'Pilotos',
             default => 'Sistema',
         };
     }
@@ -208,6 +216,7 @@ enum Capacidad: string
             self::PAGO_VER, self::PAGO_REEMBOLSAR, self::PAGO_ENLACE,
             self::AFECTACION_REPORTAR_FLOTA, self::AFECTACION_FLOTA, self::AFECTACION_SUPERVISAR => [Dimension::EMPRESA],
             self::INVENTARIO_ARTICULOS => [Dimension::EMPRESA],
+            self::PILOTO_APP, self::PILOTO_LOGISTICA, self::PILOTO_ADMINISTRACION => [Dimension::EMPRESA],
             default => [],
         };
     }

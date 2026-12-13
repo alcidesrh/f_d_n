@@ -181,6 +181,16 @@ class Usuario extends PersonaBase implements
     #[ORM\ManyToOne]
     private ?Estacion $estacion = null;
 
+    /**
+     * El piloto (o copiloto) que es este usuario, si lo es (ADR-085). Solo un
+     * usuario con piloto entra a la app del piloto, y solo por ella
+     * (`App\Piloto\ReglasAccesoPiloto`). Se fija al crear la cuenta del
+     * piloto (`POST /api/pilotos/{id}/cuenta`) o desde el formulario.
+     */
+    #[ORM\OneToOne]
+    #[ORM\JoinColumn(unique: true, nullable: true, onDelete: "SET NULL")]
+    private ?Piloto $piloto = null;
+
     public function __construct($data = [])
     {
         if (!empty($data)) {
@@ -416,6 +426,23 @@ class Usuario extends PersonaBase implements
         $this->estacion = $estacion;
 
         return $this;
+    }
+
+    public function getPiloto(): ?Piloto
+    {
+        return $this->piloto;
+    }
+
+    public function setPiloto(?Piloto $piloto): static
+    {
+        $this->piloto = $piloto;
+
+        return $this;
+    }
+
+    public function esPiloto(): bool
+    {
+        return $this->piloto !== null;
     }
 
     public function getLabel(): string
