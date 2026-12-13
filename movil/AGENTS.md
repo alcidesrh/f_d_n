@@ -4,6 +4,11 @@ Shell nativo con Capacitor (ADR-060). **No tiene pantallas propias**: su WebView
 desplegado (`frontend/`) y abre en `/chat`. Lo que se ve en el teléfono se cambia en `frontend/`; aquí
 solo vive lo nativo (permisos, ícono, plugins).
 
+El mismo proyecto arma **dos apps** (ADR-085): la del personal (por defecto) y la de pilotos, con
+`FDN_APP=piloto` al sincronizar y `-PfdnApp=piloto` en Gradle (las dos juntas): paquete
+`gt.fuentesdelnorte.piloto`, nombre «FDN Pilotos», abre en `/piloto` y agrega `FDN-Piloto/1` al
+User-Agent. El backend deja entrar con esa marca solo a pilotos, y a los pilotos solo con ella.
+
 ## Comandos (en `movil/`)
 
 | Comando | Descripción |
@@ -11,11 +16,12 @@ solo vive lo nativo (permisos, ícono, plugins).
 | `npm ci` | Dependencias (npm, con `package-lock.json`) |
 | `npm run sync` | Copia `www/` y la configuración al proyecto Android. `FDN_APP_URL=https://… npm run sync` apunta a otro servidor (por defecto, producción) |
 | `npm run apk` | `sync` + `./gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk` (requiere JDK 21 y el SDK de Android) |
+| `FDN_APP=piloto npm run sync && (cd android && ./gradlew assembleDebug -PfdnApp=piloto)` | El APK de pilotos |
 | `npm run abrir` | Abre el proyecto en Android Studio |
 | `python3 recursos/iconos.py` | Regenera ícono y pantalla de arranque desde `frontend/public/pwa/` |
 
 Sin SDK de Android a mano: la acción «App móvil (Android)» de GitHub compila el APK de pruebas en cada
-cambio de `movil/` (artefacto `fdn-movil-debug`) y a mano con otra URL.
+cambio de `movil/` (artefactos `fdn-movil-debug` y `fdn-piloto-debug`) y a mano con otra URL.
 
 ## Qué hay
 
@@ -31,7 +37,8 @@ cambio de `movil/` (artefacto `fdn-movil-debug`) y a mano con otra URL.
 Hacen falta dos archivos de un proyecto de Firebase; sin ellos todo compila y funciona, sin notificaciones:
 
 1. En la [consola de Firebase](https://console.firebase.google.com): crear el proyecto y sumarle una app
-   Android con el paquete `gt.fuentesdelnorte.personal`.
+   Android con el paquete `gt.fuentesdelnorte.personal` y otra con `gt.fuentesdelnorte.piloto` (la de
+   pilotos); el `google-services.json` descargado después de agregar las dos sirve para ambas.
 2. **`google-services.json`** (de esa app Android) → `movil/android/app/google-services.json`. Son
    identificadores, no secretos: puede ir en git, o como secreto `GOOGLE_SERVICES_JSON` de GitHub Actions.
 3. **Cuenta de servicio** (Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada):
