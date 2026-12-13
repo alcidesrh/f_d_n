@@ -35,9 +35,15 @@ final class Perfil
         public readonly ?int $empresaPiloto = null,
         /** Dónde atiende a los pilotos (`piloto.logistica`); null = en ninguna parte. */
         public readonly ?Alcance $logistica = null,
+        /**
+         * Es contacto de las agencias (`agencia.logistica`, ADR-086). Null: no se
+         * calculó (el correo interno), y una agencia habla con la administración
+         * como antes.
+         */
+        public readonly ?bool $logisticaAgencias = null,
     ) {}
 
-    public static function de(Usuario $u, ?FotoPerfil $fotos = null, ?Alcance $logistica = null): self
+    public static function de(Usuario $u, ?FotoPerfil $fotos = null, ?Alcance $logistica = null, ?bool $logisticaAgencias = null): self
     {
         $nombre = trim(($u->getNombre() ?? "") . " " . ($u->getApellido() ?? ""));
         $agencia = $u->getAgencia();
@@ -53,6 +59,7 @@ final class Perfil
             $u->esPiloto(),
             $u->getPiloto()?->getEmpresa()?->getId(),
             $logistica !== null && !$logistica->vacio() ? $logistica : null,
+            $logisticaAgencias,
         );
     }
 

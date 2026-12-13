@@ -49,6 +49,7 @@ enum Capacidad: string
 
     case AGENCIA_DEPOSITAR = 'agencia.depositar';
     case AGENCIA_ACREDITAR = 'agencia.acreditar';
+    case AGENCIA_LOGISTICA = 'agencia.logistica';
 
     case REPORTE_VENTAS = 'reporte.ventas';
     case REPORTE_ENCOMIENDAS = 'reporte.encomiendas';
@@ -129,6 +130,7 @@ enum Capacidad: string
             self::ENCOMIENDA_ESPECIALES => 'Administrar el catálogo de encomiendas especiales',
             self::AGENCIA_DEPOSITAR => 'Registrar depósitos y consultar saldos de agencias',
             self::AGENCIA_ACREDITAR => 'Acreditar o rechazar depósitos de agencias',
+            self::AGENCIA_LOGISTICA => 'Logística de agencias: ser el contacto de las agencias en el chat de su app',
             self::REPORTE_VENTAS => 'Reportes de venta y tablero de gestión',
             self::REPORTE_ENCOMIENDAS => 'Reportes de caja de encomiendas',
             self::PAGINA_ADMINISTRAR => 'Compras en línea y configuración de la página web',

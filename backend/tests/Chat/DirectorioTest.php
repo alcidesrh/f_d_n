@@ -56,6 +56,19 @@ final class DirectorioTest extends TestCase
         $this->assertFalse(Directorio::puedenConversar(self::estacion(2), self::agencia(1)));
     }
 
+    public function testEnElChatUnaAgenciaSoloHablaConSuGenteYConLaLogisticaDeAgencias(): void
+    {
+        $logistica = new Perfil(9, "Logística", estacion: 3, logisticaAgencias: true);
+        $admin = new Perfil(8, "Admin", logisticaAgencias: false);
+
+        $this->assertTrue(Directorio::puedenConversar(self::agencia(1), $logistica));
+        $this->assertTrue(Directorio::puedenConversar($logistica, self::agencia(1)));
+        $this->assertFalse(Directorio::puedenConversar(self::agencia(1), $admin));
+        $this->assertTrue(Directorio::puedenConversar(self::agencia(1, 5), self::agencia(2, 5)));
+        // La logística de agencias sigue hablando con el resto como siempre.
+        $this->assertTrue(Directorio::puedenConversar($logistica, $admin));
+    }
+
     public function testUnGrupoNoPuedeJuntarAgenciasConEstaciones(): void
     {
         $this->assertNull(Directorio::parIncompatible([self::admin(1), self::estacion(2), self::estacion(3)]));

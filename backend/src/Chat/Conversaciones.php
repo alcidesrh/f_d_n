@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Chat;
 
 use App\Acceso\Autorizacion;
+use App\Agencia\LogisticaAgencias;
 use App\Chat\Push\AvisosPush;
 use App\Chat\Tarjeta\Tarjetas;
 use App\Cuenta\FotoPerfil;
@@ -43,11 +44,12 @@ final class Conversaciones
         private readonly AvisosPush $push,
         private readonly Autorizacion $autorizacion,
         private readonly AtencionPilotos $atencionPilotos,
+        private readonly LogisticaAgencias $logisticaAgencias,
     ) {}
 
     private function perfil(Usuario $u): Perfil
     {
-        return Perfil::de($u, $this->fotos, $this->atencionPilotos->logistica($u));
+        return Perfil::de($u, $this->fotos, $this->atencionPilotos->logistica($u), $this->logisticaAgencias->atiende($u));
     }
 
     /**
