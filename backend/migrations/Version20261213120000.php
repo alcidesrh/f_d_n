@@ -43,10 +43,11 @@ final class Version20261213120000 extends AbstractMigration
         );
         $this->addSql("UPDATE role SET capacidades = '[\"piloto.app\"]' WHERE nombre = 'ROLE_PILOTO' AND capacidades::text NOT LIKE '%\"piloto.app\"%'");
 
+        // Sin el operador `?` de jsonb: DBAL lo toma por un parámetro posicional.
         foreach (self::SUMAR as $rol => $capacidad) {
             $this->addSql(
                 "UPDATE role SET capacidades = (capacidades::jsonb || jsonb_build_array(CAST(:c AS text)))::json
-                 WHERE nombre = :rol AND NOT (capacidades::jsonb ? :c)",
+                 WHERE nombre = :rol AND NOT (capacidades::jsonb @> jsonb_build_array(CAST(:c AS text)))",
                 ['c' => $capacidad, 'rol' => $rol],
             );
         }
