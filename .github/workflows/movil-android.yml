@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   apk:
-    # Dos APK del mismo proyecto (ADR-085): la del personal y la de pilotos.
+    # Tres APK del mismo proyecto (ADR-085, ADR-086): la del personal, la de pilotos y la de agencias.
     name: APK de pruebas (${{ matrix.app }})
     runs-on: ubuntu-latest
     strategy:
@@ -30,6 +30,9 @@ jobs:
           - app: piloto
             paquete: gt.fuentesdelnorte.piloto
             artefacto: fdn-piloto-debug
+          - app: agencia
+            paquete: gt.fuentesdelnorte.agencia
+            artefacto: fdn-agencia-debug
     defaults:
       run:
         working-directory: movil

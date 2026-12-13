@@ -1,10 +1,11 @@
 apply plugin: 'com.android.application'
 
-// `-PfdnApp=piloto` compila la app de pilotos (ADR-085), otro paquete instalable junto
-// a la del personal. Va con `FDN_APP=piloto` al sincronizar (`capacitor.config.ts`).
-def fdnPiloto = (project.findProperty('fdnApp') ?: 'personal') == 'piloto'
-def fdnPaquete = fdnPiloto ? 'gt.fuentesdelnorte.piloto' : 'gt.fuentesdelnorte.personal'
-def fdnNombre = fdnPiloto ? 'FDN Pilotos' : 'Fuentes del Norte'
+// `-PfdnApp=piloto` compila la app de pilotos (ADR-085) y `-PfdnApp=agencia` la de
+// agencias (ADR-086): otros paquetes, instalables junto a la del personal. Van con
+// `FDN_APP=piloto` o `FDN_APP=agencia` al sincronizar (`capacitor.config.ts`).
+def fdnApp = project.findProperty('fdnApp') ?: 'personal'
+def fdnPaquete = [piloto: 'gt.fuentesdelnorte.piloto', agencia: 'gt.fuentesdelnorte.agencia'][fdnApp] ?: 'gt.fuentesdelnorte.personal'
+def fdnNombre = [piloto: 'FDN Pilotos', agencia: 'FDN Agencias'][fdnApp] ?: 'Fuentes del Norte'
 
 android {
     namespace = "gt.fuentesdelnorte.personal"

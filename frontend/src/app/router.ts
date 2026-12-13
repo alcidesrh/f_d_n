@@ -4,6 +4,7 @@ import { usarRouter } from "@/core/auth/unauthorized";
 import { useSessionStore } from "@/core/auth/session";
 import { useAccesoStore } from "@/core/acceso/store";
 import { notify } from "@/core/notify";
+import { esAppAgencia, rutaDeLaAppAgencia } from "@/core/agencia/app";
 import { esAppPiloto, rutaDeLaAppPiloto } from "@/core/piloto/app";
 import { useNavigationHistoryStore } from "@/app/layout/navigationHistory";
 import { correoDeRuta, destinoDeRuta, useVentanaChat } from "@/features/chat/ventana";
@@ -508,6 +509,55 @@ export const router = createRouter({
       meta: { capacidad: "piloto.app", title: "Mis salidas", label: "Mis salidas", icon: "calendar-month-outline" },
     },
     {
+      // App de agencias (ADR-086): venta rápida desde su APK (`core/agencia/app.ts`).
+      path: "/agencia",
+      name: "agencia",
+      component: () => import("@/features/agencia/app/VenderPage.vue"),
+      meta: { capacidad: "venta.vender", title: "Vender", label: "Vender (app de agencias)", icon: "confirmation-number-outline" },
+    },
+    {
+      path: "/agencia/rutas",
+      name: "agencia-rutas",
+      component: () => import("@/features/agencia/app/RutasPage.vue"),
+      meta: { capacidad: "venta.vender", title: "Mis rutas" },
+    },
+    {
+      path: "/agencia/asientos",
+      name: "agencia-asientos",
+      component: () => import("@/features/agencia/app/AsientosPage.vue"),
+      meta: { capacidad: "venta.vender", title: "Asientos" },
+    },
+    {
+      path: "/agencia/regreso",
+      name: "agencia-regreso",
+      component: () => import("@/features/agencia/app/RegresoPage.vue"),
+      meta: { capacidad: "venta.vender", title: "Regreso" },
+    },
+    {
+      path: "/agencia/detalle",
+      name: "agencia-detalle",
+      component: () => import("@/features/agencia/app/DetallePage.vue"),
+      meta: { capacidad: "venta.vender", title: "Detalle de la compra" },
+    },
+    {
+      path: "/agencia/resultado",
+      name: "agencia-resultado",
+      component: () => import("@/features/agencia/app/ResultadoPage.vue"),
+      meta: { capacidad: "venta.vender", title: "Venta" },
+    },
+    {
+      path: "/agencia/ventas",
+      name: "agencia-ventas",
+      component: () => import("@/features/agencia/app/VentasPage.vue"),
+      meta: { capacidad: "venta.vender", title: "Ventas" },
+    },
+    {
+      path: "/agencia/deposito",
+      name: "agencia-deposito",
+      component: () => import("@/features/agencia/app/DepositoPage.vue"),
+      meta: { capacidad: "agencia.depositar", title: "Registrar depósito" },
+    },
+    {
       path: "/inventario",
       name: "inventario",
       component: () => import("@/features/inventario/InventarioPage.vue"),
@@ -843,12 +893,16 @@ router.beforeEach(async (to, from) => {
   }
 
   if (session.isAuthenticated && isPublic) {
-    return { name: esAppPiloto() ? "piloto" : "dashboard" };
+    return { name: esAppPiloto() ? "piloto" : esAppAgencia() ? "agencia" : "dashboard" };
   }
 
   // En el APK de pilotos (ADR-085) no hay más que sus pantallas y el chat.
   if (session.isAuthenticated && esAppPiloto() && !rutaDeLaAppPiloto(to.path)) {
     return { name: "piloto" };
+  }
+  // Y en el de agencias (ADR-086), la venta, sus secciones y el chat.
+  if (session.isAuthenticated && esAppAgencia() && !rutaDeLaAppAgencia(to.path)) {
+    return { name: "agencia" };
   }
 
   // Accesos (ADR-039): solo se esconde lo que la API igual negaría.
