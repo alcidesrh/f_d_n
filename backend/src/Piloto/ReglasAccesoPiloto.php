@@ -6,7 +6,7 @@ namespace App\Piloto;
 
 /**
  * Quién entra por dónde (ADR-085). La app del piloto agrega una marca a su
- * User-Agent (`FDN-Piloto/<versión>`, `movil/capacitor.piloto.config.ts`):
+ * User-Agent (`FDN-Piloto/<versión>`, `movil/capacitor.config.ts` con `FDN_APP=piloto`):
  *
  * - un usuario que es piloto solo entra por la app del piloto;
  * - un usuario que no es piloto no entra por la app del piloto.
