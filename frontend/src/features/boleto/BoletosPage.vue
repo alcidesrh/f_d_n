@@ -182,6 +182,7 @@ import EmpresasCasillas from "@/shared/empresa/EmpresasCasillas.vue";
 import GridText from "@/shared/data-grid/GridText.vue";
 import CalendarioSalidas from "@/shared/salida-calendario/CalendarioSalidas.vue";
 import { useCalendarioSalidasStore } from "@/shared/salida-calendario/store";
+import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import type { GridColumn } from "@/shared/data-grid/types";
 import CancelarBoletoDialog from "@/shared/boleto/CancelarBoletoDialog.vue";
 import RevertirBoletoDialog from "./RevertirBoletoDialog.vue";
@@ -359,6 +360,8 @@ function alternarEstado(e: EstadoBoleto) {
 
 // La empresa sale de los controles del calendario (también acota las salidas del buscador).
 const calendario = useCalendarioSalidasStore();
+// El filtro de estados es de «Salidas» (comparte el store): aquí, el buscador de salidas vuelve a los de siempre.
+calendario.estados = [...ESTADOS_CALENDARIO];
 /** Al entrar, sin fecha: los boletos de cualquier día, los últimos creados primero. */
 const sinFecha = ref(true);
 watch(

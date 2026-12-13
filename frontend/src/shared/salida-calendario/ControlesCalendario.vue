@@ -7,8 +7,10 @@
   hora, en todos los días; con `grilla` no se ofrecen ni los días, que son
   los que caben, ni la hora), si se ve la demanda de cada salida («Demanda»,
   apagado por defecto) y, encendido, en asientos o en porciento, las
-  empresas (casillas, «Todas» por defecto), la selección de salidas para
-  eliminarlas y «Reestablecer», que vuelve a hoy.
+  empresas (casillas, «Todas» por defecto) y, con `estados`, los estados
+  (casillas, a la par de las empresas y separados por un divider vertical); la
+  muestra de color de cada empresa solo con la grilla, donde tiñe sus fichas. La
+  selección de salidas para eliminarlas y «Reestablecer», que vuelve a hoy.
   `ocupacion` y `seleccion` muestran esos controles (solo tienen sentido con
   la grilla a la vista); sin `empresas`, la pantalla pone el filtro de empresa
   a su manera. El slot va al final de la fila, a la derecha, y `abajo`, en
@@ -73,7 +75,11 @@
 
     <div v-if="$slots.abajo" class="controles__abajo"><slot name="abajo" /></div>
 
-    <EmpresasCasillas v-if="empresas && (store.opciones?.empresas.length ?? 0) > 1" v-model="store.empresaIds" :empresas="store.opciones?.empresas ?? []" colores />
+    <div v-if="mostrarEmpresas || estados" class="controles__casillas">
+      <EmpresasCasillas v-if="mostrarEmpresas" v-model="store.empresaIds" :empresas="store.opciones?.empresas ?? []" :colores="grilla" />
+      <Divider v-if="mostrarEmpresas && estados" layout="vertical" />
+      <EstadosCasillas v-if="estados" v-model="store.estados" />
+    </div>
   </section>
 </template>
 
@@ -81,9 +87,10 @@
 import EmpresasCasillas from "@/shared/empresa/EmpresasCasillas.vue";
 import { type Dias, diaConHora, horaElegida, horaMinuto } from "@/core/salida/calendario";
 import { aDia, deDia } from "@/core/salida/filtro";
+import EstadosCasillas from "./EstadosCasillas.vue";
 import { useCalendarioSalidasStore } from "./store";
 
-const props = withDefaults(defineProps<{ dias?: boolean; grilla?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; extraEnLinea?: boolean; vaciable?: boolean; fechaYHora?: boolean; reestablecer?: boolean }>(), { dias: true, grilla: false, ocupacion: true, seleccion: false, empresas: true, extraEnLinea: false, vaciable: false, fechaYHora: false, reestablecer: true });
+const props = withDefaults(defineProps<{ dias?: boolean; grilla?: boolean; ocupacion?: boolean; seleccion?: boolean; empresas?: boolean; estados?: boolean; extraEnLinea?: boolean; vaciable?: boolean; fechaYHora?: boolean; reestablecer?: boolean }>(), { dias: true, grilla: false, ocupacion: true, seleccion: false, empresas: true, estados: false, extraEnLinea: false, vaciable: false, fechaYHora: false, reestablecer: true });
 /** Con `vaciable`, la fecha se puede limpiar (sin fecha: cualquier día). */
 const sinFecha = defineModel<boolean>("sinFecha", { default: false });
 const emit = defineEmits<{ hoy: []; eliminar: [] }>();
@@ -160,6 +167,7 @@ const horas = computed(() => {
 });
 const porciento = computed({ get: () => store.modo === "porciento", set: (v: boolean) => (store.modo = v ? "porciento" : "asientos") });
 const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.eliminar);
+const mostrarEmpresas = computed(() => props.empresas && (store.opciones?.empresas.length ?? 0) > 1);
 </script>
 
 <style scoped>
@@ -186,6 +194,12 @@ const puedeEliminar = computed(() => props.seleccion && !!store.opciones?.puede.
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+.controles__casillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
 }
 .controles__abajo {
   display: flex;

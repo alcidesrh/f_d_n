@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aFechaHora, aQuery, corrimiento, filtroInicial, filtrosActivos } from '../filtro'
+import { aFechaHora, aQuery, corrimiento, filtroInicial, filtrosActivos, marcarEstado } from '../filtro'
 import { aEsquema, aPayload, automatizacion, conEsquema, diasProgramados, difiereDeEsquema, errores, fechaHasta, formInicial, redondearHora, totalSalidas, type ProgramadorForm } from '../programacion'
 import { agruparRutas } from '../rutas'
 import { omitidasPorMotivo, resumen } from '../resultado'
@@ -254,5 +254,16 @@ describe('redondearHora', () => {
     expect(redondearHora('06:08')).toBe('06:10')
     expect(redondearHora('23:58')).toBe('23:55')
     expect(redondearHora('xx')).toBe('xx')
+  })
+})
+
+describe('marcarEstado', () => {
+  it('marca o quita un estado y mantiene el orden de los estados', () => {
+    expect(marcarEstado(['programada'], 'iniciada', true)).toEqual(['iniciada', 'programada'])
+    expect(marcarEstado(['iniciada', 'programada', 'finalizada'], 'programada', false)).toEqual(['iniciada', 'finalizada'])
+  })
+
+  it('nunca deja ninguno: quitar el último no hace nada', () => {
+    expect(marcarEstado(['finalizada'], 'finalizada', false)).toEqual(['finalizada'])
   })
 })

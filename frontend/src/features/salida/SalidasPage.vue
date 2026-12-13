@@ -1,12 +1,12 @@
 <!--
   Salidas (ADR-024): arriba, los controles del calendario (en la lista, la
   fecha con su hora en un solo selector, como en los boletos —sin fecha, las
-  próximas de cualquier día—; las empresas en casillas y la ruta fijada en la
-  leyenda) filtran las salidas. `/salidas` es la
+  próximas de cualquier día—; las empresas y los estados en casillas, y la ruta
+  fijada en la leyenda) filtran las salidas. `/salidas` es la
   lista; `/salidas/calendario` (el «Tablero» del menú Salida) es el calendario
   (un día por columna con la fecha elegida en medio, una fila por hora de
   salida), la misma pantalla con otra ruta. En
-  la lista, de la más temprana a la más tardía, sin anuladas; por fila,
+  la lista, de la más temprana a la más tardía, por defecto sin anuladas; por fila,
   «Más acciones», y en el calendario, pulsar una salida: el mismo menú que en
   la venta (`AccionesSalida` con «Ver croquis y resumen»): ver el croquis con
   la ocupación y el resumen de venta, editar, anular (queda como cancelada) y
@@ -18,7 +18,7 @@
 <template>
   <div class="@container flex flex-col gap-3">
     <!-- La lista, con la fecha y la hora en un selector que se aplica con «Aceptar» (y se puede vaciar); el calendario, con sus flechas y «Reestablecer». -->
-    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="vista === 'calendario'" :dias="vista === 'calendario'" :fecha-y-hora="vista === 'lista'" :vaciable="vista === 'lista'" :reestablecer="vista === 'calendario'" seleccion @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar">
+    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="vista === 'calendario'" :dias="vista === 'calendario'" :fecha-y-hora="vista === 'lista'" :vaciable="vista === 'lista'" :reestablecer="vista === 'calendario'" seleccion estados @abrir="(e, s) => acciones?.abrir(e, s.id)" @eliminar="confirmarEliminar">
       <!-- Al final de la fila de controles. -->
       <RouterLink v-if="opciones?.puede.crear" :to="{ name: 'salidas-programar' }" class="no-underline">
         <Button label="Programar salidas" size="small"
@@ -127,7 +127,6 @@
 <script setup lang="ts">
 import { useConfirm } from "primevue/useconfirm";
 import { eliminarSalidas, fetchOpciones, fetchSalidas } from "@/core/salida/api";
-import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import { aQuery, etiquetaEstado, filtroInicial, type FiltroSalidas } from "@/core/salida/filtro";
 import { resumen } from "@/core/salida/resultado";
 import type { OpcionesSalidas, PaginaSalidas, ResultadoOperacion, SalidaFila } from "@/core/salida/types";
@@ -155,16 +154,16 @@ const porPagina = ref(25);
 const sinFecha = ref(false);
 watch(vista, (v) => v === "calendario" && (sinFecha.value = false));
 /**
- * Lo mismo que muestra el calendario: su día, empresas, hora y la ruta fijada
- * en la leyenda, sin anuladas. Sin fecha, las próximas (en curso y
- * programadas) de cualquier día, de la más cercana a la más lejana.
+ * Lo mismo que muestra el calendario: su día, empresas, estados, hora y la ruta
+ * fijada en la leyenda. Sin fecha, las de cualquier día, de la más cercana a la
+ * más lejana.
  */
 const filtro = computed<FiltroSalidas>(() => {
-  if (sinFecha.value) return { ...filtroInicial(), empresas: calendario.empresaIds, ruta: calendario.fijada, pagina: pagina.value, porPagina: porPagina.value };
+  if (sinFecha.value) return { ...filtroInicial(), estados: calendario.estados, empresas: calendario.empresaIds, ruta: calendario.fijada, pagina: pagina.value, porPagina: porPagina.value };
   const dias = calendario.columnas;
   return {
     ...filtroInicial(),
-    estados: [...ESTADOS_CALENDARIO],
+    estados: calendario.estados,
     empresas: calendario.empresaIds,
     ruta: calendario.fijada,
     desde: dias[0] ?? null,

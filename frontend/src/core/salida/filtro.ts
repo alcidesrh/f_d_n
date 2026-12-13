@@ -36,6 +36,16 @@ export const ESTADOS: Array<{ valor: EstadoSalida; etiqueta: string; severidad: 
 
 export const etiquetaEstado = (e: EstadoSalida) => ESTADOS.find((x) => x.valor === e) ?? { valor: e, etiqueta: e, severidad: 'secondary' as const }
 
+/**
+ * Marca o quita un estado de los que se ven (casillas), en el orden de `ESTADOS`.
+ * Nunca deja ninguno: sin estados el backend devolvería todos, anuladas incluidas,
+ * así que quitar el último no hace nada.
+ */
+export function marcarEstado(actuales: EstadoSalida[], valor: EstadoSalida, marcada: boolean): EstadoSalida[] {
+  const nuevos = ESTADOS.map((e) => e.valor).filter((v) => (v === valor ? marcada : actuales.includes(v)))
+  return nuevos.length ? nuevos : actuales
+}
+
 /** Por defecto: sin finalizadas ni anuladas, las en curso primero y luego las más próximas. */
 export function filtroInicial(): FiltroSalidas {
   return {

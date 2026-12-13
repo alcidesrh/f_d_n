@@ -1,6 +1,6 @@
 /**
  * Estado del calendario de salidas: el filtro (la fecha, cuántos días, las
- * empresas y una hora exacta), cómo se muestra lo ocupado, las salidas de la
+ * empresas, los estados y una hora exacta), cómo se muestra lo ocupado, las salidas de la
  * ventana, la ruta resaltada (la fijada en la leyenda filtra la grilla), las
  * salidas seleccionadas (para eliminarlas) y el reloj del «ahora». Con la
  * grilla a la vista (`grilla`) los días van alrededor de la fecha (ella en
@@ -14,7 +14,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { fetchCalendario, fetchOpciones } from '@/core/salida/api'
 import { aQueryCalendario, type Dias, ESTADOS_CALENDARIO, desplazar, enRango, filasPorHora, horaMinuto, indicesDeRango, leyenda, type ModoOcupacion, muescasDe, type RangoHoras, ventana, ventanaCentrada } from '@/core/salida/calendario'
 import { aDia } from '@/core/salida/filtro'
-import type { Calendario, OpcionesSalidas } from '@/core/salida/types'
+import type { Calendario, EstadoSalida, OpcionesSalidas } from '@/core/salida/types'
 
 /** Cada cuánto se refrescan las salidas (ocupación, estados) mientras la pantalla está abierta. */
 const REFRESCO_MS = 60_000
@@ -36,6 +36,8 @@ export const useCalendarioSalidasStore = defineStore(
     const caben = ref(1)
     /** Las empresas marcadas en el filtro; vacío = todas. */
     const empresaIds = ref<number[]>([])
+    /** Los estados que se ven (casillas de «Salidas»); por defecto, todos menos anuladas. Nunca vacío. */
+    const estados = ref<EstadoSalida[]>([...ESTADOS_CALENDARIO])
     /** Lo ocupado en la grilla (relleno, número y totales del día): apagado por defecto, con el interruptor «Demanda». */
     const verOcupacion = ref(false)
     const modo = ref<ModoOcupacion>('asientos')
@@ -61,7 +63,7 @@ export const useCalendarioSalidasStore = defineStore(
       const n = dias.value === 'ajustar' ? (grilla.value ? caben.value : 1) : dias.value
       return grilla.value ? ventanaCentrada(fecha.value, n) : ventana(fecha.value, n)
     })
-    const filtro = computed(() => ({ dias: columnas.value, estados: ESTADOS_CALENDARIO, empresas: empresaIds.value, ruta: null, bus: null }))
+    const filtro = computed(() => ({ dias: columnas.value, estados: estados.value, empresas: empresaIds.value, ruta: null, bus: null }))
     /** Las salidas recibidas son de la ventana pedida; si se cambió el filtro y aún no llega lo nuevo, se muestran igual. */
     /** Las recibidas, a la hora filtrada si la hay y, en la grilla, en el rango de horas. */
     const items = computed(() => {
@@ -170,6 +172,7 @@ export const useCalendarioSalidasStore = defineStore(
       grilla,
       caben,
       empresaIds,
+      estados,
       modo,
       verOcupacion,
       seleccionando,
