@@ -13,6 +13,12 @@
       </Button>
     </header>
 
+    <div v-if="avisoTelefono" class="flex items-center gap-2 border-b border-surface-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-900" role="status">
+      <icon name="notifications-off-outline" class="shrink-0" />
+      <span class="min-w-0 flex-1">{{ avisoTelefono }}</span>
+      <Button v-if="estadoTelefono !== 'no-disponible'" size="small" :label="estadoTelefono === 'apagadas' ? 'Activar' : 'Reintentar'" :loading="activandoTelefono" @click="asegurarPush" />
+    </div>
+
     <main class="min-h-0 flex-1 overflow-y-auto p-3">
       <slot />
     </main>
@@ -33,7 +39,8 @@
 import { salirDeStores } from '@/core/auth/alcanceSesion'
 import { useSessionStore } from '@/core/auth/session'
 import { useAccesoStore } from '@/core/acceso/store'
-import { activarPush, desactivarPush, revisarPush } from '@/core/chat/push'
+import { activarPush, desactivarPush, type EstadoPush, revisarPush } from '@/core/chat/push'
+import { esAppNativa } from '@/core/chat/pushNativo'
 import { useChatStore } from '@/core/chat/store'
 import { useCuentaStore } from '@/core/cuenta/store'
 
@@ -70,10 +77,43 @@ function insignia(p: Pestana): string | null {
   return n > 0 ? (n > 99 ? '99+' : String(n)) : null
 }
 
-/** Sin notificaciones el piloto no se entera de sus salidas: se piden al entrar, una vez. */
+/**
+ * Sin notificaciones el piloto no se entera de sus salidas: se piden al entrar
+ * y, si quedan apagadas o fallan, una barra lo dice con un botón para
+ * reintentar (con el error, para saber qué falló en ese teléfono).
+ */
+const estadoTelefono = ref<EstadoPush | 'error' | null>(null)
+const errorTelefono = ref('')
+const activandoTelefono = ref(false)
+
+const avisoTelefono = computed(() => {
+  switch (estadoTelefono.value) {
+    case 'apagadas':
+      return 'Las notificaciones están apagadas: no le avisarán de sus salidas con la app cerrada.'
+    case 'bloqueadas':
+      return 'Las notificaciones están bloqueadas: permítalas en Ajustes del teléfono → Aplicaciones → FDN Pilotos y toque Reintentar.'
+    case 'no-disponible':
+      return 'El servidor no tiene las notificaciones configuradas.'
+    case 'error':
+      return `No se pudieron activar las notificaciones: ${errorTelefono.value}`
+    default:
+      return null
+  }
+})
+
 async function asegurarPush() {
-  const estado = await revisarPush().catch(() => 'no-disponible' as const)
-  if (estado === 'apagadas') await activarPush().catch(() => undefined)
+  if (!esAppNativa() || activandoTelefono.value) return
+  activandoTelefono.value = true
+  try {
+    let estado = await revisarPush()
+    if (estado === 'apagadas') estado = await activarPush()
+    estadoTelefono.value = estado
+  } catch (e) {
+    errorTelefono.value = e instanceof Error && e.message ? e.message : String(e)
+    estadoTelefono.value = 'error'
+  } finally {
+    activandoTelefono.value = false
+  }
 }
 
 watch(
@@ -81,6 +121,7 @@ watch(
   (user) => {
     chat.detener()
     if (!user) {
+      estadoTelefono.value = null
       cuenta.limpiar()
       acceso.limpiar()
       return
