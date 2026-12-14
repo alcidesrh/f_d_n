@@ -83,7 +83,9 @@
               <span v-if="conTarifa(s(row))" class="clases">
                 <span v-for="p in clasesArriba(s(row))" :key="p.clase" class="clase" :aria-label="claseTexto(s(row), p.clase, p.precio)">
                   <b>{{ p.clase }}</b>
-                  <span v-if="libresClase(s(row), p.clase) != null" class="clase__libres"><icon name="tatami_seat" size="0.95rem" :weight="300" />{{ libresClase(s(row), p.clase) }}</span>
+                  <span v-if="libresClase(s(row), p.clase) != null" class="clase__libres"
+                    ><icon name="tatami_seat" size="0.95rem" :weight="300" /> <span class="w-[1rem] text-right"> {{ libresClase(s(row), p.clase) }}</span></span
+                  >
                   <span class="clase__precio">{{ precioCorto(p.precio) }}</span>
                 </span>
               </span>
@@ -92,12 +94,14 @@
                 <button v-if="tarifable(s(row))" type="button" class="crear-tarifa" @click.stop="emit('crearTarifa', s(row))">Crear tarifa</button>
               </span>
             </div>
-            <div class="tarjeta__linea text-sm text-muted-color">
+            <div class="tarjeta__linea text-sm">
               <span class="tarjeta__viaje min-w-0 truncate" :title="viaje(s(row))">{{ viaje(s(row)) }}</span>
               <span v-if="clasesAbajo(s(row)).length" class="clases">
                 <span v-for="p in clasesAbajo(s(row))" :key="p.clase" class="clase" :aria-label="claseTexto(s(row), p.clase, p.precio)">
                   <b>{{ p.clase }}</b>
-                  <span v-if="libresClase(s(row), p.clase) != null" class="clase__libres"><icon name="tatami_seat" size="0.95rem" :weight="300" />{{ libresClase(s(row), p.clase) }}</span>
+                  <span v-if="libresClase(s(row), p.clase) != null" class="clase__libres"
+                    ><icon name="tatami_seat" size="0.95rem" :weight="300" /> <span class="w-[1rem] text-right"> {{ libresClase(s(row), p.clase) }}</span></span
+                  >
                   <span class="clase__precio">{{ precioCorto(p.precio) }}</span>
                 </span>
               </span>
@@ -123,9 +127,13 @@
       </template>
     </DataGrid>
     <div class="salidas-total">
-      <Button v-if="etiquetaDia" text rounded size="small" severity="secondary" :aria-label="`Ver ${etiquetaDia(-1)}`" v-tooltip.bottom="etiquetaDia(-1)" :disabled="cargando" @click="emit('dia', -1)"><template #icon><icon name="chevron-left" /></template></Button>
+      <Button v-if="etiquetaDia" text rounded size="small" severity="secondary" :aria-label="`Ver ${etiquetaDia(-1)}`" v-tooltip.bottom="etiquetaDia(-1)" :disabled="cargando" @click="emit('dia', -1)"
+        ><template #icon><icon name="chevron-left" /></template
+      ></Button>
       <span role="status">{{ total }}</span>
-      <Button v-if="etiquetaDia" text rounded size="small" severity="secondary" :aria-label="`Ver ${etiquetaDia(1)}`" v-tooltip.bottom="etiquetaDia(1)" :disabled="cargando" @click="emit('dia', 1)"><template #icon><icon name="chevron-right" /></template></Button>
+      <Button v-if="etiquetaDia" text rounded size="small" severity="secondary" :aria-label="`Ver ${etiquetaDia(1)}`" v-tooltip.bottom="etiquetaDia(1)" :disabled="cargando" @click="emit('dia', 1)"
+        ><template #icon><icon name="chevron-right" /></template
+      ></Button>
     </div>
   </div>
 </template>
@@ -443,7 +451,7 @@ const clasesAbajo = (r: SalidaResumen) => (dosPlantas(r.plazas) && conTarifa(r) 
 }
 .clase {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.25rem;
 }
 .clase b {
