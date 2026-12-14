@@ -40,7 +40,7 @@ import { salirDeStores } from '@/core/auth/alcanceSesion'
 import { useSessionStore } from '@/core/auth/session'
 import { useAccesoStore } from '@/core/acceso/store'
 import { activarPush, desactivarPush, type EstadoPush, revisarPush } from '@/core/chat/push'
-import { esAppNativa } from '@/core/chat/pushNativo'
+import { esAppNativa, progresoNativo } from '@/core/chat/pushNativo'
 import { useChatStore } from '@/core/chat/store'
 import { useCuentaStore } from '@/core/cuenta/store'
 
@@ -101,15 +101,27 @@ const avisoTelefono = computed(() => {
   }
 })
 
+/** Pedir el permiso espera al piloto; el resto no debería tardar. Si se traba, se dice en qué paso. */
+const LIMITE_MS = 30_000
+
+function conLimite<T>(promesa: Promise<T>): Promise<T> {
+  let espera: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<never>((_, rechazar) => {
+    espera = setTimeout(() => rechazar(new Error('el teléfono no respondió')), LIMITE_MS)
+  })
+  return Promise.race([promesa, limite]).finally(() => clearTimeout(espera))
+}
+
 async function asegurarPush() {
   if (!esAppNativa() || activandoTelefono.value) return
   activandoTelefono.value = true
   try {
-    let estado = await revisarPush()
-    if (estado === 'apagadas') estado = await activarPush()
+    let estado = await conLimite(revisarPush())
+    if (estado === 'apagadas') estado = await conLimite(activarPush())
     estadoTelefono.value = estado
   } catch (e) {
-    errorTelefono.value = e instanceof Error && e.message ? e.message : String(e)
+    const mensaje = e instanceof Error && e.message ? e.message : String(e)
+    errorTelefono.value = progresoNativo.paso ? `${mensaje} (al ${progresoNativo.paso})` : mensaje
     estadoTelefono.value = 'error'
   } finally {
     activandoTelefono.value = false

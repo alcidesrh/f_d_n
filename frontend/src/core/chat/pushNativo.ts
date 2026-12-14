@@ -12,6 +12,10 @@ import { http, request } from '@/core/http'
 import type { EstadoPush } from './push'
 
 const BASE = '/chat/push/dispositivo'
+
+/** El paso en que va la activación, para decir dónde se trabó si el teléfono no responde. */
+export const progresoNativo = { paso: '' }
+const paso = (p: string) => (progresoNativo.paso = p)
 const fondo = { silent: true } as const
 /** El token es de esta instalación de la app, no de un usuario. */
 const CLAVE_TOKEN = 'fdn.push.dispositivo'
@@ -111,6 +115,7 @@ async function renovar(p: PushNotificationsPlugin, anterior: string): Promise<vo
  */
 export async function revisarNativo(): Promise<EstadoPush> {
   let token = leerToken()
+  paso('consultar el servidor')
   const { disponible, mio } = await http.get<{ disponible: boolean; mio: boolean }>(
     `${BASE}${token ? `?token=${encodeURIComponent(token)}` : ''}`,
     fondo,
@@ -121,7 +126,9 @@ export async function revisarNativo(): Promise<EstadoPush> {
   }
   // Sin Firebase configurado no se toca el plugin: no tendría con qué registrarse.
   if (!disponible) return 'no-disponible'
+  paso('cargar el complemento de notificaciones')
   const p = await cargar()
+  paso('revisar el permiso')
   const permiso = (await p.checkPermissions()).receive
   const estado = estadoNativo({ disponible, permiso, token, mio })
   if (estado === 'activas' && token) void renovar(p, token).catch(() => undefined)
@@ -129,14 +136,20 @@ export async function revisarNativo(): Promise<EstadoPush> {
 }
 
 export async function activarNativo(): Promise<EstadoPush> {
+  paso('consultar el servidor')
   const { disponible } = await http.get<{ disponible: boolean }>(BASE, fondo)
   if (!disponible) return 'no-disponible'
+  paso('cargar el complemento de notificaciones')
   const p = await cargar()
+  paso('pedir el permiso')
   const permiso = (await p.requestPermissions()).receive
   if (permiso !== 'granted') return permiso === 'denied' ? 'bloqueadas' : 'apagadas'
   // Importancia alta: suena y asoma arriba, como una app de mensajería.
+  paso('crear el canal de notificaciones')
   await p.createChannel({ id: CANAL, name: 'Mensajes del chat', description: 'Quién escribe y el inicio del mensaje', importance: 4 })
+  paso('registrarse en Firebase')
   const token = await pedirToken(p)
+  paso('guardar el registro en el servidor')
   await registrar(token)
   const anterior = leerToken()
   guardarToken(token)
