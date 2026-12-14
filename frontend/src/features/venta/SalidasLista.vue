@@ -2,9 +2,12 @@
   Salidas del día que pasan por la estación; clic (o Enter) = abrir su croquis.
 
   Sobre `shared/data-grid/DataGrid.vue` (ADR-029): tabla cuando el contenedor
-  mide 47rem o más (lo que suman los mínimos de las columnas) y, por debajo,
-  tarjetas de dos líneas: viaje del cliente; ruta, empresa, precios y asientos
-  vendidos/libres (el bus solo en la tabla). La salida elegida queda resaltada.
+  mide 54rem o más y, por debajo (el móvil), tarjetas de dos columnas: en la
+  primera, dos líneas (hora, empresa y, por clase, libres y precio; luego la
+  ruta en siglas y el viaje del cliente, "Sube en → Baja en"); en la segunda,
+  «Más acciones» como en la tabla. El bus solo en la tabla. En la tabla, bajo
+  vendidos/libres, los libres por planta si el bus tiene dos. La salida
+  elegida queda resaltada.
 
   El viaje es el del cliente (ADR-030): "Sube en" y "Baja en" con la hora en
   cada parada ("≈" si es estimada, "+1" si llega otro día), con el nombre debajo.
@@ -67,35 +70,48 @@
             <button v-if="tarifable(s(row))" type="button" class="crear-tarifa" @click.stop="emit('crearTarifa', s(row))">Crear tarifa</button>
           </span>
         </template>
-        <span v-else-if="column.key === 'asientos' && s(row).capacidad" class="celda asientos asientos--valores">
-          <span class="asientos__vendidos">{{ s(row).vendidos ?? 0 }}</span>
-          <span class="asientos__libres">{{ libres(s(row)) }}</span>
+        <span v-else-if="column.key === 'asientos' && s(row).capacidad" class="celda asientos-celda">
+          <span class="asientos asientos--valores">
+            <span class="asientos__vendidos">{{ s(row).vendidos ?? 0 }}</span>
+            <span class="asientos__libres">{{ libres(s(row)) }}</span>
+          </span>
+          <span v-if="libresPorPlanta(s(row).plazas).length" class="plantas" aria-label="Libres por planta">
+            <span v-for="p in libresPorPlanta(s(row).plazas)" :key="p.planta" :title="`${nombrePlanta(p.planta)}: ${p.libres} libres`"
+              ><b>{{ siglaPlanta(p.planta) }}</b> {{ p.libres }}</span
+            >
+          </span>
         </span>
       </template>
 
       <template #card="{ row }">
-        <div class="tarjeta">
-          <div class="tarjeta__linea">
-            <span v-if="variosDias" class="dia flex-none" :class="{ 'dia--alterno': alterno(s(row)) }">{{ diaSemana(s(row).salida) }}</span>
-            <span class="flex-none font-semibold tabular-nums">{{ horaPunta(s(row), "sube") }}</span>
-            <span v-if="s(row).ventaPausada" class="pausada flex-none">Venta pausada</span>
-            <span class="min-w-0 flex-1 truncate text-right font-medium" :title="viaje(s(row))">{{ viaje(s(row)) }}</span>
+        <div class="tarjeta" :class="{ 'tarjeta--acciones': conAcciones }">
+          <div class="tarjeta__datos">
+            <div class="tarjeta__linea">
+              <span v-if="variosDias" class="dia flex-none" :class="{ 'dia--alterno': alterno(s(row)) }">{{ diaSemana(s(row).salida) }}</span>
+              <span class="tarjeta__hora flex-none font-semibold tabular-nums">{{ horaPunta(s(row), "sube") }}</span>
+              <span v-if="s(row).ventaPausada" class="pausada flex-none">Venta pausada</span>
+              <span class="tarjeta__empresa min-w-0 truncate" :title="nombreEmpresa(s(row))">{{ nombreEmpresa(s(row)) || "—" }}</span>
+              <span v-if="conTarifa(s(row))" class="clases">
+                <span v-for="p in s(row).precios" :key="p.clase" class="clase" :aria-label="claseTexto(s(row), p.clase, p.precio)">
+                  <b>{{ p.clase }}</b>
+                  <span v-if="libresClase(s(row), p.clase) != null" class="clase__libres"><icon name="tatami_seat" size="0.95rem" :weight="300" />{{ libresClase(s(row), p.clase) }}</span>
+                  <span class="clase__precio">{{ precioCorto(p.precio) }}</span>
+                </span>
+              </span>
+              <span v-else class="sin-tarifa">
+                Sin tarifa
+                <button v-if="tarifable(s(row))" type="button" class="crear-tarifa" @click.stop="emit('crearTarifa', s(row))">Crear tarifa</button>
+              </span>
+            </div>
+            <div class="tarjeta__linea text-sm text-muted-color">
+              <span class="tarjeta__siglas flex-none font-semibold" :title="ruta(s(row))">{{ siglasRuta(s(row).ruta) }}</span>
+              <span class="min-w-0 truncate" :title="viaje(s(row))">{{ viaje(s(row)) }}</span>
+            </div>
           </div>
-          <div class="tarjeta__linea text-sm text-muted-color">
-            <span class="min-w-0 truncate" :title="ruta(s(row))">{{ ruta(s(row)) }} · {{ nombreEmpresa(s(row)) || "—" }}</span>
-            <span v-if="conTarifa(s(row))" class="precios">
-              <span v-for="p in s(row).precios" :key="p.clase"
-                ><b>{{ p.clase }}</b> {{ precioCorto(p.precio) }}</span
-              >
-            </span>
-            <span v-else class="sin-tarifa">
-              Sin tarifa
-              <button v-if="tarifable(s(row))" type="button" class="crear-tarifa" @click.stop="emit('crearTarifa', s(row))">Crear tarifa</button>
-            </span>
-            <span v-if="s(row).capacidad" class="asientos asientos--valores ml-auto" :aria-label="`${s(row).vendidos ?? 0} vendidos, ${libres(s(row))} libres`">
-              <span class="asientos__vendidos">{{ s(row).vendidos ?? 0 }}</span>
-              <span class="asientos__libres">{{ libres(s(row)) }}</span>
-            </span>
+          <div v-if="conAcciones" class="tarjeta__acciones">
+            <Button severity="secondary" text rounded size="small" class="tap-target" aria-label="Más acciones" aria-haspopup="menu" @click.stop="emit('acciones', $event, s(row))">
+              <template #icon><icon name="more-vert" /></template>
+            </Button>
           </div>
         </div>
       </template>
@@ -124,7 +140,8 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import DataGrid from "@/shared/data-grid/DataGrid.vue";
 import GridText from "@/shared/data-grid/GridText.vue";
 import type { GridColumn } from "@/shared/data-grid/types";
-import { diasEntre, fecha, hora, horaViaje } from "@/core/venta/modelo";
+import type { ClaseAsiento } from "@/core/croquis/types";
+import { diasEntre, fecha, hora, horaViaje, libresPorClase, libresPorPlanta, siglasRuta } from "@/core/venta/modelo";
 import type { Importe, ParadaViaje, SalidaResumen } from "@/core/venta/types";
 
 const props = defineProps<{
@@ -148,7 +165,7 @@ const columns: GridColumn[] = [
   { key: "empresa", label: "Empresa", width: "7rem" },
   { key: "bus", label: "Bus", width: "4rem" },
   { key: "precios", label: "Precio", width: "5rem" },
-  { key: "asientos", label: "Asientos", width: "4.5rem", align: "center" },
+  { key: "asientos", label: "Asientos", width: "5rem", align: "center" },
 ];
 
 /** Desde `lg` (64rem) las filas de la tabla respiran más. */
@@ -231,6 +248,16 @@ const bus = (r: SalidaResumen) => [r.bus?.codigo, r.bus?.gama].filter(Boolean).j
 const libres = (r: SalidaResumen) => (r.capacidad ?? 0) - (r.vendidos ?? 0);
 /** "Q 100.00" → "Q 100": en la lista los centavos solo se ven si los hay. */
 const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") : "—");
+/** Libres de una clase en el tramo; null si la lista no trae `plazas`. */
+const libresClase = (r: SalidaResumen, clase: ClaseAsiento) => libresPorClase(r.plazas)[clase] ?? null;
+/** "Clase A: 12 libres, Q 100": lo que se lee de la clase en la tarjeta. */
+function claseTexto(r: SalidaResumen, clase: ClaseAsiento, precio: Importe | null) {
+  const n = libresClase(r, clase);
+  return `Clase ${clase}: ${n != null ? `${n} ${n === 1 ? "libre" : "libres"}, ` : ""}${precioCorto(precio)}`;
+}
+/** Planta 1 = baja, 2 = alta (como en el croquis). */
+const nombrePlanta = (planta: number) => (planta === 1 ? "Planta baja" : "Planta alta");
+const siglaPlanta = (planta: number) => (planta === 1 ? "PB" : "PA");
 </script>
 
 <style scoped>
@@ -353,6 +380,9 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
   .asientos--valores.celda {
     font-size: 1rem;
   }
+  .celda .plantas {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Precio por clase de asiento: la letra en gris, el monto en negrita. */
@@ -369,9 +399,6 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
   color: var(--p-text-muted-color);
   font-size: 0.75rem;
   font-weight: 500;
-}
-.tarjeta .precios {
-  color: var(--p-text-color);
 }
 .precios--columna {
   flex-direction: column;
@@ -398,16 +425,90 @@ const precioCorto = (p: Importe | null) => (p ? p.texto.replace(/[.,]00$/, "") :
   color: var(--p-text-muted-color);
 }
 
+/* Tarjeta (móvil): una fila de dos columnas; la primera, dos líneas; la segunda, del ancho del botón de acciones. */
 .tarjeta {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.25rem;
   line-height: 1.35;
+}
+.tarjeta--acciones {
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+}
+.tarjeta__datos {
+  display: grid;
+  grid-template-rows: auto auto;
+  min-width: 0;
+}
+.tarjeta__acciones {
+  display: flex;
+  justify-content: center;
 }
 .tarjeta__linea {
   display: flex;
   min-width: 0;
   align-items: baseline;
   gap: 0.5rem;
+}
+.tarjeta__empresa {
+  flex: 1 1 auto;
+  font-weight: 500;
+}
+.tarjeta__siglas {
+  color: var(--p-text-color);
+  letter-spacing: 0.02em;
+}
+
+/* Por clase: la letra en gris, los libres con el icono de asiento y el precio en negrita. */
+.clases {
+  display: inline-flex;
+  flex: none;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.clase {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+.clase b {
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.clase__libres {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.0625rem;
+  color: var(--p-text-muted-color);
+  font-weight: 560;
+}
+.clase__precio {
+  font-weight: 600;
+}
+
+/* Tabla: vendidos/libres y, debajo, los libres por planta. */
+.asientos-celda {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.plantas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--p-text-muted-color);
+}
+.plantas b {
+  font-weight: 500;
+  font-size: 0.6875rem;
 }
 </style>

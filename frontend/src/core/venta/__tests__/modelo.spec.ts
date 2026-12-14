@@ -8,8 +8,12 @@ import {
   diaISO,
   estadoEnMapa,
   formatoImporte,
+  libresPorClase,
+  libresPorPlanta,
   paradasDeBajada,
   paradasDeSubida,
+  sigla,
+  siglasRuta,
   subidaPorDefecto,
   sumarImportes,
   trayectoEntre,
@@ -194,5 +198,30 @@ describe('sumarImportes', () => {
 
   it('en monedas distintas no las suma: las junta', () => {
     expect(sumarImportes([q(10000), formatoImporte(2000, 'USD')])?.texto).toBe('Q 100.00 + USD 20.00')
+  })
+})
+
+describe('libres de la lista de salidas', () => {
+  const plazas = [
+    { clase: 'A' as const, planta: 1, capacidad: 10, vendidos: 2 },
+    { clase: 'B' as const, planta: 2, capacidad: 30, vendidos: 10 },
+    { clase: 'B' as const, planta: 1, capacidad: 4, vendidos: 4 },
+  ]
+
+  it('por clase suma las plantas', () => {
+    expect(libresPorClase(plazas)).toEqual({ A: 8, B: 20 })
+    expect(libresPorClase(undefined)).toEqual({})
+  })
+
+  it('por planta, de abajo arriba, solo con dos plantas', () => {
+    expect(libresPorPlanta([plazas[1]!, plazas[0]!])).toEqual([{ planta: 1, libres: 8 }, { planta: 2, libres: 20 }])
+    expect(libresPorPlanta([plazas[0]!])).toEqual([])
+    expect(libresPorPlanta(undefined)).toEqual([])
+  })
+
+  it('la sigla es el alias o las tres primeras letras', () => {
+    expect(sigla({ alias: 'gua', nombre: 'Guatemala' })).toBe('GUA')
+    expect(sigla({ alias: null, nombre: 'Flores' })).toBe('FLO')
+    expect(siglasRuta({ origen: { id: 1, nombre: 'Guatemala', alias: 'GUA' }, destino: { id: 2, nombre: 'Flores', alias: null } })).toBe('GUA → FLO')
   })
 })

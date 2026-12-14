@@ -2,21 +2,14 @@
  * Reglas puras de la venta en la app de agencias (ADR-086): qué salidas se
  * muestran, en qué orden y con qué estado, y cuáles sirven de regreso.
  */
+import { sigla } from '@/core/venta/modelo'
 import type { Importe, RutaVenta, SalidaResumen } from '@/core/venta/types'
 
 /** Lo que la fila de una salida le dice al vendedor. */
 export type EstadoFila = 'disponible' | 'llena' | 'salio' | 'sin-tarifa'
 
-/** Sigla de una estación: su alias (GUA) o, sin él, las tres primeras letras del nombre. */
-export function sigla(estacion: { alias: string | null; nombre: string | null } | null | undefined): string {
-  const alias = estacion?.alias?.trim()
-  if (alias) return alias.toUpperCase()
-  const nombre = estacion?.nombre?.trim()
-  return nombre ? nombre.slice(0, 3).toUpperCase() : '?'
-}
-
-/** `GUA → FLO`. */
-export const siglasRuta = (ruta: Pick<RutaVenta, 'origen' | 'destino'>) => `${sigla(ruta.origen)} → ${sigla(ruta.destino)}`
+/** Sigla de una estación y de una ruta (`GUA → FLO`): las mismas que en la taquilla. */
+export { sigla, siglasRuta } from '@/core/venta/modelo'
 
 /** `Guatemala → Flores`; la sigla solo si a una estación le falta el nombre. */
 export const nombreRuta = (ruta: Pick<RutaVenta, 'origen' | 'destino'>) =>

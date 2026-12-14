@@ -62,6 +62,14 @@ export interface ViajeCliente {
   trayecto: number | null
 }
 
+/** Asientos de una clase en una planta del bus, con los vendidos en el tramo de la lista. */
+export interface PlazaSalida {
+  clase: ClaseAsiento
+  planta: number
+  capacidad: number
+  vendidos: number
+}
+
 export interface SalidaResumen {
   id: number
   /** Salida del origen del salida (ISO). */
@@ -82,6 +90,11 @@ export interface SalidaResumen {
    * (o hasta el final); vacío si ese tramo no tiene tarifa. Solo en la lista.
    */
   precios?: { clase: ClaseAsiento; precio: Importe | null }[]
+  /**
+   * Asientos del bus por clase y planta (1 baja, 2 alta) con los vendidos en
+   * el tramo que se ofrece: los libres de cada clase y de cada planta. Solo en la lista.
+   */
+  plazas?: PlazaSalida[]
   /** Dónde sube y baja quien compra en la estación (solo en la lista). */
   viaje?: ViajeCliente
 }
