@@ -8,8 +8,8 @@ import {
   diaISO,
   estadoEnMapa,
   formatoImporte,
+  dosPlantas,
   libresPorClase,
-  libresPorPlanta,
   paradasDeBajada,
   paradasDeSubida,
   sigla,
@@ -213,10 +213,10 @@ describe('libres de la lista de salidas', () => {
     expect(libresPorClase(undefined)).toEqual({})
   })
 
-  it('por planta, de abajo arriba, solo con dos plantas', () => {
-    expect(libresPorPlanta([plazas[1]!, plazas[0]!])).toEqual([{ planta: 1, libres: 8 }, { planta: 2, libres: 20 }])
-    expect(libresPorPlanta([plazas[0]!])).toEqual([])
-    expect(libresPorPlanta(undefined)).toEqual([])
+  it('dos plantas solo si las plazas traen más de una', () => {
+    expect(dosPlantas(plazas)).toBe(true)
+    expect(dosPlantas([plazas[0]!, plazas[2]!])).toBe(false)
+    expect(dosPlantas(undefined)).toBe(false)
   })
 
   it('la sigla es el alias o las tres primeras letras', () => {
