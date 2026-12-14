@@ -45,6 +45,8 @@ import { useAccesoStore } from '@/core/acceso/store'
 import { useUserMenusStore } from '@/core/navigation/userMenus'
 import { syncVueRoutes } from '@/app/routeSync'
 import { useChatStore } from '@/core/chat/store'
+import { activarPush, revisarPush } from '@/core/chat/push'
+import { esAppNativa } from '@/core/chat/pushNativo'
 import { useCorreoStore } from '@/core/correo/store'
 import { useCuentaStore } from '@/core/cuenta/store'
 import { useAutorizacionesStore } from '@/core/autorizacion/store'
@@ -117,6 +119,16 @@ const dejarDeEscuchar = acceso.suscribir(() => {
 const alVolver = () => document.visibilityState === 'visible' && session.user && void acceso.cargar()
 document.addEventListener('visibilitychange', alVolver)
 
+/**
+ * En la app del teléfono (no en el navegador) las notificaciones se piden al entrar,
+ * una vez, como en las de pilotos y agencias; en el navegador siguen en Mi cuenta.
+ */
+async function asegurarPush() {
+  if (!esAppNativa()) return
+  const estado = await revisarPush().catch(() => 'no-disponible' as const)
+  if (estado === 'apagadas') await activarPush().catch(() => undefined)
+}
+
 // Accesos, menús y chat del usuario: se cargan al entrar al shell y al cambiar de usuario.
 // La metadata del cliente (ADR-036) se escucha mientras hay sesión.
 watch(
@@ -142,7 +154,7 @@ watch(
     // Suplantando con el chat bloqueado, ni el chat ni el correo del usuario se abren.
     void (session.suplantando ? acceso.asegurar() : Promise.resolve(null)).then((a) => {
       if (a?.suplantacion?.chat === 'bloquear') return
-      void chat.iniciar()
+      void chat.iniciar().then(asegurarPush)
       void correo.iniciar()
     })
     metadata.iniciar()
