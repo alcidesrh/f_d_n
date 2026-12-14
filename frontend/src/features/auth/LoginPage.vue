@@ -40,7 +40,8 @@
 
         <FormKit type="form" :actions="false" @submit-invalid="shake" @submit="handleSubmit">
           <div class="grid gap-5">
-            <FormKit type="InputText" name="username" label="Usuario" validation="required" autocapitalize="none" autocomplete="username" autocorrect="off" spellcheck="false" :style="{ textTransform: 'none' }" placeholder="Tu usuario" fluid />
+            <!-- Teclados de Android (Samsung, etc.) ignoran `autocapitalize`; con `inputmode="email"` no ponen la mayúscula inicial. -->
+            <FormKit type="InputText" name="username" label="Usuario" validation="required" autocapitalize="none" inputmode="email" autocomplete="username" autocorrect="off" spellcheck="false" :style="{ textTransform: 'none' }" placeholder="Tu usuario" fluid />
             <FormKit type="Password" name="password" label="Contraseña" validation="required" placeholder="Tu contraseña" fluid />
           </div>
           <div v-if="error" class="lp-error" role="alert">
