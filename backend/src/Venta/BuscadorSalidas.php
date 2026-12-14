@@ -88,4 +88,43 @@ final class BuscadorSalidas
             ["libres" => ArrayParameterType::STRING],
         ));
     }
+
+    /**
+     * Lo mismo que `vendidosEnTramos`, por clase y planta del asiento: con la
+     * capacidad del bus por clase y planta da los libres de cada una.
+     *
+     * @param list<array{salida: int, sube: int, baja: int}> $tramos
+     *
+     * @return array<int, list<array{clase: string, planta: int, vendidos: int}>> por id de salida
+     */
+    public function vendidosPorPlaza(array $tramos): array
+    {
+        if ($tramos === []) {
+            return [];
+        }
+        $valores = [];
+        $params = ["libres" => EstadoBoletoAsiento::liberanAsiento()];
+        foreach ($tramos as $i => $t) {
+            $valores[] = "(:s{$i}::int, :a{$i}::int, :b{$i}::int)";
+            $params["s{$i}"] = $t["salida"];
+            $params["a{$i}"] = $t["sube"];
+            $params["b{$i}"] = $t["baja"];
+        }
+        $porSalida = [];
+        foreach ($this->db->fetchAllAssociative(
+            "SELECT b.salida_id, a.clase, a.planta, COUNT(DISTINCT b.asiento_id) AS n
+               FROM boleto_asiento b
+               JOIN asiento a ON a.id = b.asiento_id
+               JOIN (VALUES " . implode(", ", $valores) . ") AS t(salida, sube, baja)
+                 ON t.salida = b.salida_id AND b.orden_sube < t.baja AND t.sube < b.orden_baja
+              WHERE b.estado NOT IN (:libres)
+              GROUP BY b.salida_id, a.clase, a.planta",
+            $params,
+            ["libres" => ArrayParameterType::STRING],
+        ) as $f) {
+            $porSalida[(int) $f["salida_id"]][] = ["clase" => (string) $f["clase"], "planta" => (int) $f["planta"], "vendidos" => (int) $f["n"]];
+        }
+
+        return $porSalida;
+    }
 }

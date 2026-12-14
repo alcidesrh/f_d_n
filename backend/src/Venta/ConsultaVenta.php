@@ -67,7 +67,7 @@ final class ConsultaVenta
                 && ($conVentaPausada || !$r->isVentaPausada()),
         );
         $itinerarios = $this->itinerarios->deSalidas($salidas);
-        $asientos = $this->asientosPorBus(array_values($salidas));
+        ["porClase" => $asientos, "plazas" => $plazasBus] = $this->asientosPorBus(array_values($salidas));
         // Solo cuentan los trayectos que salen de donde se sube: se tarifan esos
         // (no todos los pares de la salida), con las tarifas de todas en una consulta.
         $deSubida = [];
@@ -100,6 +100,7 @@ final class ConsultaVenta
             $filas[] = [$r, $it, $estacionId, $precios, $tramo];
         }
         $vendidos = $this->buscador->vendidosEnTramos($tramos);
+        $vendidosPorPlaza = $this->buscador->vendidosPorPlaza($tramos);
         $capacidad = array_map(static fn(array $porClase) => array_sum($porClase), $asientos);
 
         $nombres = $this->nombres(array_merge([], ...array_map(static fn(array $f) => [$f[1]->paradas[$f[4]->desde], $f[1]->paradas[$f[4]->hasta], $f[1]->paradas[0], $f[1]->paradas[count($f[1]->paradas) - 1]], $filas)));
@@ -107,6 +108,7 @@ final class ConsultaVenta
         return array_map(fn(array $f) => [
             ...$this->resumen($f[0], $f[1], $f[2], $vendidos, $capacidad),
             "precios" => $f[3],
+            "plazas" => self::plazas($plazasBus[$f[0]->getBus()?->getId() ?? 0] ?? [], $vendidosPorPlaza[$f[0]->getId()] ?? []),
             "viaje" => self::viaje($f[1], $f[4], $nombres),
         ], $filas);
     }
@@ -518,6 +520,25 @@ final class ConsultaVenta
     }
 
     /**
+     * Asientos del bus por clase y planta con los vendidos en el tramo que se
+     * ofrece: de ahí los libres por clase (la lista en móvil) y por planta.
+     *
+     * @param list<array{clase: string, planta: int, capacidad: int}> $delBus
+     * @param list<array{clase: string, planta: int, vendidos: int}>  $vendidos
+     *
+     * @return list<array{clase: string, planta: int, capacidad: int, vendidos: int}>
+     */
+    private static function plazas(array $delBus, array $vendidos): array
+    {
+        $porPlaza = [];
+        foreach ($vendidos as $v) {
+            $porPlaza[$v["clase"] . "|" . $v["planta"]] = $v["vendidos"];
+        }
+
+        return array_map(static fn(array $p) => [...$p, "vendidos" => $porPlaza[$p["clase"] . "|" . $p["planta"]] ?? 0], $delBus);
+    }
+
+    /**
      * El viaje del cliente dentro de la salida: dónde sube y dónde baja, a
      * qué hora (null si no se conoce; `aprox` si es estimada) y cuántas
      * paradas hay en medio; `inicio` y `fin`, las puntas de la ruta del bus.
@@ -747,29 +768,34 @@ final class ConsultaVenta
     /**
      * @param list<Salida> $salidas
      *
-     * @return array<int, array<string, int>> asientos por bus y clase
+     * @return array{porClase: array<int, array<string, int>>, plazas: array<int, list<array{clase: string, planta: int, capacidad: int}>>} asientos por bus y clase, y por bus, clase y planta
      */
     private function asientosPorBus(array $salidas): array
     {
         $buses = array_values(array_unique(array_filter(array_map(static fn(Salida $r) => $r->getBus()?->getId(), $salidas))));
         if ($buses === []) {
-            return [];
+            return ["porClase" => [], "plazas" => []];
         }
         $filas = $this->em->createQueryBuilder()
-            ->select("IDENTITY(a.bus) AS bus", "a.clase AS clase", "COUNT(a.id) AS n")
+            ->select("IDENTITY(a.bus) AS bus", "a.clase AS clase", "a.planta AS planta", "COUNT(a.id) AS n")
             ->from(Asiento::class, "a")
             ->where("a.bus IN (:buses)")
-            ->groupBy("a.bus", "a.clase")
+            ->groupBy("a.bus", "a.clase", "a.planta")
+            ->orderBy("a.clase")
+            ->addOrderBy("a.planta")
             ->setParameter("buses", $buses)
             ->getQuery()
             ->getArrayResult();
 
         $porBus = [];
+        $plazas = [];
         foreach ($filas as $f) {
             $clase = $f["clase"] instanceof \BackedEnum ? $f["clase"]->value : (string) $f["clase"];
-            $porBus[(int) $f["bus"]][$clase] = (int) $f["n"];
+            $bus = (int) $f["bus"];
+            $porBus[$bus][$clase] = ($porBus[$bus][$clase] ?? 0) + (int) $f["n"];
+            $plazas[$bus][] = ["clase" => $clase, "planta" => (int) $f["planta"], "capacidad" => (int) $f["n"]];
         }
 
-        return $porBus;
+        return ["porClase" => $porBus, "plazas" => $plazas];
     }
 }
