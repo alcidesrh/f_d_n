@@ -4,7 +4,7 @@ apply plugin: 'com.android.application'
 // agencias (ADR-086): otros paquetes, instalables junto a la del personal. Van con
 // `FDN_APP=piloto` o `FDN_APP=agencia` al sincronizar (`capacitor.config.ts`).
 def fdnApp = project.findProperty('fdnApp') ?: 'personal'
-def fdnPaquete = [piloto: 'gt.fuentesdelnorte.piloto', agencia: 'gt.fuentesdelnorte.agencia'][fdnApp] ?: 'gt.fuentesdelnorte.personal'
+def fdnPaquete = [piloto: 'gt.fuentesdelnorte.piloto', agencia: 'gt.fuentesdelnorte.agencia'][fdnApp] ?: 'gt.fuentesdelnorte.dashboard'
 def fdnNombre = [piloto: 'FDN Pilotos', agencia: 'FDN Agencias'][fdnApp] ?: 'Fuentes del Norte'
 
 android {
