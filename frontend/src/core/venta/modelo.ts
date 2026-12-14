@@ -184,10 +184,5 @@ export function libresPorClase(plazas: readonly PlazaSalida[] | undefined): Part
   return libres;
 }
 
-/** Asientos libres en cada planta (de abajo arriba); vacío si el bus tiene una sola planta o no se sabe. */
-export function libresPorPlanta(plazas: readonly PlazaSalida[] | undefined): { planta: number; libres: number }[] {
-  const porPlanta = new Map<number, number>();
-  for (const p of plazas ?? []) porPlanta.set(p.planta, (porPlanta.get(p.planta) ?? 0) + Math.max(0, p.capacidad - p.vendidos));
-  if (porPlanta.size < 2) return [];
-  return [...porPlanta].sort(([a], [b]) => a - b).map(([planta, libres]) => ({ planta, libres }));
-}
+/** El bus tiene más de una planta (de `plazas`); false si no se sabe. */
+export const dosPlantas = (plazas: readonly PlazaSalida[] | undefined) => new Set((plazas ?? []).map((p) => p.planta)).size > 1;
