@@ -30,7 +30,7 @@ const piloto = process.env.FDN_APP === 'piloto'
 const agencia = process.env.FDN_APP === 'agencia'
 
 const config: CapacitorConfig = {
-  appId: piloto ? 'gt.fuentesdelnorte.piloto' : agencia ? 'gt.fuentesdelnorte.agencia' : 'gt.fuentesdelnorte.personal',
+  appId: piloto ? 'gt.fuentesdelnorte.piloto' : agencia ? 'gt.fuentesdelnorte.agencia' : 'gt.fuentesdelnorte.dashboard',
   appName: piloto ? 'FDN Pilotos' : agencia ? 'FDN Agencias' : 'Fuentes del Norte',
   ...(piloto ? { appendUserAgent: 'FDN-Piloto/1' } : agencia ? { appendUserAgent: 'FDN-Agencia/1' } : {}),
   // Solo lo que va dentro del APK: la pantalla de «sin conexión».

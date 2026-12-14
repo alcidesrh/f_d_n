@@ -42,7 +42,7 @@ cambio de `movil/` (artefactos `fdn-movil-debug`, `fdn-piloto-debug` y `fdn-agen
 Hacen falta dos archivos de un proyecto de Firebase; sin ellos todo compila y funciona, sin notificaciones:
 
 1. En la [consola de Firebase](https://console.firebase.google.com): crear el proyecto y sumarle una app
-   Android con el paquete `gt.fuentesdelnorte.personal`, otra con `gt.fuentesdelnorte.piloto` (la de
+   Android con el paquete `gt.fuentesdelnorte.dashboard` (la del personal), otra con `gt.fuentesdelnorte.piloto` (la de
    pilotos) y otra con `gt.fuentesdelnorte.agencia` (la de agencias); el `google-services.json`
    descargado después de agregar las tres sirve para todas.
 2. **`google-services.json`** (de esa app Android) → `movil/android/app/google-services.json`. Son
