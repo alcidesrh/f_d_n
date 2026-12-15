@@ -12,7 +12,7 @@
   import { control } from '#lib/ui/estilos.ts'
   import { buscarRutas } from './api.ts'
 
-  let { valor, inicial = null, onelegir, deshabilitado = false, id }: { valor: number | null; inicial?: RutaOpcion | null; onelegir: (r: RutaOpcion) => void; deshabilitado?: boolean; id?: string } = $props()
+  let { valor, inicial = null, onelegir, deshabilitado = false, id, vacio = 'Elegir la ruta' }: { valor: number | null; inicial?: RutaOpcion | null; onelegir: (r: RutaOpcion) => void; deshabilitado?: boolean; id?: string; vacio?: string } = $props()
   let abierto = $state(false)
   let texto = $state('')
   let rutas = $state.raw<RutaOpcion[]>([])
@@ -51,7 +51,7 @@
 
 <Popover.Root bind:open={abierto}>
   <Popover.Trigger {id} disabled={deshabilitado} class="{control} flex items-center justify-between gap-2 text-left">
-    <span class="truncate {actual ? '' : 'text-tinta-3'}">{actual?.nombre ?? 'Elegir la ruta'}</span>
+    <span class="truncate {actual ? '' : 'text-tinta-3'}">{actual?.nombre ?? vacio}</span>
     <Icono nombre="unfold-more" tam={18} class="text-tinta-3" />
   </Popover.Trigger>
   <Popover.Portal>

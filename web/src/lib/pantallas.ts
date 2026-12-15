@@ -86,7 +86,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'inventario', path: '/inventario', titulo: 'Inventario', capacidad: ['inventario.ver', 'inventario.mover', 'inventario.ajustar', 'inventario.articulos'], icono: 'inventory-2-outline' },
   { name: 'seguimiento-reproducir', path: '/seguimiento/reproducir', titulo: 'Reproducir trayectorias GPS', capacidad: 'salida.ver', icono: 'replay', lista: true },
   { name: 'salidas-programar', path: '/salidas/programar', titulo: 'Programar salidas', capacidad: 'salida.crear', icono: 'event-repeat-outline', lista: true },
-  { name: 'salida-traslado', path: '/salidas/:id(\\d+)/traslado', titulo: 'Traslado de boletos', capacidad: 'salida.editar', icono: 'swap-horiz' },
+  { name: 'salida-traslado', path: '/salidas/:id(\\d+)/traslado', titulo: 'Traslado de boletos', capacidad: 'salida.editar', icono: 'swap-horiz', lista: true },
   { name: 'salidas-chequeo', path: '/salidas/chequeo', titulo: 'Chequear boletos por salida', capacidad: ['boleto.chequear', 'salida.abordar', 'salida.iniciar', 'salida.finalizar'], icono: 'fact-check-outline', lista: true },
   { name: 'agencia-depositos-registrar', path: '/agencias/depositos/registrar', titulo: 'Registrar depósito de agencia', capacidad: 'agencia.depositar', icono: 'savings-outline' },
   { name: 'agencia-depositos', path: '/agencias/depositos', titulo: 'Depósitos de agencia', capacidad: ['agencia.depositar', 'agencia.acreditar'], icono: 'account-balance-outline' },
