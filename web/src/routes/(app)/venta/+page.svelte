@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * Venta de boletos en taquilla y agencias (ADR-021). A la izquierda, el
-   * tablero de salidas del día con sus filtros; a la derecha, el boleto que
-   * se va armando: quién paga, el croquis de la salida abierta con la
+   * tablero de salidas del día con sus filtros y, debajo, a quién se factura;
+   * a la derecha, el boleto que se va armando: el croquis de la salida abierta con la
    * ocupación en vivo, los asientos elegidos y el cobro. Lo elegido se
    * conserva al cambiar de salida o de día: al cobrar sale una venta por
    * salida, cada una con su factura y su ticket.
@@ -10,15 +10,25 @@
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
   import { onMount, tick, untrack } from 'svelte'
+  import { textoDeError } from '#lib/api/http.ts'
+  import BitacoraDialogo from '#lib/bitacora/BitacoraDialogo.svelte'
   import AnularDialogo from '#lib/boleto/AnularDialogo.svelte'
   import CancelarDialogo from '#lib/boleto/CancelarDialogo.svelte'
+  import ChequearDialogo from '#lib/boleto/ChequearDialogo.svelte'
+  import ConsultarDialogo from '#lib/boleto/ConsultarDialogo.svelte'
+  import CorreoDialogo from '#lib/boleto/CorreoDialogo.svelte'
+  import RevertirDialogo from '#lib/boleto/RevertirDialogo.svelte'
+  import { descargarBoletoPdf } from '#lib/boleto/pdf.ts'
+  import { reimprimirBoletos } from '#lib/boleto/reimprimir.ts'
   import Croquis from '#lib/croquis/Croquis.svelte'
   import Leyenda from '#lib/croquis/Leyenda.svelte'
-  import type { BoletoACancelar } from '#lib/dominio/boleto/types.ts'
+  import type { AccionBoleto } from '#lib/dominio/boleto/listado.ts'
+  import type { BoletoACancelar, BoletoFila } from '#lib/dominio/boleto/types.ts'
   import type { AsientoCroquis, EstadoAsiento } from '#lib/dominio/croquis/types.ts'
   import { conteosPorEstado, horaViaje } from '#lib/dominio/venta/modelo.ts'
   import type { Comprobante, SalidaResumen } from '#lib/dominio/venta/types.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
+  import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { imprimirTicket, ticketsPorAsiento } from '#lib/impresion/ticket.ts'
   import { enlace } from '#lib/pantallas.ts'
   import Boton from '#lib/ui/Boton.svelte'
@@ -28,7 +38,8 @@
   import ClienteBuscador from '#lib/venta/ClienteBuscador.svelte'
   import CobroDialogo from '#lib/venta/CobroDialogo.svelte'
   import DetalleAsiento from '#lib/venta/DetalleAsiento.svelte'
-  import EstacionSelect from '#lib/venta/EstacionSelect.svelte'
+  import DiaPicker from '#lib/venta/DiaPicker.svelte'
+  import EstacionCombobox from '#lib/venta/EstacionCombobox.svelte'
   import FalloFacturacion from '#lib/venta/FalloFacturacion.svelte'
   import SalidasTablero from '#lib/venta/SalidasTablero.svelte'
   import VentaHecha from '#lib/venta/VentaHecha.svelte'
@@ -37,10 +48,18 @@
   const v = venta()
   const ctx = $derived(v.contexto)
 
+  /** Lo que se abre sobre la pantalla desde el detalle de un asiento. */
+  type DialogoBoleto =
+    | { tipo: 'consultar'; id: number }
+    | { tipo: 'correo' | 'chequear' | 'revertir'; boleto: BoletoFila }
+    | { tipo: 'cancelar'; boleto: BoletoACancelar }
+    | { tipo: 'anular'; ids: number[] }
+
   let cobro = $state<{ cortesia: boolean } | null>(null)
   let ultimas: OpcionesCobro | null = null
-  let anular = $state<number[]>([])
-  let cancelar = $state.raw<BoletoACancelar | null>(null)
+  let dialogo = $state<DialogoBoleto | null>(null)
+  /** La bitácora de un boleto; también se abre desde Consultar, encima de él. */
+  let bitacoraDe = $state<number | null>(null)
   let inspeccion = $state.raw<{ salida: number; asiento: number; ancla: HTMLElement } | null>(null)
   let confirmandoReasignacion = $state(false)
   let verAnteriores = $state(false)
@@ -123,6 +142,43 @@
 
   function inspeccionar(a: AsientoCroquis, ancla: HTMLElement) {
     if (v.salidaId && a.id != null) inspeccion = { salida: v.salidaId, asiento: a.id, ancla }
+  }
+
+  /** Una acción del boleto desde su asiento: las mismas que en /boletos, con su aviso si falla. */
+  async function accionBoleto(a: AccionBoleto, b: BoletoFila) {
+    inspeccion = null
+    switch (a) {
+      case 'consultar':
+        dialogo = { tipo: 'consultar', id: b.id }
+        break
+      case 'bitacora':
+        bitacoraDe = b.id
+        break
+      case 'reasignar':
+        await v.iniciarReasignacion([b.id])
+        break
+      case 'anular':
+        dialogo = { tipo: 'anular', ids: [b.id] }
+        break
+      case 'cancelar':
+        dialogo = { tipo: 'cancelar', boleto: b }
+        break
+      case 'correo':
+      case 'chequear':
+      case 'revertir':
+        dialogo = { tipo: a, boleto: b }
+        break
+      case 'factura':
+        try {
+          await reimprimirBoletos([b.id])
+        } catch (e) {
+          avisos.error(textoDeError(e) || 'No se pudo reimprimir.')
+        }
+        break
+      case 'pdf':
+        await descargarBoletoPdf(b.id)
+        break
+    }
   }
 
   // Llegó desde un asiento relacionado (?asiento=): se abre su detalle cuando entra el croquis.
@@ -261,23 +317,16 @@
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex flex-col gap-1.5">
           <span class="text-sm font-medium text-tinta-2">Día de salida</span>
-          <div class="flex h-10 items-stretch overflow-hidden rounded-md border border-linea-2 bg-papel">
-            <button class="grid w-10 place-items-center text-tinta-2 hover:bg-realce" aria-label="Día anterior: {etiquetaDia(-1)}" title={etiquetaDia(-1)} onclick={() => moverDia(-1)}><Icono nombre="chevron-left" /></button>
-            <label class="relative flex min-w-36 items-center justify-center border-x border-linea px-3 font-semibold capitalize-first">
-              {etiquetaDia(0)}
-              <input type="date" class="absolute inset-0 cursor-pointer opacity-0" value={v.fecha} onchange={(e) => fijarFecha(e.currentTarget.value)} aria-label="Elegir el día" />
-            </label>
-            <button class="grid w-10 place-items-center text-tinta-2 hover:bg-realce" aria-label="Día siguiente: {etiquetaDia(1)}" title={etiquetaDia(1)} onclick={() => moverDia(1)}><Icono nombre="chevron-right" /></button>
-          </div>
+          <DiaPicker valor={v.fecha} etiqueta={etiquetaDia(0)} anterior={etiquetaDia(-1)} siguiente={etiquetaDia(1)} onmover={moverDia} oncambio={fijarFecha} />
         </div>
-        <label class="flex min-w-40 flex-1 flex-col gap-1.5">
-          <span class="text-sm font-medium text-tinta-2">Sube en</span>
-          <EstacionSelect valor={v.estacionId} estaciones={ctx?.estaciones ?? []} propio={ctx?.estacion?.departamento} oncambio={(id) => ((v.estacionId = id), v.cambiarFiltroEstacion())} />
-        </label>
-        <label class="flex min-w-40 flex-1 flex-col gap-1.5">
-          <span class="text-sm font-medium text-tinta-2">Baja en</span>
-          <EstacionSelect valor={v.destinoId} estaciones={ctx?.estaciones ?? []} oncambio={(id) => ((v.destinoId = id), v.cambiarFiltroEstacion())} />
-        </label>
+        <div class="flex min-w-40 flex-1 flex-col gap-1.5">
+          <label class="text-sm font-medium text-tinta-2" for="venta-sube">Sube en</label>
+          <EstacionCombobox id="venta-sube" valor={v.estacionId} estaciones={ctx?.estaciones ?? []} propio={ctx?.estacion?.departamento} oncambio={(id) => ((v.estacionId = id), v.cambiarFiltroEstacion())} />
+        </div>
+        <div class="flex min-w-40 flex-1 flex-col gap-1.5">
+          <label class="text-sm font-medium text-tinta-2" for="venta-baja">Baja en</label>
+          <EstacionCombobox id="venta-baja" valor={v.destinoId} estaciones={ctx?.estaciones ?? []} oncambio={(id) => ((v.destinoId = id), v.cambiarFiltroEstacion())} />
+        </div>
       </div>
 
       {#if v.empresas.length > 1}
@@ -290,18 +339,20 @@
         </div>
       {/if}
 
-      {#if anteriores.length}
-        <button class="self-start text-sm font-medium text-tinta-2 underline-offset-4 hover:text-tinta hover:underline" onclick={() => (verAnteriores = !verAnteriores)}>
-          {verAnteriores ? 'Ocultar las que ya salieron' : `Ver las ${anteriores.length} que ya salieron hoy`}
-        </button>
-      {/if}
+      <!-- Alto fijo y desplazable: «Facturar a», debajo, queda a la vista. -->
+      <div class="relative flex h-[min(32rem,max(12rem,calc(100dvh-30rem)))] flex-col overflow-y-auto overscroll-contain rounded-lg border border-linea">
+        {#if anteriores.length}
+          <div class="sticky top-0 z-[2] flex justify-center bg-anden/95 px-3 py-2 backdrop-blur">
+            <button type="button" class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors {verAnteriores ? 'border-tinta bg-tinta text-papel' : 'border-linea-2 bg-papel text-tinta-2 hover:bg-realce'}" aria-pressed={verAnteriores} onclick={() => (verAnteriores = !verAnteriores)}>
+              <Icono nombre={verAnteriores ? 'visibility-off-outline' : 'visibility-outline'} tam={16} />
+              {verAnteriores ? 'Ocultar iniciadas' : `Ver iniciadas (${anteriores.length})`}
+            </button>
+          </div>
+        {/if}
+        <SalidasTablero salidas={mostradas} cargando={v.cargandoSalidas} salidaId={v.salidaId} {puedeCrearTarifa} onelegir={elegirSalida} oncreartarifa={crearTarifa} />
+      </div>
 
-      <SalidasTablero salidas={mostradas} cargando={v.cargandoSalidas} salidaId={v.salidaId} {puedeCrearTarifa} onelegir={elegirSalida} oncreartarifa={crearTarifa} />
-    </section>
-
-    <!-- El boleto -->
-    <aside bind:this={boleto} class="boleto flex min-w-0 scroll-mt-20 flex-col rounded-lg border border-linea-2 bg-papel @4xl:sticky @4xl:top-18 @4xl:max-h-[calc(100dvh-5.5rem)] @4xl:overflow-y-auto" aria-label="Boleto">
-      <div class="flex flex-col gap-2 p-4">
+      <div class="flex flex-col gap-2 rounded-lg border border-linea-2 bg-papel p-4">
         <label class="text-sm font-medium text-tinta-2" for="venta-cliente">{v.reasignacion ? 'Cliente de la venta' : 'Facturar a'}</label>
         {#if v.reasignacion}
           <p class="font-medium">{v.cliente?.nombreCompleto ?? '—'}{#if v.cliente}<span class="font-normal text-tinta-2">, NIT {v.cliente.nit}</span>{/if}</p>
@@ -309,8 +360,11 @@
           <ClienteBuscador cliente={v.cliente} onelegir={(c) => (v.cliente = c)} id="venta-cliente" conComodin={ctx?.canal === 'estacion'} />
         {/if}
       </div>
+    </section>
 
-      <div class="border-t border-linea p-4">
+    <!-- El boleto -->
+    <aside bind:this={boleto} class="boleto flex min-w-0 scroll-mt-20 flex-col rounded-lg border border-linea-2 bg-papel @4xl:sticky @4xl:top-18 @4xl:max-h-[calc(100dvh-5.5rem)] @4xl:overflow-y-auto" aria-label="Boleto">
+      <div class="p-4">
         {#if v.cargandoDetalle}
           <div class="flex flex-col items-center gap-3" aria-busy="true">
             <div class="h-6 w-3/4 animate-pulse rounded bg-realce"></div>
@@ -413,14 +467,24 @@
 {#if inspeccion}
   {#key `${inspeccion.salida}/${inspeccion.asiento}`}
     <DetalleAsiento salidaId={inspeccion.salida} asientoId={inspeccion.asiento} ancla={inspeccion.ancla}
-      onanular={(b) => ((inspeccion = null), (anular = [b.id]))}
-      onreasignar={(b) => ((inspeccion = null), void v.iniciarReasignacion([b.id]))}
-      oncancelar={(b) => ((inspeccion = null), (cancelar = b))}
+      onaccion={accionBoleto}
       oncerrar={() => (inspeccion = null)} />
   {/key}
 {/if}
-{#if anular.length}<AnularDialogo ids={anular} onlisto={() => void v.recargarSalida()} oncerrar={() => (anular = [])} />{/if}
-{#if cancelar}<CancelarDialogo boleto={cancelar} onlisto={() => void v.recargarSalida()} oncerrar={() => (cancelar = null)} />{/if}
+{#if dialogo?.tipo === 'consultar'}
+  <ConsultarDialogo id={dialogo.id} onver={(id) => (dialogo = { tipo: 'consultar', id })} onbitacora={(id) => (bitacoraDe = id)} oncerrar={() => (dialogo = null)} />
+{:else if dialogo?.tipo === 'correo'}
+  <CorreoDialogo boleto={dialogo.boleto} oncerrar={() => (dialogo = null)} />
+{:else if dialogo?.tipo === 'chequear'}
+  <ChequearDialogo boleto={dialogo.boleto} onlisto={() => void v.recargarSalida()} oncerrar={() => (dialogo = null)} />
+{:else if dialogo?.tipo === 'revertir'}
+  <RevertirDialogo boleto={dialogo.boleto} onlisto={() => void v.recargarSalida()} oncerrar={() => (dialogo = null)} />
+{:else if dialogo?.tipo === 'cancelar'}
+  <CancelarDialogo boleto={dialogo.boleto} onlisto={() => void v.recargarSalida()} oncerrar={() => (dialogo = null)} />
+{:else if dialogo?.tipo === 'anular'}
+  <AnularDialogo ids={dialogo.ids} onlisto={() => void v.recargarSalida()} oncerrar={() => (dialogo = null)} />
+{/if}
+{#if bitacoraDe !== null}<BitacoraDialogo tipo="boleto" id={bitacoraDe} oncerrar={() => (bitacoraDe = null)} />{/if}
 {#if confirmandoReasignacion}
   {@const n = v.reasignacion?.boletos.length ?? 0}
   <Dialogo titulo="¿Reasignar a esta salida?" ancho="sm" bind:abierto={() => true, (x) => !x && (confirmandoReasignacion = false)}>
@@ -452,5 +516,4 @@
   .troquel::before { left: -0.65rem; clip-path: inset(0 0 0 50%); }
   .troquel::after { right: -0.65rem; clip-path: inset(0 50% 0 0); }
   .boleto { overflow-x: clip; }
-  .capitalize-first::first-letter { text-transform: uppercase; }
 </style>

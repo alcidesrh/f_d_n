@@ -197,7 +197,7 @@ function formatClock(date: Date) {
   const hours12 = date.getHours() % 12 || 12;
   const seconds10 = Math.floor(date.getSeconds() / 10) * 10;
   const ampm = date.getHours() >= 12 ? "pm" : "am";
-  return `${pad(hours12)}:${pad(date.getMinutes())} <span class="text-[.8rem] font-bold">${pad(seconds10)}</span> ${ampm}`;
+  return `${pad(hours12)}:${pad(date.getMinutes())}<span class="text-[.8rem] font-bold">${pad(seconds10)}</span>${ampm}`;
 }
 const currentTime = ref(formatClock(new Date()));
 let clockTimer: ReturnType<typeof setInterval>;

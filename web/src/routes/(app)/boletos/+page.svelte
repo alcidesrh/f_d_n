@@ -24,6 +24,7 @@
   import LoteDialogo from '#lib/boleto/LoteDialogo.svelte'
   import NavegadorCola from '#lib/boleto/NavegadorCola.svelte'
   import RevertirDialogo from '#lib/boleto/RevertirDialogo.svelte'
+  import { ACCIONES } from '#lib/boleto/acciones.ts'
   import { fetchBoletosListado, fetchOpcionesBoletos } from '#lib/boleto/api.ts'
   import { descargarBoletoPdf } from '#lib/boleto/pdf.ts'
   import { reimprimirBoletos } from '#lib/boleto/reimprimir.ts'
@@ -39,33 +40,6 @@
   import Icono from '#lib/ui/Icono.svelte'
   import { control, seleccion as selectClase } from '#lib/ui/estilos.ts'
   import EstacionSelect from '#lib/venta/EstacionSelect.svelte'
-
-  // —— Acciones del panel ——
-  interface Accion {
-    accion: AccionBoleto
-    etiqueta: string
-    icono: string
-    ayuda: string
-    peligro?: boolean
-  }
-  const ACCIONES: Accion[][] = [
-    [
-      { accion: 'consultar', etiqueta: 'Consultar', icono: 'visibility-outline', ayuda: 'Ver todos los datos del boleto' },
-      { accion: 'factura', etiqueta: 'Reimprimir', icono: 'print-outline', ayuda: 'Reimprimir el ticket con la factura' },
-      { accion: 'pdf', etiqueta: 'PDF', icono: 'picture-as-pdf-outline', ayuda: 'Descargar el boleto en PDF' },
-      { accion: 'bitacora', etiqueta: 'Bitácora', icono: 'history', ayuda: 'Quién hizo qué con el boleto' },
-    ],
-    [
-      { accion: 'correo', etiqueta: 'Correo', icono: 'mail-outline', ayuda: 'Enviar el boleto por correo' },
-      { accion: 'chequear', etiqueta: 'Chequear', icono: 'how-to-reg-outline', ayuda: 'El pasajero se presentó a abordar' },
-    ],
-    [
-      { accion: 'reasignar', etiqueta: 'Reasignar', icono: 'swap-horiz', ayuda: 'Cambiar de asiento o de salida' },
-      { accion: 'cancelar', etiqueta: 'No viaja', icono: 'person-off-outline', ayuda: 'Libera el asiento; la venta y la factura se conservan' },
-      { accion: 'revertir', etiqueta: 'Sí viaja', icono: 'undo', ayuda: 'El cancelado vuelve a emitido si su asiento sigue libre' },
-      { accion: 'anular', etiqueta: 'Anular', icono: 'cancel-outline', ayuda: 'Anula el boleto y su factura', peligro: true },
-    ],
-  ]
 
   // —— Columnas (las opcionales se recuerdan por usuario) ——
   interface Columna {

@@ -1,6 +1,6 @@
-@import 'tailwindcss';
-@import '@fontsource-variable/atkinson-hyperlegible-next';
-@import '@fontsource-variable/big-shoulders-display';
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/big-shoulders-display";
 
 @custom-variant dark (&:where(.oscuro, .oscuro *));
 
@@ -11,8 +11,11 @@
  * Los colores de canal (estación, página, agencia) son información, no adorno.
  */
 @theme {
-  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-letrero: 'Big Shoulders Display Variable', 'Atkinson Hyperlegible Next Variable', sans-serif;
+  --font-sans:
+    "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-letrero:
+    "Big Shoulders Display Variable", "Atkinson Hyperlegible Next Variable",
+    sans-serif;
 
   /* Escala 1.25 sobre 15 px. */
   --text-xs: 0.75rem;
