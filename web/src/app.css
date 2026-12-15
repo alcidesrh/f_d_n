@@ -1,0 +1,157 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/big-shoulders-display';
+
+@custom-variant dark (&:where(.oscuro, .oscuro *));
+
+/*
+ * «La terminal»: el andén de una estación de buses. Asfalto y andén de
+ * fondo, papel para lo que se lee de cerca, jade para la acción y lo
+ * elegido, ámbar de letrero para lo que está pasando ahora.
+ * Los colores de canal (estación, página, agencia) son información, no adorno.
+ */
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-letrero: 'Big Shoulders Display Variable', 'Atkinson Hyperlegible Next Variable', sans-serif;
+
+  /* Escala 1.25 sobre 15 px. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.4rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.6rem;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.8rem;
+  --text-2xl: 1.8125rem;
+  --text-2xl--line-height: 2.1rem;
+  --text-3xl: 2.3125rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.875rem;
+  --text-4xl--line-height: 3rem;
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 11px;
+
+  --color-anden: var(--anden);
+  --color-papel: var(--papel);
+  --color-asfalto: var(--asfalto);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-linea: var(--linea);
+  --color-linea-2: var(--linea-2);
+  --color-realce: var(--realce);
+  --color-jade: var(--jade);
+  --color-jade-suave: var(--jade-suave);
+  --color-sobre-jade: var(--sobre-jade);
+  --color-ambar: var(--ambar);
+  --color-ambar-suave: var(--ambar-suave);
+  --color-rojo: var(--rojo);
+  --color-rojo-suave: var(--rojo-suave);
+  --color-canal-estacion: var(--canal-estacion);
+  --color-canal-estacion-suave: var(--canal-estacion-suave);
+  --color-canal-web: var(--canal-web);
+  --color-canal-web-suave: var(--canal-web-suave);
+  --color-canal-agencia: var(--canal-agencia);
+  --color-canal-agencia-suave: var(--canal-agencia-suave);
+  --color-preventa: var(--preventa);
+}
+
+:root {
+  --anden: #f2f4f3;
+  --papel: #ffffff;
+  --asfalto: #1e2a2f;
+  --tinta: #1e2a2f;
+  --tinta-2: #4b5b61;
+  --tinta-3: #7a888c;
+  --linea: #dce2e1;
+  --linea-2: #c3cccb;
+  --realce: #e8eceb;
+  --jade: #0e7458;
+  --jade-suave: #dcefe7;
+  --sobre-jade: #ffffff;
+  --ambar: #a8730a;
+  --ambar-suave: #fbeecd;
+  --rojo: #b3261e;
+  --rojo-suave: #f8e1df;
+  --canal-estacion: #2f5da8;
+  --canal-estacion-suave: #dde7f7;
+  --canal-web: #a8730a;
+  --canal-web-suave: #fbeecd;
+  --canal-agencia: #0b7f86;
+  --canal-agencia-suave: #d7eff0;
+  --preventa: #d4621a;
+  color-scheme: light;
+}
+
+.oscuro {
+  --anden: #11181b;
+  --papel: #182124;
+  --asfalto: #0c1214;
+  --tinta: #e4eaea;
+  --tinta-2: #a9b5b7;
+  --tinta-3: #758386;
+  --linea: #263236;
+  --linea-2: #34424a;
+  --realce: #202b2f;
+  --jade: #46c49a;
+  --jade-suave: #163a2f;
+  --sobre-jade: #06211a;
+  --ambar: #f2b33d;
+  --ambar-suave: #3b2e12;
+  --rojo: #f2756b;
+  --rojo-suave: #3e1d1b;
+  --canal-estacion: #86aef0;
+  --canal-estacion-suave: #1d2c46;
+  --canal-web: #f2b33d;
+  --canal-web-suave: #3b2e12;
+  --canal-agencia: #5fcfd4;
+  --canal-agencia-suave: #143a3c;
+  --preventa: #f08a4b;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    background: var(--anden);
+    color: var(--tinta);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--jade-suave);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@utility letrero {
+  font-family: var(--font-letrero);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.parpadeo-recomendado) {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
