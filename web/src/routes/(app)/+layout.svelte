@@ -8,6 +8,7 @@
   import { page } from '$app/state'
   import { onMount } from 'svelte'
   import { alCambiarCarga, http } from '#lib/api/http.ts'
+  import PedirAutorizacion from '#lib/autorizacion/PedirAutorizacion.svelte'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { destinoDeItem, menus } from '#lib/estado/menus.svelte.ts'
@@ -164,6 +165,7 @@
 
 <Buscador bind:abierto={buscando} />
 <EstacionDialogo />
+<PedirAutorizacion />
 
 <style>
   @keyframes -global-carga {
