@@ -25,6 +25,8 @@ npm run build   # build/
 
 ## Archivos que sirve el despliegue
 
+El mapa de seguimiento pide `/mapas/mapa.json` y sus teselas, que ya sirve el despliegue actual (`make mapas`); en desarrollo, Vite los reenvía al backend.
+
 Los videos del tablero se piden en `/videos/<archivo>.mp4` y no se copian a
 `web/static` (son unos 50 MB). Hoy están en `frontend/public/videos/`; al
 desplegar este frontend, esa carpeta tiene que seguir servida en `/videos/`.
