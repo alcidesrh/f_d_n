@@ -22,3 +22,9 @@ npm run check   # svelte-check
 npm test        # vitest
 npm run build   # build/
 ```
+
+## Archivos que sirve el despliegue
+
+Los videos del tablero se piden en `/videos/<archivo>.mp4` y no se copian a
+`web/static` (son unos 50 MB). Hoy están en `frontend/public/videos/`; al
+desplegar este frontend, esa carpeta tiene que seguir servida en `/videos/`.
