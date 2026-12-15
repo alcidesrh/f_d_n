@@ -40,7 +40,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'administracion-programador', path: '/administracion/programador', titulo: 'Programador de tareas', capacidad: 'config.editar', icono: 'schedule-outline', lista: true },
   { name: 'administracion-sincronizacion', path: '/administracion/sincronizacion', titulo: 'Migración y sincronización', capacidad: 'config.editar', icono: 'sync', lista: true },
   { name: 'administracion-sistema', path: '/administracion/sistema', titulo: 'Sistema', capacidad: 'config.editar', icono: 'memory', lista: true },
-  { name: 'menu-builder', path: '/configuracion/menus', titulo: 'Menús de navegación', capacidad: 'menu.editar', icono: 'menu' },
+  { name: 'menu-builder', path: '/configuracion/menus', titulo: 'Menús de navegación', capacidad: 'menu.editar', icono: 'menu', lista: true },
   { name: 'acceso-roles', path: '/configuracion/roles', titulo: 'Roles', capacidad: 'iam.ver', icono: 'badge-outline', lista: true },
   { name: 'accesos', path: '/configuracion/accesos', titulo: 'Accesos', capacidad: 'iam.ver', icono: 'key-outline', lista: true },
   { name: 'configuracion-forcon', path: '/configuracion/forcon', titulo: 'Certificador FEL (Forcon)', capacidad: 'config.proveedores', icono: 'receipt-long-outline', lista: true },
