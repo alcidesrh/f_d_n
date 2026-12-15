@@ -102,7 +102,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'reporte-encomienda-detalle-general', path: '/reporte/encomienda-detalle-general', titulo: 'Detalle general de encomiendas', capacidad: ['reporte.encomiendas', 'encomienda.ver'], icono: 'summarize-outline', lista: true },
   { name: 'reporte-encomienda-guia-interna', path: '/reporte/encomienda-guia-interna', titulo: 'Detalle de guías internas', capacidad: 'reporte.encomiendas', icono: 'summarize-outline', lista: true },
   { name: 'reporte-encomienda-pendientes-entrega', path: '/reporte/encomienda-pendientes-entrega', titulo: 'Encomiendas pendientes de entregar', capacidad: ['reporte.encomiendas', 'encomienda.ver'], icono: 'summarize-outline', lista: true },
-  { name: 'venta-en-linea', path: '/venta-en-linea', titulo: 'Venta en línea (página web)', capacidad: 'pagina.administrar', icono: 'language' },
+  { name: 'venta-en-linea', path: '/venta-en-linea', titulo: 'Venta en línea (página web)', capacidad: 'pagina.administrar', icono: 'language', lista: true },
   { name: 'transacciones-tarjeta', path: '/pagos/transacciones', titulo: 'Transacciones con tarjeta', capacidad: 'pago.ver', icono: 'credit-card-outline', lista: true },
   { name: 'cobros-por-enlace', path: '/pagos/enlaces', titulo: 'Cobros por enlace', capacidad: 'pago.enlace', icono: 'link', lista: true },
   { name: 'chat', path: '/chat/:canal(\\d+)?', titulo: 'Mensajes', icono: 'chat-outline', lista: true },
