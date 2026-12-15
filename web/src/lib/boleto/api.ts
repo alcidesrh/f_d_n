@@ -12,3 +12,7 @@ export const revertirBoleto = (id: number) => http.post<{ id: number; estado: st
 export const enviarBoletoPorCorreo = (id: number, correo: string) => http.post<{ correo: string }>(`${BASE}/${id}/correo`, { correo })
 /** PDF del boleto (lleva el Bearer, por eso no es un enlace). */
 export const fetchBoletoPdf = (id: number) => blob(`${BASE}/${id}/pdf`)
+
+/** El pasajero se presentó: usa el chequeo de la salida (`/api/abordaje/salidas/{id}/chequeo`, ADR-032). */
+export const chequearBoletos = (salidaId: number, seleccion: { si: number[]; no: number[] }) =>
+  http.post<{ chequeados: number; cancelados: number }>(`/abordaje/salidas/${salidaId}/chequeo`, seleccion)
