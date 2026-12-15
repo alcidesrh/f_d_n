@@ -107,8 +107,8 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'cobros-por-enlace', path: '/pagos/enlaces', titulo: 'Cobros por enlace', capacidad: 'pago.enlace', icono: 'link' },
   { name: 'chat', path: '/chat/:canal(\\d+)?', titulo: 'Mensajes', icono: 'chat-outline' },
   { name: 'correo', path: '/correo/:correo(\\d+)?', titulo: 'Correo', icono: 'mail-outline' },
-  { name: 'entity-list', path: '/lista/:entity?', titulo: 'Lista', recurso: { parametro: 'entity', operacion: 'ver', selector: 'config.editar' }, icono: 'list' },
-  { name: 'entity-form', path: '/form/:entity/:id?', titulo: 'Formulario', recurso: { parametro: 'entity', operacion: 'editar', registro: 'id' }, icono: 'edit-outline' },
+  { name: 'entity-list', path: '/lista/:entity?', titulo: 'Lista', recurso: { parametro: 'entity', operacion: 'ver', selector: 'config.editar' }, icono: 'list', lista: true },
+  { name: 'entity-form', path: '/form/:entity/:id?', titulo: 'Formulario', recurso: { parametro: 'entity', operacion: 'editar', registro: 'id' }, icono: 'edit-outline', lista: true },
 ]
 
 const porNombre = new Map(PANTALLAS.map((p) => [p.name, p]))
