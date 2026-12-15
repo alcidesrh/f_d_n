@@ -185,6 +185,7 @@
   const bitacoraDe = $derived(entidad?.name === 'Salida' ? ('salida' as const) : entidad?.name === 'BoletoAsiento' ? ('boleto' as const) : null)
   const puedeSuplantar = $derived(acceso.puede('iam.suplantar'))
   const verAccesos = $derived(acceso.puede('iam.ver'))
+  const puedeConfigurar = $derived(acceso.puede('config.editar'))
 
   async function eliminar() {
     const e = entidad
@@ -283,6 +284,7 @@
       <div class="flex items-center gap-2">
         {#if esUsuario && verAccesos}<Boton variante="quieto" icono="shield-person-outline" href="/configuracion/accesos">¿Quién puede?</Boton>{/if}
         {#if entidad?.name === 'Role' && verAccesos}<Boton variante="quieto" icono="badge-outline" href="/configuracion/roles">Editar roles y capacidades</Boton>{/if}
+        {#if entidad && puedeConfigurar}<a href="/configuracion/entidades/{slug}" class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Configurar columnas y formulario" title="Configurar columnas y formulario"><Icono nombre="tune" /></a>{/if}
         {#if filtrables.length}
           <Boton variante={vista.filtrosAbiertos ? 'normal' : 'quieto'} icono="filter-list" onclick={() => (vista.filtrosAbiertos = !vista.filtrosAbiertos)}>
             Filtros{#if activos}<span class="ml-1 rounded-full bg-tinta px-1.5 text-xs text-papel">{activos}</span>{/if}

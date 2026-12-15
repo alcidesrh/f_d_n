@@ -35,7 +35,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'mi-cuenta', path: '/mi-cuenta', titulo: 'Mi cuenta', icono: 'account-circle-outline', lista: true },
   { name: 'form_build', path: '/form/build', titulo: 'Constructor de formularios', capacidad: 'config.editar', icono: 'dynamic-form-outline' },
   { name: 'administracion', path: '/administracion', titulo: 'Administración', icono: 'admin-panel-settings-outline', lista: true },
-  { name: 'entity-config', path: '/configuracion/entidades/:entidad', titulo: 'Configuración de entidades', capacidad: 'config.editar', icono: 'tune' },
+  { name: 'entity-config', path: '/configuracion/entidades/:entidad', titulo: 'Configuración de entidades', capacidad: 'config.editar', icono: 'tune', lista: true },
   { name: 'metadata-publicacion', path: '/configuracion/publicacion', titulo: 'Publicación de la configuración', capacidad: 'config.editar', icono: 'publish', lista: true },
   { name: 'administracion-programador', path: '/administracion/programador', titulo: 'Programador de tareas', capacidad: 'config.editar', icono: 'schedule-outline', lista: true },
   { name: 'administracion-sincronizacion', path: '/administracion/sincronizacion', titulo: 'Migración y sincronización', capacidad: 'config.editar', icono: 'sync', lista: true },
