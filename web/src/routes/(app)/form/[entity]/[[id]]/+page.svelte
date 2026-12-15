@@ -21,6 +21,18 @@
   import Boton from '#lib/ui/Boton.svelte'
   import Campo from '#lib/ui/Campo.svelte'
   import Confirmar from '#lib/ui/Confirmar.svelte'
+  import Segmentado from '#lib/ui/Segmentado.svelte'
+  import SaldoAgencia from '#lib/agencia/SaldoAgencia.svelte'
+  import Croquis from '#lib/croquis/Croquis.svelte'
+  import EditorCroquis from '#lib/croquis/EditorCroquis.svelte'
+  import { busIdNumerico, fetchCroquis, guardarCroquis, guardarPendiente, recuperarPendiente } from '#lib/croquis/api.ts'
+  import type { ElementoCroquis } from '#lib/dominio/croquis/types.ts'
+
+  /** Secciones de algunos catálogos además de sus campos, cada una en su pestaña. */
+  const EXTRAS: Record<string, Array<{ id: string; nombre: string }>> = {
+    Agencia: [{ id: 'saldo', nombre: 'Saldo' }],
+    Bus: [{ id: 'croquis', nombre: 'Croquis' }],
+  }
 
   const slug = $derived(page.params.entity ?? '')
   const nombre = $derived(entidadDeSlug(slug))
@@ -43,12 +55,21 @@
   let guardando = $state(false)
   let borrar = $state(false)
   let saliendo = false
+  let pestana = $state('datos')
+  /** El croquis del bus: lo cargado y cómo va en el editor. */
+  let croquisInicial = $state.raw<ElementoCroquis[] | null>(null)
+  let croquis = $state.raw<{ croquis: ElementoCroquis[]; errores: boolean; modificado: boolean } | null>(null)
+  let croquisError = $state('')
+  let croquisRecuperado = $state(false)
   let pedido = 0
 
   const puedeEditar = $derived(entidad ? acceso.puedeRecurso(entidad.name, 'editar') && Boolean((duena ?? entidad)[modo === 'crear' ? 'create' : 'update']) : false)
   const puedeBorrar = $derived(entidad && modo === 'editar' ? opcionesDelListado(duena ?? entidad, null, { editar: true, eliminar: acceso.puedeRecurso(entidad.name, 'eliminar') }).eliminar : false)
   const catalogo = $derived(humanizar(nombre))
-  const cambiado = $derived(JSON.stringify(valores) !== originales)
+  const extras = $derived(entidad ? (EXTRAS[entidad.name] ?? []) : [])
+  const conCroquis = $derived(extras.some((x) => x.id === 'croquis'))
+  const idNumerico = $derived(id ? busIdNumerico(iri || id) : null)
+  const cambiado = $derived(JSON.stringify(valores) !== originales || (conCroquis && !!croquis?.modificado))
 
   $effect(() => {
     const n = nombre
@@ -64,6 +85,10 @@
     errores = {}
     entidad = null
     duena = null
+    pestana = 'datos'
+    croquisInicial = croquis = null
+    croquisError = ''
+    croquisRecuperado = false
     try {
       await esquema.asegurar()
       const e = esquema.buscar(n)
@@ -110,11 +135,28 @@
       valores = v
       originales = JSON.stringify(v)
       nombreRegistro = registro ? etiqueta(registro.label ?? registro.nombre) : ''
+      if (EXTRAS[e.name]?.some((x) => x.id === 'croquis')) void cargarCroquis(i ? busIdNumerico(suIri || i) : null, mio)
     } catch (err) {
       if (mio !== pedido) return
       error = err instanceof HttpError && err.status === 403 ? 'Tu usuario no puede abrir este registro.' : textoDeError(err)
     } finally {
       if (mio === pedido) cargando = false
+    }
+  }
+
+  async function cargarCroquis(bus: number | null, mio = pedido) {
+    croquisError = ''
+    const pendiente = bus === null ? null : recuperarPendiente(bus)
+    if (pendiente || bus === null) {
+      croquisRecuperado = !!pendiente
+      croquisInicial = pendiente ?? []
+      return
+    }
+    try {
+      const c = await fetchCroquis(bus)
+      if (mio === pedido) croquisInicial = c
+    } catch (err) {
+      if (mio === pedido) croquisError = `No se pudo cargar el croquis: ${textoDeError(err)}`
     }
   }
 
@@ -132,22 +174,48 @@
     errores = validar(campos, valores)
     errorGuardar = ''
     if (Object.keys(errores).length) {
-      document.getElementById(`campo-${Object.keys(errores)[0]}`)?.focus()
+      pestana = 'datos'
+      queueMicrotask(() => document.getElementById(`campo-${Object.keys(errores)[0]}`)?.focus())
+      return
+    }
+    if (conCroquis && puedeEditar && (croquisError || croquis?.errores)) {
+      pestana = 'croquis'
+      errorGuardar = croquisError ? 'El croquis no se cargó: el bus no se puede guardar sin él.' : 'El croquis tiene errores, marcados en rojo: corrígelos antes de guardar.'
       return
     }
     guardando = true
     try {
       const input = aEntrada(campos, $state.snapshot(valores) as Record<string, unknown>, modo)
-      if (modo === 'crear') await crearRegistro(e, input)
-      else await guardarRegistro(e, { ...input, id: iri })
+      const guardado = modo === 'crear' ? await crearRegistro(e, input) : await guardarRegistro(e, { ...input, id: iri })
       olvidarOpciones(e.name)
       if (entidad && entidad !== e) olvidarOpciones(entidad.name)
       originales = JSON.stringify(valores)
+      if (conCroquis && croquis && (croquis.modificado || modo === 'crear') && croquis.croquis.length) {
+        const bus = busIdNumerico(String(guardado.id ?? iri))
+        try {
+          croquisInicial = await guardarCroquis(bus, croquis.croquis)
+          croquisRecuperado = false
+        } catch (err) {
+          if (modo === 'crear') {
+            // El bus ya existe: se pasa a su edición sin perder el croquis.
+            guardarPendiente(bus, croquis.croquis)
+            avisos.error(`El bus se agregó, pero su croquis no se guardó: ${textoDeError(err)}`)
+            saliendo = true
+            await goto(`/form/${slug}/${bus}`)
+          } else {
+            pestana = 'croquis'
+            errorGuardar = `Los datos del bus se guardaron, pero el croquis no: ${textoDeError(err)}`
+          }
+          return
+        }
+      }
       avisos.exito(modo === 'crear' ? 'Registro agregado.' : 'Cambios guardados.')
       if (otro) {
         const v = valoresIniciales(campos, null)
         valores = v
         originales = JSON.stringify(v)
+        if (conCroquis) croquisInicial = []
+        pestana = 'datos'
         document.getElementById(`campo-${campos[0]?.nombre}`)?.focus()
       } else {
         saliendo = true
@@ -192,7 +260,7 @@
 
 <svelte:window onbeforeunload={alSalirDeLaPagina} />
 
-<div class="@container mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pt-5 pb-6 lg:px-8">
+<div class="@container mx-auto flex w-full {pestana === 'croquis' ? 'max-w-7xl' : 'max-w-4xl'} flex-col gap-5 px-4 pt-5 pb-6 lg:px-8">
   <header class="flex flex-col gap-1">
     <a href="/lista/{slug}" class="text-sm text-tinta-2 hover:text-jade">{catalogo}</a>
     <h1 class="letrero text-3xl font-bold">
@@ -211,7 +279,10 @@
     {#if campos.length === 0}
       <p class="text-tinta-2">Este catálogo no tiene campos para editar.</p>
     {:else}
-      <form id="form-entidad" novalidate onsubmit={(e) => (e.preventDefault(), guardar())}>
+      {#if extras.length}
+        <Segmentado etiqueta="Qué ver del registro" class="self-start" opciones={[{ id: 'datos', nombre: 'Datos' }, ...extras]} valor={pestana} onelegir={(p) => (pestana = p)} />
+      {/if}
+      <form id="form-entidad" class:hidden={pestana !== 'datos'} novalidate onsubmit={(e) => (e.preventDefault(), guardar())}>
         <fieldset disabled={!puedeEditar} class="grid grid-cols-1 gap-x-6 gap-y-5 rounded-lg border border-linea bg-papel p-5 @2xl:grid-cols-2">
           <legend class="sr-only">Datos del registro</legend>
           {#each campos as c (c.nombre)}
@@ -222,6 +293,30 @@
           {#if campos.some((c) => c.requerido)}<p class="text-xs text-tinta-3 @2xl:col-span-2">* Obligatorio</p>{/if}
         </fieldset>
       </form>
+      {#if conCroquis}
+        <section class:hidden={pestana !== 'croquis'} aria-label="Croquis del bus">
+          {#if croquisError}
+            <div class="flex flex-wrap items-center gap-3 rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">
+              <span class="flex-1">{croquisError}</span>
+              <Boton tam="sm" variante="quieto" onclick={() => cargarCroquis(idNumerico)}>Reintentar</Boton>
+            </div>
+          {:else if croquisInicial === null}
+            <div class="h-96 animate-pulse rounded-lg bg-realce" aria-hidden="true"></div>
+          {:else if puedeEditar}
+            {#if croquisRecuperado}<p class="mb-3 rounded-md bg-ambar-suave p-3 text-sm text-ambar">Este croquis no llegó a guardarse. Revísalo y vuelve a guardar.</p>{/if}
+            <EditorCroquis inicial={croquisInicial} busId={idNumerico} oncambio={(c) => (croquis = c)} />
+          {:else if croquisInicial.length}
+            <div class="rounded-lg border border-linea bg-papel p-5"><Croquis elementos={croquisInicial} /></div>
+          {:else}
+            <p class="rounded-lg border border-dashed border-linea-2 p-8 text-center text-sm text-tinta-2">Este bus todavía no tiene croquis.</p>
+          {/if}
+        </section>
+      {/if}
+      {#if extras.some((x) => x.id === 'saldo')}
+        <section class:hidden={pestana !== 'saldo'} aria-label="Saldo de la agencia">
+          <SaldoAgencia agenciaId={modo === 'editar' ? idNumerico : null} />
+        </section>
+      {/if}
       {#if errorGuardar}<p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{errorGuardar}</p>{/if}
     {/if}
   {/if}
@@ -229,7 +324,7 @@
 
 {#if entidad && !error && !cargando && campos.length}
   <div class="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-linea bg-papel/95 backdrop-blur lg:bottom-0 lg:pb-[env(safe-area-inset-bottom)]" role="toolbar" aria-label="Acciones del registro">
-    <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-3 lg:px-8">
+    <div class="mx-auto flex {pestana === 'croquis' ? 'max-w-7xl' : 'max-w-4xl'} flex-wrap items-center justify-between gap-2 px-4 py-3 lg:px-8">
       <div>
         {#if puedeBorrar}<Boton variante="peligro" icono="delete-outline" disabled={guardando} onclick={() => (borrar = true)}>Eliminar</Boton>{/if}
       </div>
