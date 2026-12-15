@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui'
+  import { goto } from '$app/navigation'
   import { apariencia, type Modo } from '#lib/estado/apariencia.svelte.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
@@ -25,7 +26,7 @@
         <p class="font-medium">{nombre}</p>
         {#if acceso.estacionTrabajo}<p class="text-sm text-tinta-3">{acceso.estacionTrabajo.nombre}</p>{/if}
       </div>
-      <DropdownMenu.Item class={item} onSelect={() => (location.href = '/mi-cuenta')}>
+      <DropdownMenu.Item class={item} onSelect={() => void goto('/mi-cuenta')}>
         <Icono nombre="account-circle-outline" tam={19} />Mi cuenta
       </DropdownMenu.Item>
       {#if acceso.estaciones.length > 1 && !acceso.datos?.agencia}
