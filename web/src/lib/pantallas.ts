@@ -83,7 +83,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'agencia-resultado', path: '/agencia/resultado', titulo: 'Venta', capacidad: 'venta.vender', lista: true },
   { name: 'agencia-ventas', path: '/agencia/ventas', titulo: 'Ventas', capacidad: 'venta.vender', lista: true },
   { name: 'agencia-deposito', path: '/agencia/deposito', titulo: 'Registrar depósito', capacidad: 'agencia.depositar', lista: true },
-  { name: 'inventario', path: '/inventario', titulo: 'Inventario', capacidad: ['inventario.ver', 'inventario.mover', 'inventario.ajustar', 'inventario.articulos'], icono: 'inventory-2-outline' },
+  { name: 'inventario', path: '/inventario', titulo: 'Inventario', capacidad: ['inventario.ver', 'inventario.mover', 'inventario.ajustar', 'inventario.articulos'], icono: 'inventory-2-outline', lista: true },
   { name: 'seguimiento-reproducir', path: '/seguimiento/reproducir', titulo: 'Reproducir trayectorias GPS', capacidad: 'salida.ver', icono: 'replay', lista: true },
   { name: 'salidas-programar', path: '/salidas/programar', titulo: 'Programar salidas', capacidad: 'salida.crear', icono: 'event-repeat-outline', lista: true },
   { name: 'salida-traslado', path: '/salidas/:id(\\d+)/traslado', titulo: 'Traslado de boletos', capacidad: 'salida.editar', icono: 'swap-horiz', lista: true },
