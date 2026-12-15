@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => {
       sveltekit({
         adapter: adapter({ fallback: 'index.html', precompress: false, strict: false }),
         compilerOptions: { runes: true },
+        // Lo registra `lib/pwa/app.svelte.ts`, que avisa de las versiones nuevas en vez de recargar.
+        serviceWorker: { register: false },
       }),
     ],
     server: {

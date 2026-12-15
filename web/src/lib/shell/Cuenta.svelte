@@ -4,6 +4,7 @@
   import { apariencia, type Modo } from '#lib/estado/apariencia.svelte.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
+  import { appInstalable } from '#lib/pwa/app.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
 
   const nombre = $derived(sesion.user ?? '')
@@ -32,6 +33,11 @@
       {#if acceso.estaciones.length > 1 && !acceso.datos?.agencia}
         <DropdownMenu.Item class={item} onSelect={() => (acceso.eligiendoEstacion = true)}>
           <Icono nombre="storefront-outline" tam={19} />Cambiar de estación
+        </DropdownMenu.Item>
+      {/if}
+      {#if appInstalable.puedeInstalar}
+        <DropdownMenu.Item class={item} onSelect={() => void appInstalable.instalar()}>
+          <Icono nombre="install-mobile" tam={19} />Instalar la app
         </DropdownMenu.Item>
       {/if}
       <DropdownMenu.Separator class="my-1.5 h-px bg-linea" />

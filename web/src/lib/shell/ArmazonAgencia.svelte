@@ -9,6 +9,7 @@
   import { onMount } from 'svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
   import { chat } from '#lib/chat/estado.svelte.ts'
+  import { push } from '#lib/pwa/push.svelte.ts'
   import Insignia from '#lib/chat/Insignia.svelte'
   import { ventaAgencia } from '#lib/agencia/app/venta.svelte.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
@@ -35,7 +36,7 @@
 
   onMount(() => {
     void ventaAgencia.cargarContexto()
-    void chat.iniciar()
+    void chat.iniciar().then(() => push.alEntrar())
     const alVolver = () => document.visibilityState === 'visible' && void ventaAgencia.cargarContexto()
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)

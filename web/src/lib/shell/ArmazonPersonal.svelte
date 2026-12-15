@@ -27,6 +27,7 @@
   import IndicadorSincronizacion from '#lib/shell/IndicadorSincronizacion.svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
   import { chat } from '#lib/chat/estado.svelte.ts'
+  import { push } from '#lib/pwa/push.svelte.ts'
   import AvisoCorreo from '#lib/correo/AvisoCorreo.svelte'
   import { correo } from '#lib/correo/estado.svelte.ts'
   import { metadata } from '#lib/entidades/metadata.svelte.ts'
@@ -53,7 +54,7 @@
 
   onMount(() => {
     void menus.cargar()
-    void chat.iniciar()
+    void chat.iniciar().then(() => push.alEntrar())
     void correo.iniciar()
     metadata.iniciar()
     void iniciarActividad()

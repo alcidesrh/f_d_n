@@ -17,7 +17,10 @@
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Campo from '#lib/ui/Campo.svelte'
+  import { esAppNativa } from '#lib/pwa/nativo.ts'
+  import { push } from '#lib/pwa/push.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
+  import Interruptor from '#lib/ui/Interruptor.svelte'
   import { control } from '#lib/ui/estilos.ts'
 
   let cuenta = $state.raw<Cuenta | null>(null)
@@ -135,6 +138,30 @@
   $effect(() => {
     if (activa === 'notificaciones' && !reportes) void cargarReportes()
   })
+  $effect(() => {
+    if (activa === 'notificaciones') void push.revisar().catch(() => undefined)
+  })
+
+  // Los mensajes del chat con la app cerrada, en este equipo.
+  let cambiandoPush = $state(false)
+  async function alternarPush(activar: boolean) {
+    cambiandoPush = true
+    try {
+      if (!activar) await push.desactivar()
+      else if ((await push.activar()) === 'activas') avisos.exito('Notificaciones activadas en este dispositivo.')
+    } catch (err) {
+      avisos.error(textoDeError(err) || 'No se pudieron cambiar las notificaciones.')
+    } finally {
+      cambiandoPush = false
+    }
+  }
+  const textoPush = $derived(
+    push.estado === 'bloqueadas'
+      ? esAppNativa()
+        ? 'Están bloqueadas para esta app: permítalas en los ajustes del teléfono.'
+        : 'El navegador las tiene bloqueadas para este sitio: permítalas en su configuración.'
+      : 'Avisa quién escribe y el inicio del mensaje aunque la app esté cerrada. Se desactivan al cerrar sesión.',
+  )
   async function cargarReportes() {
     errorReportes = ''
     try {
@@ -246,6 +273,17 @@
             <div class="flex justify-end"><Boton type="submit" variante="principal" ocupado={cambiando}>Cambiar contraseña</Boton></div>
           </form>
         {:else if activa === 'notificaciones'}
+          <div class="mb-6 border-b border-linea pb-6">
+            {#if push.estado === 'no-disponible'}
+              <p class="text-sm text-tinta-3">Este navegador no puede mostrar los mensajes del chat con la app cerrada.</p>
+            {:else}
+              <Interruptor activo={push.estado === 'activas'} deshabilitado={push.estado === 'bloqueadas' || cambiandoPush} oncambio={alternarPush}>
+                <span class="font-medium">Mensajes del chat en este dispositivo</span>
+              </Interruptor>
+              <p class="mt-1 max-w-prose pl-11 text-sm {push.estado === 'bloqueadas' ? 'text-ambar' : 'text-tinta-2'}">{textoPush}</p>
+            {/if}
+          </div>
+          <h3 class="mb-3 font-medium">Reportes programados</h3>
           {#if errorReportes}
             <p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{errorReportes}</p>
           {:else if !reportes}

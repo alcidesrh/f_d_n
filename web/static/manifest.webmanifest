@@ -1,0 +1,23 @@
+{
+  "name": "Fuentes del Norte",
+  "short_name": "FDN",
+  "description": "Venta de boletos, salidas y mensajes del personal de Transportes Fuentes del Norte.",
+  "lang": "es",
+  "id": "/",
+  "start_url": "/chat",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1e2a2f",
+  "background_color": "#f2f4f3",
+  "icons": [
+    { "src": "/pwa/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/pwa/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/pwa/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Inicio", "url": "/" },
+    { "name": "Venta", "url": "/venta" },
+    { "name": "Boletos", "url": "/boletos" },
+    { "name": "Salidas", "url": "/salidas" }
+  ]
+}
