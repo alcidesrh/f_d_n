@@ -236,7 +236,7 @@
                   <button type="button" class="rounded p-0.5 text-tinta-3 hover:text-rojo disabled:opacity-50" aria-label="Quitar {campo}" disabled={!maximo} onclick={() => f?.camposExtra.splice(i, 1)}><Icono nombre="close" tam={14} /></button>
                 </span>
               {/each}
-              <input id="bd-campos" class="min-w-32 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-tinta-3" placeholder={maximo ? 'Escribí el nombre y Enter' : 'Solo en nivel máximo'} disabled={!maximo} bind:value={campoExtra} onkeydown={agregarCampo} />
+              <input id="bd-campos" class="min-w-32 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-tinta-3" placeholder={maximo ? 'Escribe el nombre y pulsa Enter' : 'Solo en nivel máximo'} disabled={!maximo} bind:value={campoExtra} onkeydown={agregarCampo} />
             </div>
             <p class="text-sm text-tinta-3">En nivel máximo se guardan los campos de la lista base ({config.catalogo.camposBase.length}) más estos. Contraseñas, tokens y tarjetas nunca se guardan.</p>
           </div>
@@ -270,7 +270,7 @@
               {:else}
                 <label for="bd-opcion" class="sr-only">{nombreTipo(tipo)}</label>
                 <select id="bd-opcion" class={estiloSeleccion} value={elegido?.id ?? ''} onchange={(e) => (elegido = opcionesDe(tipo).find((o) => o.id === Number(e.currentTarget.value)) ?? null)}>
-                  <option value="" disabled>Elegí {nombreTipo(tipo).toLowerCase()}…</option>
+                  <option value="" disabled>Elige {nombreTipo(tipo).toLowerCase()}…</option>
                   {#each opcionesDe(tipo) as o (o.id)}<option value={o.id}>{o.nombre}</option>{/each}
                 </select>
               {/if}

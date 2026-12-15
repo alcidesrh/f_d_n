@@ -49,7 +49,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'configuracion-bitacora-diaria', path: '/configuracion/bitacora-diaria', titulo: 'Configuración de la bitácora diaria', capacidad: 'bitacora.configurar', icono: 'settings-outline', lista: true },
   { name: 'configuracion-suplantacion', path: '/configuracion/suplantacion', titulo: 'Suplantación de usuarios', capacidad: 'iam.suplantar', icono: 'supervisor-account-outline', lista: true },
   { name: 'bitacora-diaria', path: '/auditoria/bitacora-diaria', titulo: 'Bitácora diaria de usuarios', capacidad: 'bitacora.usuarios', icono: 'history', lista: true },
-  { name: 'mensajes-predeterminados', path: '/configuracion/mensajes-predeterminados', titulo: 'Mensajes predeterminados', capacidad: 'chat.predeterminados', icono: 'quickreply-outline' },
+  { name: 'mensajes-predeterminados', path: '/configuracion/mensajes-predeterminados', titulo: 'Mensajes predeterminados', capacidad: 'chat.predeterminados', icono: 'quickreply-outline', lista: true },
   { name: 'acceso-usuario', path: '/configuracion/usuarios/:id(-?\\d+)/accesos', titulo: 'Accesos del usuario', capacidad: 'iam.ver', icono: 'key-outline' },
   { name: 'venta', path: '/venta', titulo: 'Venta de boletos', capacidad: 'venta.vender', icono: 'confirmation-number-outline', lista: true },
   { name: 'boletos', path: '/boletos', titulo: 'Boletos', capacidad: 'boleto.ver', icono: 'receipt-outline', lista: true },
