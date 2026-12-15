@@ -143,3 +143,24 @@
     transition: none;
   }
 }
+
+/* El número de tarifas de un trayecto, a medio camino de su tramo. */
+.tarifa-numero {
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--jade);
+  color: var(--sobre-jade, #fff);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tarifa-numero:hover {
+  filter: brightness(1.1);
+}
