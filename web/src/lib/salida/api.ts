@@ -4,14 +4,19 @@ import type {
   Calendario,
   CambioSalida,
   DetalleSalida,
+  Esquema,
+  EsquemaPayload,
   OpcionesSalidas,
   PaginaSalidas,
+  ProgramacionPayload,
   Propagacion,
   ResultadoOperacion,
+  ResultadoProgramacion,
   RutaOpcion,
   SalidaFila,
   SalidaRef,
   TipoManifiesto,
+  VistaPrevia,
 } from '#lib/dominio/salida/types.ts'
 
 const BASE = '/gestion-salidas'
@@ -19,6 +24,13 @@ const BASE = '/gestion-salidas'
 export const fetchSalidas = (query: string, silent = false) => http.get<PaginaSalidas>(`${BASE}?${query}`, { silent })
 export const fetchCalendario = (query: string, silent = false) => http.get<Calendario>(`${BASE}/calendario?${query}`, { silent })
 export const fetchOpciones = () => http.get<OpcionesSalidas>(`${BASE}/opciones`)
+/** Lo que haría «Crear» con este formulario, sin crear nada (ADR-024). */
+export const vistaPrevia = (p: ProgramacionPayload) => http.post<VistaPrevia>(`${BASE}/programacion/vista-previa`, p, { silent: true })
+export const programar = (p: ProgramacionPayload) => http.post<ResultadoProgramacion>(`${BASE}/programacion`, p)
+export const fetchEsquemas = () => http.get<{ items: Esquema[] }>(`${BASE}/esquemas`)
+export const guardarEsquema = (id: number, e: EsquemaPayload) => request<Esquema>(`${BASE}/esquemas/${id}`, { method: 'PUT', body: e })
+export const eliminarEsquema = (id: number) => http.delete<{ id: number }>(`${BASE}/esquemas/${id}`)
+
 export const fetchPropagacion = (id: number) => http.get<Propagacion>(`${BASE}/${id}/propagacion`)
 export const editarSalida = (id: number, cambio: CambioSalida) => request<ResultadoOperacion>(`${BASE}/${id}`, { method: 'PUT', body: cambio })
 /** Pausa o reanuda la venta en todos los canales. */
