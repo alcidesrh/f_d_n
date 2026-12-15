@@ -13,7 +13,7 @@
   import { chat } from '#lib/chat/estado.svelte.ts'
   import GrupoFormulario from '#lib/chat/GrupoFormulario.svelte'
   import NuevaConversacion from '#lib/chat/NuevaConversacion.svelte'
-  import { esAppAgencia } from '#lib/dominio/apps.ts'
+  import { esAppAgencia, esAppPiloto } from '#lib/dominio/apps.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
 
@@ -25,8 +25,8 @@
   let editando = $state(false)
   let detalles = $state(false)
 
-  /** La agencia tiene su propio armazón, más angosto y con margen. */
-  const alto = esAppAgencia()
+  /** Las apps de agencias y pilotos tienen su propio armazón, más angosto y con margen. */
+  const alto = esAppAgencia() || esAppPiloto()
     ? '-mx-4 -mt-4 -mb-[calc(5rem+env(safe-area-inset-bottom))] h-[calc(100dvh-7.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]'
     : 'h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-3.5rem)]'
 
