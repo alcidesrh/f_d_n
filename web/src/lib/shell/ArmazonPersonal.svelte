@@ -24,6 +24,7 @@
   import { autorizaciones } from '#lib/autorizacion/estado.svelte.ts'
   import { ATIENDE_AFECTACIONES } from '#lib/dominio/afectacion/alertas.ts'
   import Campana from '#lib/shell/Campana.svelte'
+  import IndicadorSincronizacion from '#lib/shell/IndicadorSincronizacion.svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
   import { chat } from '#lib/chat/estado.svelte.ts'
   import AvisoCorreo from '#lib/correo/AvisoCorreo.svelte'
@@ -136,6 +137,8 @@
         <Icono nombre="menu" />
       </button>
       <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{titulo}</h1>
+
+      <IndicadorSincronizacion />
 
       {#if estacion && !acceso.datos?.agencia}
         <button
