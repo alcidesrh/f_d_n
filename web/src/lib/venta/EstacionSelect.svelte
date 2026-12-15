@@ -3,12 +3,13 @@
   import { seleccion } from '#lib/ui/estilos.ts'
 
   type Estacion = { id: number; nombre: string; departamento?: string | null }
-  let { valor, estaciones, propio = null, vacio = 'Todas', id, oncambio }: {
+  let { valor, estaciones, propio = null, vacio = 'Todas', id, deshabilitado = false, oncambio }: {
     valor: number | null
     estaciones: Estacion[]
     propio?: string | null
     vacio?: string
     id?: string
+    deshabilitado?: boolean
     oncambio: (id: number | null) => void
   } = $props()
 
@@ -22,7 +23,7 @@
   })
 </script>
 
-<select {id} class={seleccion} value={valor ?? ''} onchange={(e) => oncambio(e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
+<select {id} class={seleccion} disabled={deshabilitado} value={valor ?? ''} onchange={(e) => oncambio(e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
   <option value="">{vacio}</option>
   {#each grupos as [dep, lista] (dep)}
     {#if grupos.length > 1}
