@@ -28,6 +28,7 @@
   import { chat } from '#lib/chat/estado.svelte.ts'
   import AvisoCorreo from '#lib/correo/AvisoCorreo.svelte'
   import { correo } from '#lib/correo/estado.svelte.ts'
+  import { metadata } from '#lib/entidades/metadata.svelte.ts'
   import Insignia from '#lib/chat/Insignia.svelte'
   import Icono from '#lib/ui/Icono.svelte'
 
@@ -52,6 +53,7 @@
     void menus.cargar()
     void chat.iniciar()
     void correo.iniciar()
+    metadata.iniciar()
     void autorizaciones.cargarResumen()
     const quitarMenus = acceso.alCambiar(() => void menus.cargar())
     const quitarCarga = alCambiarCarga((c) => (cargando = c))
@@ -65,6 +67,7 @@
     document.addEventListener('visibilitychange', alVolver)
     return () => {
       correo.detener()
+      metadata.detener()
       quitarMenus()
       quitarCarga()
       document.removeEventListener('visibilitychange', alVolver)

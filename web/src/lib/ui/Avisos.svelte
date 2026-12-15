@@ -10,7 +10,10 @@
   {#each avisos.lista as a (a.id)}
     <div class="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-md bg-asfalto px-4 py-3 text-[#E4EAEA] shadow-lg ring-1 ring-white/10" role={a.tono === 'error' ? 'alert' : 'status'}>
       <Icono nombre={ICONO[a.tono]} class="{TONO[a.tono]} mt-0.5 brightness-125" />
-      <p class="flex-1">{a.texto}</p>
+      <p class="flex-1 whitespace-pre-line">{a.texto}</p>
+      {#if a.accion}
+        <button class="-my-1 shrink-0 rounded px-2 py-1 text-sm font-semibold text-jade brightness-125 hover:bg-white/10" onclick={() => (avisos.cerrar(a.id), a.accion?.hacer())}>{a.accion.texto}</button>
+      {/if}
       <button class="-my-1 -mr-2 grid size-8 place-items-center rounded text-[#A9B5B7] hover:text-white" aria-label="Cerrar aviso" onclick={() => avisos.cerrar(a.id)}>
         <Icono nombre="close" tam={18} />
       </button>

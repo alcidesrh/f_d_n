@@ -33,7 +33,11 @@
   import { esquema } from '#lib/entidades/esquema.svelte.ts'
   import SelectorRelacion from '#lib/entidades/SelectorRelacion.svelte'
   import { guardarVista, vistaDe, type VistaListado } from '#lib/entidades/vistas.ts'
+  import BitacoraDialogo from '#lib/bitacora/BitacoraDialogo.svelte'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
+  import CambiarClave from '#lib/usuario/CambiarClave.svelte'
+  import EliminarUsuario from '#lib/usuario/EliminarUsuario.svelte'
+  import Suplantar from '#lib/usuario/Suplantar.svelte'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Confirmar from '#lib/ui/Confirmar.svelte'
@@ -55,6 +59,8 @@
   let cargando = $state(false)
   let error = $state('')
   let borrando = $state.raw<Fila | null>(null)
+  /** Acción propia abierta sobre una fila (usuarios: contraseña y suplantar; salidas y boletos: bitácora). */
+  let accion = $state.raw<{ tipo: 'clave' | 'suplantar' | 'bitacora'; fila: Fila } | null>(null)
   let ocupado = $state(false)
   let buscarCatalogo = $state('')
   let pedido = 0
@@ -175,6 +181,10 @@
   const idDe = (f: Fila) => String(f.id ?? '')
   const numeroDe = (f: Fila) => idDe(f).split('/').pop() ?? ''
   const enlaceEditar = (f: Fila) => `/form/${slug}/${numeroDe(f)}`
+  const esUsuario = $derived(entidad?.name === 'Usuario')
+  const bitacoraDe = $derived(entidad?.name === 'Salida' ? ('salida' as const) : entidad?.name === 'BoletoAsiento' ? ('boleto' as const) : null)
+  const puedeSuplantar = $derived(acceso.puede('iam.suplantar'))
+  const verAccesos = $derived(acceso.puede('iam.ver'))
 
   async function eliminar() {
     const e = entidad
@@ -212,6 +222,14 @@
 {/snippet}
 
 {#snippet acciones(f: Fila)}
+  {#if esUsuario}
+    {#if verAccesos}<a href="/configuracion/usuarios/{numeroDe(f)}/accesos" class="grid size-9 place-items-center rounded-md text-tinta-2 hover:bg-realce hover:text-tinta" aria-label="Accesos: roles y alcance" title="Accesos: roles y alcance"><Icono nombre="shield-person-outline" tam={20} /></a>{/if}
+    {#if permisos.editar}<button type="button" class="grid size-9 place-items-center rounded-md text-tinta-2 hover:bg-realce hover:text-tinta" aria-label="Cambiar contraseña" title="Cambiar contraseña" onclick={() => (accion = { tipo: 'clave', fila: f })}><Icono nombre="password" tam={20} /></button>{/if}
+    {#if puedeSuplantar}<button type="button" class="grid size-9 place-items-center rounded-md text-tinta-2 hover:bg-realce hover:text-tinta" aria-label="Entrar como este usuario" title="Entrar como este usuario" onclick={() => (accion = { tipo: 'suplantar', fila: f })}><Icono nombre="switch-account" tam={20} /></button>{/if}
+  {/if}
+  {#if bitacoraDe}
+    <button type="button" class="grid size-9 place-items-center rounded-md text-tinta-2 hover:bg-realce hover:text-tinta" aria-label="Bitácora" title="Bitácora" onclick={() => (accion = { tipo: 'bitacora', fila: f })}><Icono nombre="history" tam={20} /></button>
+  {/if}
   {#if permisos.editar}
     <a href={enlaceEditar(f)} class="grid size-9 place-items-center rounded-md text-tinta-2 hover:bg-realce hover:text-tinta" aria-label="Editar" title="Editar"><Icono nombre="edit-outline" tam={20} /></a>
   {/if}
@@ -263,6 +281,8 @@
         {/if}
       </div>
       <div class="flex items-center gap-2">
+        {#if esUsuario && verAccesos}<Boton variante="quieto" icono="shield-person-outline" href="/configuracion/accesos">¿Quién puede?</Boton>{/if}
+        {#if entidad?.name === 'Role' && verAccesos}<Boton variante="quieto" icono="badge-outline" href="/configuracion/roles">Editar roles y capacidades</Boton>{/if}
         {#if filtrables.length}
           <Boton variante={vista.filtrosAbiertos ? 'normal' : 'quieto'} icono="filter-list" onclick={() => (vista.filtrosAbiertos = !vista.filtrosAbiertos)}>
             Filtros{#if activos}<span class="ml-1 rounded-full bg-tinta px-1.5 text-xs text-papel">{activos}</span>{/if}
@@ -429,7 +449,17 @@
   {/if}
 </div>
 
-{#if borrando && entidad}
+{#if accion?.tipo === 'clave'}
+  <CambiarClave usuario={accion.fila} oncerrar={() => (accion = null)} />
+{:else if accion?.tipo === 'suplantar'}
+  <Suplantar usuario={accion.fila} oncerrar={() => (accion = null)} />
+{:else if accion?.tipo === 'bitacora' && bitacoraDe}
+  <BitacoraDialogo tipo={bitacoraDe} id={Number(numeroDe(accion.fila))} oncerrar={() => (accion = null)} />
+{/if}
+
+{#if borrando && esUsuario}
+  <EliminarUsuario usuario={borrando} oncerrar={() => (borrando = null)} onlisto={() => ((borrando = null), olvidarOpciones('Usuario'), cargar())} />
+{:else if borrando && entidad}
   <Confirmar titulo="¿Eliminar este registro?" accion="Eliminar" variante="peligro" {ocupado} onaceptar={eliminar} oncerrar={() => (borrando = null)}>
     <p>Se elimina <strong class="text-tinta">{textoDeCelda(entidad, borrando, columnas[0]?.campo ?? 'id') || `el registro ${numeroDe(borrando)}`}</strong> de {titulo.toLowerCase()}. No se puede deshacer.</p>
   </Confirmar>
