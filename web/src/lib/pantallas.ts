@@ -60,7 +60,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'encomienda-pendientes-envio', path: '/encomiendas/pendientes-envio', titulo: 'Encomiendas pendientes de envío', capacidad: 'encomienda.ver', icono: 'pending-actions', lista: true },
   { name: 'encomienda-especiales', path: '/encomiendas/especiales', titulo: 'Encomiendas especiales', capacidad: 'encomienda.especiales', icono: 'star-outline', lista: true },
   { name: 'salidas', path: '/salidas', titulo: 'Salidas', capacidad: 'salida.ver', icono: 'departure-board-outline', lista: true },
-  { name: 'ayuda', path: '/ayuda/:guia?', titulo: 'Ayuda', icono: 'help-outline' },
+  { name: 'ayuda', path: '/ayuda/:guia?', titulo: 'Ayuda', icono: 'help-outline', lista: true },
   { name: 'manual', path: '/manual/:id(\\d+)?', titulo: 'Manual de uso', icono: 'menu-book-outline' },
   { name: 'manual-editar', path: '/manual/editar/:id(\\d+)?', titulo: 'Editar el manual', capacidad: 'manual.editar', icono: 'edit-note' },
   { name: 'autorizaciones', path: '/autorizaciones', titulo: 'Autorizaciones', icono: 'verified-user-outline', lista: true },

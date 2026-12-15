@@ -12,7 +12,8 @@
   import { acceso } from '#lib/estado/acceso.svelte.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { destinoDeItem, menus } from '#lib/estado/menus.svelte.ts'
-  import { rutasParaSincronizar } from '#lib/pantallas.ts'
+  import { resolver, rutasParaSincronizar } from '#lib/pantallas.ts'
+  import { clavesDeRuta } from '#lib/dominio/ayuda/reglas.ts'
   import Buscador from '#lib/shell/Buscador.svelte'
   import Cuenta from '#lib/shell/Cuenta.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
@@ -40,6 +41,12 @@
   const cabecera = $derived(menus.areas.topbar_right.flatMap((m) => m.items).filter((i) => destinoDeItem(i)))
   const titulo = $derived(page.data.pantalla?.titulo ?? '')
   const estacion = $derived(acceso.estacionTrabajo)
+  /** La ayuda de la pantalla actual (la clave más específica); desde la ayuda misma, todas las guías. */
+  const destinoAyuda = $derived.by(() => {
+    const actual = resolver(page.url.pathname)
+    const clave = !actual || actual.pantalla.name === 'ayuda' ? null : clavesDeRuta(actual.pantalla.name, actual.params)[0]
+    return clave ? `/ayuda?${new URLSearchParams({ pantalla: clave })}` : '/ayuda'
+  })
 
   onMount(() => {
     void menus.cargar()
@@ -159,6 +166,9 @@
       <a href="/correo" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Correo" aria-label={correo.noLeidos ? `Correo, ${correo.noLeidos} sin leer` : 'Correo'}>
         <Icono nombre={page.url.pathname.startsWith('/correo') ? 'mail' : 'mail-outline'} />
         <Insignia n={correo.noLeidos} class="top-1 right-0.5" />
+      </a>
+      <a href={destinoAyuda} class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce sm:grid" title="Ayuda de esta pantalla" aria-label="Ayuda de esta pantalla">
+        <Icono nombre={page.url.pathname.startsWith('/ayuda') ? 'help' : 'help-outline'} />
       </a>
       <Campana />
       <Cuenta />
