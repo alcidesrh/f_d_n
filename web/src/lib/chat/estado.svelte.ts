@@ -13,6 +13,8 @@ import { autorizaciones } from '#lib/autorizacion/estado.svelte.ts'
 import { aplicarAviso, aplicarPresencia, noLeidosAvisos, ordenarBandeja, ordenarContactos, totalNoLeidos, ultimo, unir } from '#lib/dominio/chat/modelo.ts'
 import type { Aviso, Canal, Destinos, Mensaje, ModoGrupo, Perfil, Recurso, Referencia } from '#lib/dominio/chat/tipos.ts'
 import { acceso } from '#lib/estado/acceso.svelte.ts'
+import { correo } from '#lib/correo/estado.svelte.ts'
+import type { AvisoCorreo } from '#lib/dominio/correo/tipos.ts'
 import * as api from './api.ts'
 
 const RESPALDO_MS = 30_000
@@ -183,6 +185,8 @@ class Chat {
 
   async #recibir(aviso: Aviso | { tipo: string }) {
     if (!aviso || typeof aviso !== 'object') return
+    // Por el mismo tópico llegan los avisos del correo.
+    if (aviso.tipo === 'correo') return correo.alAvisar(aviso as AvisoCorreo)
     const a = aviso as Aviso
     switch (a.tipo) {
       case 'acceso':
@@ -200,7 +204,6 @@ class Chat {
       case 'cambio':
         break
       default:
-        // Otros avisos del mismo tópico (el correo) los atiende su pantalla.
         return
     }
     const despues = aplicarAviso(this.canales, a, this.yo?.id ?? null, this.#leyendo())

@@ -106,7 +106,7 @@ export const PANTALLAS: readonly Pantalla[] = [
   { name: 'transacciones-tarjeta', path: '/pagos/transacciones', titulo: 'Transacciones con tarjeta', capacidad: 'pago.ver', icono: 'credit-card-outline', lista: true },
   { name: 'cobros-por-enlace', path: '/pagos/enlaces', titulo: 'Cobros por enlace', capacidad: 'pago.enlace', icono: 'link', lista: true },
   { name: 'chat', path: '/chat/:canal(\\d+)?', titulo: 'Mensajes', icono: 'chat-outline', lista: true },
-  { name: 'correo', path: '/correo/:correo(\\d+)?', titulo: 'Correo', icono: 'mail-outline' },
+  { name: 'correo', path: '/correo/:correo(\\d+)?', titulo: 'Correo', icono: 'mail-outline', lista: true },
   { name: 'entity-list', path: '/lista/:entity?', titulo: 'Lista', recurso: { parametro: 'entity', operacion: 'ver', selector: 'config.editar' }, icono: 'list', lista: true },
   { name: 'entity-form', path: '/form/:entity/:id?', titulo: 'Formulario', recurso: { parametro: 'entity', operacion: 'editar', registro: 'id' }, icono: 'edit-outline', lista: true },
 ]

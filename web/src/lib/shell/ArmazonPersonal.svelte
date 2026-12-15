@@ -25,6 +25,8 @@
   import Campana from '#lib/shell/Campana.svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
   import { chat } from '#lib/chat/estado.svelte.ts'
+  import AvisoCorreo from '#lib/correo/AvisoCorreo.svelte'
+  import { correo } from '#lib/correo/estado.svelte.ts'
   import Insignia from '#lib/chat/Insignia.svelte'
   import Icono from '#lib/ui/Icono.svelte'
 
@@ -42,6 +44,7 @@
   onMount(() => {
     void menus.cargar()
     void chat.iniciar()
+    void correo.iniciar()
     void autorizaciones.cargarResumen()
     const quitarMenus = acceso.alCambiar(() => void menus.cargar())
     const quitarCarga = alCambiarCarga((c) => (cargando = c))
@@ -54,6 +57,7 @@
     const alVolver = () => document.visibilityState === 'visible' && void acceso.cargar()
     document.addEventListener('visibilitychange', alVolver)
     return () => {
+      correo.detener()
       quitarMenus()
       quitarCarga()
       document.removeEventListener('visibilitychange', alVolver)
@@ -152,6 +156,10 @@
         <Icono nombre={page.url.pathname.startsWith('/chat') ? 'chat' : 'chat-outline'} />
         <Insignia n={chat.noLeidos} class="top-1 right-0.5" />
       </a>
+      <a href="/correo" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Correo" aria-label={correo.noLeidos ? `Correo, ${correo.noLeidos} sin leer` : 'Correo'}>
+        <Icono nombre={page.url.pathname.startsWith('/correo') ? 'mail' : 'mail-outline'} />
+        <Insignia n={correo.noLeidos} class="top-1 right-0.5" />
+      </a>
       <Campana />
       <Cuenta />
     </header>
@@ -195,6 +203,7 @@
 
 <Buscador bind:abierto={buscando} />
 <AvisoEntrante />
+<AvisoCorreo />
 <AlertasDialogo />
 <EstacionDialogo />
 <PedirAutorizacion />
