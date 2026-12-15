@@ -29,6 +29,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': alBackend,
         '/graphql': alBackend,
+        '/mapas': alBackend,
         '/.well-known/mercure': { ...alBackend, ws: false },
       },
     },
