@@ -7,7 +7,7 @@ services:
       APP_SECRET: ${APP_SECRET}
       DEFAULT_URI: https://fdn2.duckdns.org
       MERCURE_PUBLIC_URL: https://fdn2.duckdns.org/.well-known/mercure
-      TRUSTED_HOSTS: ^(localhost|fdn2\.duckdns\.org)$$|backend$$
+      TRUSTED_HOSTS: ^(localhost|fdn2|fdn3\.duckdns\.org)$$|backend$$
       # La misma instancia que en prod: la principal del legado (ADR-084).
       SINCRONIZACION_INSTANCIA: vps
   worker:

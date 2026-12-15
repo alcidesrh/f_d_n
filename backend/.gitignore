@@ -23,6 +23,10 @@
 /public/pagina/
 ###< pagina ###
 
+###> web: build de web/ (frontend nuevo) ###
+/public/web/
+###< web ###
+
 ###> proyecto: archivo generado ###
 /config/reference.php
 ###< proyecto: archivo generado ###

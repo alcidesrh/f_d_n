@@ -100,7 +100,7 @@ prod-build: prod-env ## Construye las imágenes de producción y levanta el stac
 
 # El código va montado desde este checkout (compose.prod.yaml), no dentro de la imagen:
 # un cambio de PHP es un reinicio y uno del frontend, un build en el host.
-.PHONY: deploy reiniciar front pagina vendor imagen migraciones
+.PHONY: deploy reiniciar front pagina web vendor imagen migraciones
 PROD_PHP = backend worker worker-pesadas programador
 
 # `set -e`: si un paso falla (pull, build, migración), el deploy se detiene antes de los siguientes y no reinicia PHP con código viejo.
@@ -145,6 +145,9 @@ PROD_DOMINIO = $(patsubst https://%,%,$(firstword $(shell sed -n 's/^SERVER_NAME
 
 pagina: ## Compila la página web pública en backend/public/pagina
 	cd pagina && $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
+
+web: ## Compila el frontend nuevo (web/) en backend/public/web; lo sirve Caddy en fdn3.duckdns.org
+	cd web && npm install && npm run build
 
 vendor: prod-env ## Instala las dependencias de PHP en backend/vendor (tras cambiar composer.lock)
 	$(DOCKER) run --rm -v $(CURDIR)/backend:/app -w /app composer:2 install --no-interaction --no-progress --no-scripts --ignore-platform-reqs

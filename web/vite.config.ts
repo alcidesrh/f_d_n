@@ -2,6 +2,10 @@ import { sveltekit } from '@sveltejs/kit/vite'
 import adapter from '@sveltejs/adapter-static'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
+import { fileURLToPath } from 'node:url'
+
+/** Caddy sirve la salida desde el backend (`/app/public/web`, `make web`). */
+const salida = fileURLToPath(new URL('../backend/public/web', import.meta.url))
 
 /**
  * La app es una SPA: Caddy la sirve como archivos estáticos y todo lo demás
@@ -18,7 +22,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       sveltekit({
-        adapter: adapter({ fallback: 'index.html', precompress: false, strict: false }),
+        adapter: adapter({ pages: salida, assets: salida, fallback: 'index.html', precompress: false, strict: false }),
         compilerOptions: { runes: true },
         // Lo registra `lib/pwa/app.svelte.ts`, que avisa de las versiones nuevas en vez de recargar.
         serviceWorker: { register: false },
