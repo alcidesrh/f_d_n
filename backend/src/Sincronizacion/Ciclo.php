@@ -9,11 +9,13 @@ use App\Sincronizacion\Legado\ImportadorLegado;
 use App\Sincronizacion\Legado\Instancias;
 use App\Sincronizacion\Nuevo\ClientesLocales;
 use App\Sincronizacion\Nuevo\ExportadorCambios;
+use App\Venta\Agencia\SaldoAgencia;
 use Doctrine\DBAL\Connection;
 
 /**
  * Una vuelta de la sincronización (ADR-042): trae lo que cambió en el legado,
- * lleva lo que quedó pendiente de aquí y limpia. Lo corre cada minuto la
+ * lleva lo que quedó pendiente de aquí, iguala el saldo de las agencias con
+ * el de allá (ADR-087) y limpia. Lo corre cada minuto la
  * tarea `sincronizar_legado` del programador (ADR-044); `app:sincronizar`, una
  * vez a mano. Con el interruptor apagado no hace nada.
  *
@@ -31,6 +33,7 @@ class Ciclo
         private readonly ApartadosLegado $apartados,
         private readonly Instancias $instancias,
         private readonly Connection $db,
+        private readonly SaldoAgencia $saldos,
     ) {}
 
     /** @return array<string, mixed>|null el resumen, o null si está apagada */
@@ -47,6 +50,7 @@ class Ciclo
             $this->locales->realinear();
             $resumen["legado"] = $this->importador->procesar();
             $resumen["nuevo"] = $this->exportador->procesar();
+            $resumen["saldosAgencia"] = $this->saldos->igualar();
             $this->apartados->limpiar();
             if ($this->instancias->esPrincipal() && array_sum($purga = $this->instancias->purgar()) > 0) {
                 $resumen["instancias"] = $purga;

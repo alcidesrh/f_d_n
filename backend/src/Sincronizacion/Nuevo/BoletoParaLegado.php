@@ -33,6 +33,8 @@ final readonly class BoletoParaLegado
         public ?int $usuario,
         public ?string $observacion,
         public ?string $reasignadoDe,
+        /** La agencia que lo cobra de su saldo allá (voucher de agencia, ADR-087); su estación del legado. */
+        public ?int $agencia = null,
     ) {}
 
     /**
@@ -47,6 +49,8 @@ final readonly class BoletoParaLegado
             return null;
         }
 
+        $tipoDocumento = Traduccion::tipoDocumentoBoleto($venta->getCanal(), $venta->isCortesia());
+
         return new self(
             clave: $clave,
             salidaLegado: (int) $salida->getLegacyId(),
@@ -57,13 +61,14 @@ final readonly class BoletoParaLegado
             comprador: (int) ($venta->getCliente()?->getId() ?? $b->getCliente()->getId()),
             estado: Traduccion::estadoBoleto($b->getEstado()),
             precio: (int) ($b->getPrecio()?->getAmount() ?? 0),
-            tipoDocumento: Traduccion::tipoDocumentoBoleto($venta->getCanal(), $venta->isCortesia()),
+            tipoDocumento: $tipoDocumento,
             tipoPago: Traduccion::tipoPagoBoleto($venta->getCanal(), $venta->getTipoPago()?->getId()),
             moneda: $venta->getMoneda()?->getId(),
             estacion: $venta->getCanal() === CanalVenta::AGENCIA ? $venta->getAgencia()?->getId() : $venta->getEstacion()?->getId(),
             usuario: $venta->getUsuario()?->getId(),
             observacion: $b->getObservacion(),
             reasignadoDe: $reasignadoDe,
+            agencia: $tipoDocumento === Traduccion::DOCUMENTO_VOUCHER_AGENCIA ? $venta->getAgencia()?->getId() : null,
         );
     }
 }

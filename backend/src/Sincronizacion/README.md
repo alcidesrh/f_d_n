@@ -7,7 +7,8 @@ mientras las estaciones se mudan. Diseño y límites: [ADR-042](../../../docs/ar
 | --- | --- |
 | `Interruptor` | Encender / apagar (`sync_estado`, copiado a `sync_config` del legado) y el estado del indicador. |
 | `Nuevo/VigilanteCambios` | Listener del flush: lleva al legado lo que cambia aquí (el asiento, antes del commit). |
-| `Nuevo/EscritorLegado` | Escribe en SQL Server: boletos, estados, clientes, facturas, encomiendas. |
+| `Nuevo/EscritorLegado` | Escribe en SQL Server: boletos, estados, clientes, facturas, encomiendas. Lo de agencia, con su `boleto_voucher_agencia` y descontado del saldo de la agencia allá; al anular, lo devuelve (ADR-087). |
+| `Nuevo/SaldoAgenciaLegado`, `Nuevo/CobroAgencia` | El saldo de las agencias es el del legado (ADR-087): `SaldoAgencia` iguala el de aquí con él antes de moverlo y en cada ciclo; de qué bolsa (saldo o bonificación) sale cada voucher. |
 | `Nuevo/FacturaParaLegado` | Cómo queda allá la factura de una venta de varios boletos: una `factura_generada` por boleto, el total solo en la del de menor id, `boletos_ticket`; anulaciones y reasignaciones; rellena la factura pendiente con que se escribió el boleto. |
 | `Nuevo/AltaCliente`, `Nuevo/IdCliente` | Un cliente nuevo se crea primero en el legado y toma su id. |
 | `Nuevo/ClientesLocales` | Los clientes creados con la sincronización apagada: al encender se llevan allá y pasan a su id. |
@@ -16,7 +17,7 @@ mientras las estaciones se mudan. Diseño y límites: [ADR-042](../../../docs/ar
 | `Legado/Importacion/` | El motor que escribe aquí una salida del legado con su árbol (bus, ruta, boletos, ventas, facturas, encomiendas) y los puestos y alcances de sus usuarios. Era `App\Migration`; la migración masiva ya se hizo y se quitó (ADR-056). |
 | `Legado/ApartadosLegado` | Aparta aquí lo que el legado está por vender (`/api/sincronizacion/legado/*`). |
 | `Legado/PrecomprasAnuladas` | Las precompras de la página vieja que el legado anuló no se guardan aquí: borra las que llegan y, con `app:sincronizacion:borrar-precompras --aplicar`, las de antes (ADR-042 §6.1). |
-| `Ciclo`, `Conciliador` | La vuelta de cada minuto y la comparación de un día. |
+| `Ciclo`, `Conciliador` | La vuelta de cada minuto (trae, lleva, iguala el saldo de las agencias) y la comparación de un día. |
 | `BarrerSalidasLegado` | Cada 30 minutos, las salidas del legado que faltan aquí: las trae y deja anotadas las que no pudo. |
 | `Legado/Instancias` | Las instancias de FDN que leen el legado (ADR-084): cuál es la principal, si esta puede sincronizar, latido, alta, baja y purga. `ConexionLegado` no deja escribir allá a quien no es la principal (`NoEsPrincipal`). |
 | `Legado/sql/*.sql` | Tablas `sync_*` del legado (`instalar.sql`) y sus triggers (`triggers.sql`). |
@@ -95,6 +96,8 @@ Administración › Sistema › «Migración y sincronización» (`/administraci
    WHERE v.canal = 'web' AND b.legacy_id IS NOT NULL;
   ```
   El ciclo los lleva (primero los boletos y luego sus facturas).
+- **Venta de agencia rechazada** (ADR-087): «Saldo de la agencia insuficiente» es el saldo del legado (saldo y bonificación; cada boleto sale entero de una de las dos); «Su usuario no está en el sistema anterior» pide un usuario de agencia migrado o `SINCRONIZACION_USUARIO_LEGADO`; «Esta salida no está en el sistema anterior» es una salida creada aquí. «Acredite el depósito allá» / «haga el ajuste allá»: mientras el legado lleve el saldo, depósitos y ajustes se hacen en él y aquí se ven en el siguiente ciclo (ajuste «Igualado con el saldo del sistema anterior.»).
+- **«Los boletos agencia deben tener definido el voucher»** al anular o editar en el legado un boleto de agencia escrito antes del ADR-087 (sin voucher): anularlo aquí, en FDN. Los escritos desde entonces llevan voucher, pero el legado tampoco los anula (trigger 51001): también se anulan aquí, y el voucher se anula y devuelve solo.
 - **Indicador ámbar o rojo**: `bin/console app:sincronizacion:interruptor` muestra el último ciclo, su error y lo pendiente; `SELECT * FROM sync_cambio WHERE procesado_en IS NULL` (aquí) y `SELECT * FROM sync_cola WHERE instancia = 'vps' AND procesado IS NULL` (legado) muestran cada cambio con su error.
 - **«No es la principal del legado»** (`NoEsPrincipal`): esta instancia no tiene «solo traer» y la principal es otra. En la laptop falta `SINCRONIZACION_SOLO_TRAER=1`; en la VPS, `instalar-legado --tomar-principal` la vuelve principal.
 - **«El legado tiene la versión N y este código espera la M»**: instalar desde la principal (N menor) o actualizar el código de esta instancia (N mayor).

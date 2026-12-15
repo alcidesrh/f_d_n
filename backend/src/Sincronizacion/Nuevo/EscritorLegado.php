@@ -10,15 +10,20 @@ use App\Entity\Enum\ModalidadEncomienda;
 use App\Entity\Enum\OperacionEncomienda;
 use App\Sincronizacion\Legado\ConexionLegado;
 use App\Venta\Excepcion\AsientosNoDisponibles;
+use App\Venta\Excepcion\SaldoInsuficiente;
+use App\Venta\Excepcion\VentaRechazada;
 use App\Venta\Facturacion\CertificadorSimulado;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Money\Currency;
+use Money\Money;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Escribe en el legado lo que se hace aquí (ADR-042): boletos (verificando
  * que el asiento siga libre allá), sus cambios de estado, clientes,
- * encomiendas y los datos de la factura electrónica.
+ * encomiendas y los datos de la factura electrónica. Lo que vende una
+ * agencia se cobra allá, de su saldo, con un voucher por boleto (ADR-087).
  *
  * Todo lo que escribe lleva `identificador_web` con el prefijo `FDN:`: así la
  * importación no lo trae de vuelta y la conciliación encuentra lo que quedó
@@ -60,6 +65,7 @@ class EscritorLegado
      * @return array<string, int> clave → id del boleto en el legado
      *
      * @throws AsientosNoDisponibles si el legado ya los vendió
+     * @throws SaldoInsuficiente     si lo de una agencia no alcanza con su saldo allá (`cobrarAgencias`)
      */
     public function ocupar(array $boletos, array $liberados = []): array
     {
@@ -73,11 +79,15 @@ class EscritorLegado
             foreach ($boletos as $b) {
                 $porSalida[$b->salidaLegado][] = $b;
             }
+            $asientos = [];
             foreach ($porSalida as $salida => $deSalida) {
-                $asientos = $this->asientosLibres($salida, array_map(static fn(BoletoParaLegado $b) => $b->asiento, $deSalida), $liberados);
+                $asientos[$salida] = $this->asientosLibres($salida, array_map(static fn(BoletoParaLegado $b) => $b->asiento, $deSalida), $liberados);
+            }
+            $vouchers = $this->cobrarAgencias($boletos);
+            foreach ($porSalida as $salida => $deSalida) {
                 foreach ($deSalida as $b) {
                     try {
-                        $ids[$b->clave] = $this->insertarBoleto($b, $asientos[$b->asiento]);
+                        $ids[$b->clave] = $this->insertarBoleto($b, $asientos[$salida][$b->asiento], $vouchers[$b->clave] ?? null);
                     } catch (\PDOException $e) {
                         // El índice único del legado (salida, asiento, estado): otro lo ocupó.
                         if (str_contains($e->getMessage(), "CUSTOM_IDX_BOLETO_SALIDA_ASIENTO_ESTADO")) {
@@ -96,15 +106,20 @@ class EscritorLegado
     /**
      * Cambia el estado de un boleto del legado y lo anota en su bitácora.
      * Si el nuevo estado vuelve a ocupar el asiento (revertir una
-     * cancelación), primero comprueba que siga libre allá.
+     * cancelación), primero comprueba que siga libre allá. Si lo anula y
+     * tiene voucher de agencia, anula el voucher y le devuelve el importe a
+     * la agencia (ADR-087).
+     *
+     * @param ?int $reintegro centavos que se le devolvieron aquí a la agencia (el precio
+     *                        del boleto); sin él, el importe del voucher
      *
      * @throws AsientosNoDisponibles
      */
-    public function cambiarEstado(string $legacyId, int $estado, ?int $usuario, string $descripcion): void
+    public function cambiarEstado(string $legacyId, int $estado, ?int $usuario, string $descripcion, ?int $reintegro = null): void
     {
-        $this->legado->transaccion(function () use ($legacyId, $estado, $usuario, $descripcion) {
+        $this->legado->transaccion(function () use ($legacyId, $estado, $usuario, $descripcion, $reintegro) {
             $actual = $this->legado->fila(
-                "SELECT b.id, b.estado_id, b.salida_id, ba.numero FROM boleto b WITH (UPDLOCK)
+                "SELECT b.id, b.estado_id, b.salida_id, b.voucher_agencia_id, ba.numero FROM boleto b WITH (UPDLOCK)
                    LEFT JOIN bus_asiento ba ON ba.id = b.asiento_bus_id WHERE b.id = :id",
                 ["id" => $legacyId],
             ) ?? throw new \RuntimeException("El boleto {$legacyId} no está en el legado.");
@@ -120,7 +135,116 @@ class EscritorLegado
                 ["estado" => $estado, "usuario" => $usuarioLegado, "id" => $legacyId],
             );
             $this->bitacoraBoleto((int) $legacyId, $estado, $usuarioLegado, $descripcion);
+            if ($estado === Traduccion::estadoBoleto(EstadoBoletoAsiento::ANULADO) && $actual["voucher_agencia_id"] !== null) {
+                $this->anularVoucher((int) $actual["voucher_agencia_id"], $usuarioLegado, $reintegro);
+            }
         });
+    }
+
+    /**
+     * Cobra en el legado lo que venden las agencias, como él: un
+     * `boleto_voucher_agencia` por boleto y su importe descontado del saldo
+     * de la agencia (`estacion.agencia_saldo`, o de la bonificación si el
+     * saldo no alcanza: `CobroAgencia`), con la fila de la agencia bloqueada
+     * hasta el commit. Una reasignación lleva su voucher en cero, como allá:
+     * lo cobró el boleto del que viene. Va en la transacción de los asientos:
+     * si algo falla, allá no queda ni el cobro ni el boleto.
+     *
+     * @param list<BoletoParaLegado> $boletos
+     *
+     * @return array<string, int> clave del boleto → id de su voucher
+     *
+     * @throws SaldoInsuficiente si el saldo de la agencia allá no alcanza
+     */
+    private function cobrarAgencias(array $boletos): array
+    {
+        $porAgencia = [];
+        foreach ($boletos as $b) {
+            if ($b->agencia !== null) {
+                $porAgencia[$b->agencia][] = $b;
+            }
+        }
+        ksort($porAgencia);
+        $vouchers = [];
+        $empresas = [];
+        foreach ($porAgencia as $agencia => $deAgencia) {
+            $fila = $this->legado->fila(
+                "SELECT agencia_saldo, agencia_bonificacion FROM estacion WITH (UPDLOCK) WHERE id = :id AND tipoEstacion_id = :tipo",
+                ["id" => $agencia, "tipo" => Traduccion::ESTACION_AGENCIA],
+            ) ?? throw new VentaRechazada("La agencia no está en el sistema anterior: su venta no se puede cobrar allá.", "agencia_sin_legado", 409);
+            $saldo = Traduccion::centavos($fila["agencia_saldo"]);
+            $bono = Traduccion::centavos($fila["agencia_bonificacion"]);
+            $importes = array_map(static fn(BoletoParaLegado $b) => $b->reasignadoDe === null ? $b->precio : 0, $deAgencia);
+            $deBono = CobroAgencia::repartir($saldo, $bono, $importes)
+                ?? throw SaldoInsuficiente::para(new Money(array_sum($importes), new Currency($this->sigla($deAgencia[0]->moneda))), $saldo + $bono);
+
+            $descuento = ["saldo" => 0, "bono" => 0];
+            foreach ($deAgencia as $i => $b) {
+                $usuario = $this->usuario($b->usuario)
+                    ?? throw new VentaRechazada("Su usuario no está en el sistema anterior, donde se cobra el saldo de la agencia: no puede vender por ahora.", "usuario_sin_legado", 409);
+                $moneda = $b->moneda ?? Traduccion::GTQ;
+                $empresas[$b->salidaLegado] ??= $this->legado->valor("SELECT empresa_id FROM salida WHERE id = :id", ["id" => $b->salidaLegado]);
+                $vouchers[$b->clave] = $this->legado->insertar("boleto_voucher_agencia", [
+                    "empresa_id" => $empresas[$b->salidaLegado],
+                    "moneda_id" => $moneda,
+                    "tipo_cambio_id" => $this->tipoCambio($moneda) ?? throw new \RuntimeException("El legado no tiene tipo de cambio para la moneda {$moneda}."),
+                    "usuario_id" => $usuario,
+                    "estacion_id" => $agencia,
+                    "bono" => $deBono[$i],
+                    "importeTotal" => Traduccion::quetzales($importes[$i]),
+                    "fecha" => new \DateTimeImmutable(),
+                ]);
+                $descuento[$deBono[$i] ? "bono" : "saldo"] += $importes[$i];
+            }
+            if ($descuento["saldo"] + $descuento["bono"] > 0) {
+                $this->legado->ejecutar(
+                    "UPDATE estacion SET agencia_saldo = agencia_saldo - CAST(:saldo AS DECIMAL(10, 2)),
+                            agencia_bonificacion = agencia_bonificacion - CAST(:bono AS DECIMAL(10, 2))
+                      WHERE id = :id",
+                    ["saldo" => Traduccion::quetzales($descuento["saldo"]), "bono" => Traduccion::quetzales($descuento["bono"]), "id" => $agencia],
+                );
+            }
+        }
+
+        return $vouchers;
+    }
+
+    /**
+     * Anula el voucher de agencia de un boleto que se anula y devuelve el
+     * importe a la bolsa de la que salió (saldo o bonificación), como el
+     * legado. Uno ya anulado no se toca: repetirlo no devuelve dos veces.
+     *
+     * @param ?int $reintegro lo devuelto aquí; sin él, el importe del voucher
+     */
+    private function anularVoucher(int $voucher, ?int $usuario, ?int $reintegro): void
+    {
+        $v = $this->legado->fila(
+            "SELECT estacion_id, bono, importeTotal FROM boleto_voucher_agencia WITH (UPDLOCK) WHERE id = :id AND fecha_anulacion IS NULL",
+            ["id" => $voucher],
+        );
+        if ($v === null) {
+            return;
+        }
+        $this->legado->ejecutar(
+            "UPDATE boleto_voucher_agencia SET fecha_anulacion = GETDATE(), usuario_anulacion_id = :usuario WHERE id = :id",
+            ["usuario" => $usuario, "id" => $voucher],
+        );
+        $importe = $reintegro ?? Traduccion::centavos($v["importeTotal"]);
+        if ($importe > 0) {
+            $bolsa = (bool) (int) $v["bono"] ? "agencia_bonificacion" : "agencia_saldo";
+            $this->legado->ejecutar(
+                "UPDATE estacion SET {$bolsa} = {$bolsa} + CAST(:importe AS DECIMAL(10, 2)) WHERE id = :id",
+                ["importe" => Traduccion::quetzales($importe), "id" => $v["estacion_id"]],
+            );
+        }
+    }
+
+    /** Código ISO de una moneda de aquí (los ids son los del legado); sin ella, quetzales. */
+    private function sigla(?int $moneda): string
+    {
+        $sigla = $moneda === null ? false : $this->db->fetchOne("SELECT sigla FROM moneda WHERE id = :id", ["id" => $moneda]);
+
+        return is_string($sigla) && strlen($sigla) === 3 ? strtoupper($sigla) : "GTQ";
     }
 
     /**
@@ -171,7 +295,8 @@ class EscritorLegado
         return $asientos;
     }
 
-    private function insertarBoleto(BoletoParaLegado $b, int $asientoBus): int
+    /** @param ?int $voucher su `boleto_voucher_agencia` si lo cobró una agencia (el legado lo exige a esos boletos) */
+    private function insertarBoleto(BoletoParaLegado $b, int $asientoBus, ?int $voucher = null): int
     {
         $usuario = $this->usuario($b->usuario);
         $precio = Traduccion::quetzales($b->precio);
@@ -179,7 +304,7 @@ class EscritorLegado
         // El legado exige tarifa y tipo de cambio a todo boleto que no sea cortesía
         // (sin ellos no deja anularlo ni editarlo); la cortesía no puede tenerlos.
         $cortesia = $b->tipoDocumento === Traduccion::DOCUMENTO_CORTESIA;
-        $id = $this->legado->insertar("boleto", [
+        $datos = [
             "identificador_web" => Traduccion::PREFIJO . $b->clave,
             "asiento_bus_id" => $asientoBus,
             "revendidoEnEstacion" => false,
@@ -202,7 +327,11 @@ class EscritorLegado
             "estacion_creacion_id" => $b->estacion,
             "fecha_creacion" => new \DateTimeImmutable(),
             "usuario_creacion_id" => $usuario,
-        ]);
+        ];
+        if ($voucher !== null) {
+            $datos["voucher_agencia_id"] = $voucher;
+        }
+        $id = $this->legado->insertar("boleto", $datos);
         $this->bitacoraBoleto($id, $b->estado, $usuario, "Emitido en FDN.");
         if ($b->tipoDocumento === Traduccion::DOCUMENTO_FACTURA && $b->reasignadoDe === null) {
             $this->facturaPendiente($id, $b->salidaLegado, $b->estacion, $b->usuario, $moneda);

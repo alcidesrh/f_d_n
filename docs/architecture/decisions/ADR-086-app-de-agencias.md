@@ -27,7 +27,7 @@ Las agencias venden boletos sobre todo en la calle, de pie y con el teléfono. L
 
 ### Venta
 
-- Usa la API de venta que ya existe (`/api/venta/*`, canal agencia): salidas del día sin estación (por la hora del origen), croquis, ocupación, cotización y registro. Cobra del saldo de la agencia y no lleva factura electrónica, como en la web.
+- Usa la API de venta que ya existe (`/api/venta/*`, canal agencia): salidas del día sin estación (por la hora del origen), croquis, ocupación, cotización y registro. Cobra del saldo de la agencia y no lleva factura electrónica, como en la web. Mientras conviven los dos sistemas, ese saldo es el del legado y la venta se cobra allá con su voucher (ADR-087).
 - **Salidas**: solo las de sus rutas (o la elegida), sin canceladas, terminadas ni con la venta pausada (ADR-080), por hora. Cada fila: hora, ruta con los nombres de las estaciones (sin siglas, recortada si no cabe), asientos libres y precio desde; arriba, el día con «Ida y vuelta» al lado y la ruta debajo, a lo ancho; las que ya salieron, llenas o sin tarifa se ven apagadas (`core/agencia/appVenta.ts`).
 - **Trayecto**: el del viaje de la lista (de punta a punta de la ruta) o el completo.
 - **Ida y vuelta**: después de los asientos de la ida se elige el regreso (la ruta inversa: origen y destino cambiados) en su propio día, no antes del de la ida, y tantos asientos como en la ida. Se registran como dos ventas, cada una con su clave de idempotencia; si el regreso falla, la ida queda vendida y al reintentar no se repite.
