@@ -29,6 +29,7 @@
   import AvisoCorreo from '#lib/correo/AvisoCorreo.svelte'
   import { correo } from '#lib/correo/estado.svelte.ts'
   import { metadata } from '#lib/entidades/metadata.svelte.ts'
+  import { detenerActividad, iniciarActividad, navegar as anotarNavegacion } from '#lib/actividad/captura.ts'
   import Insignia from '#lib/chat/Insignia.svelte'
   import Icono from '#lib/ui/Icono.svelte'
 
@@ -54,6 +55,7 @@
     void chat.iniciar()
     void correo.iniciar()
     metadata.iniciar()
+    void iniciarActividad()
     void autorizaciones.cargarResumen()
     const quitarMenus = acceso.alCambiar(() => void menus.cargar())
     const quitarCarga = alCambiarCarga((c) => (cargando = c))
@@ -68,6 +70,7 @@
     return () => {
       correo.detener()
       metadata.detener()
+      detenerActividad()
       quitarMenus()
       quitarCarga()
       document.removeEventListener('visibilitychange', alVolver)
@@ -89,7 +92,10 @@
     avisosVistos = n
   })
 
-  afterNavigate(() => (menuAbierto = false))
+  afterNavigate(() => {
+    menuAbierto = false
+    anotarNavegacion(page.url.pathname, page.data.pantalla?.titulo)
+  })
 
   function teclas(e: KeyboardEvent) {
     const escribiendo = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')
