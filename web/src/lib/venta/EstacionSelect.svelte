@@ -2,7 +2,7 @@
   /** Estaciones agrupadas por departamento; el propio primero. */
   import { seleccion } from '#lib/ui/estilos.ts'
 
-  type Estacion = { id: number; nombre: string; departamento: string | null }
+  type Estacion = { id: number; nombre: string; departamento?: string | null }
   let { valor, estaciones, propio = null, vacio = 'Todas', id, oncambio }: {
     valor: number | null
     estaciones: Estacion[]

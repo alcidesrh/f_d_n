@@ -13,7 +13,7 @@
 
   let { tipo, id, oncerrar, navegador }: { tipo: TipoBitacora; id: number; oncerrar: () => void; navegador?: Snippet } = $props()
 
-  const TITULOS: Record<TipoBitacora, string> = { salida: 'Salida', boleto: 'Boleto', encomienda: 'Encomienda', usuario: 'Accesos del usuario', rol: 'Rol', autorizacion: 'Autorización' }
+  const TITULOS: Record<TipoBitacora, string> = { salida: 'de la salida', boleto: 'del boleto', encomienda: 'de la encomienda', usuario: 'de los accesos del usuario', rol: 'del rol', autorizacion: 'de la autorización' }
   const formato = new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Guatemala' })
 
   let bitacora = $state<Bitacora | null>(null)
@@ -31,7 +31,7 @@
   })
 </script>
 
-<Dialogo titulo="Bitácora del {TITULOS[tipo].toLowerCase()} {id}" ancho="md" bind:abierto={() => true, (x) => !x && oncerrar()}>
+<Dialogo titulo="Bitácora {TITULOS[tipo]} {id}" ancho="md" bind:abierto={() => true, (x) => !x && oncerrar()}>
   {#if error}
     <p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo">{error}</p>
   {:else if !bitacora}
