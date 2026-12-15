@@ -33,6 +33,8 @@ export interface Columna {
   /** Entidad de la relación, si lo es. */
   destino: string | null
   ancho: string | null
+  /** Se edita en línea: lo habilita la configuración y la mutación de actualizar acepta el campo. */
+  editable: boolean
 }
 
 /** Subselección propia de algunas relaciones, y cómo se leen. */
@@ -141,8 +143,57 @@ export function columnasDe(entidad: EntitySchema, config: CollectionFieldConfig[
       muchos: aMuchos(entidad, c.field),
       destino: f?.isRelation ? f.namedType : null,
       ancho: c.width ?? null,
+      editable: c.editable === true && editaEnLinea(entidad, c.field),
     }
   })
+}
+
+/** La mutación de actualizar acepta el campo; las relaciones a muchos van en el formulario. */
+function editaEnLinea(entidad: EntitySchema, campo: string): boolean {
+  if (campo === 'id' || !entidad.update || SOLO_LECTURA.has(entidad.name) || aMuchos(entidad, campo)) return false
+  return entidad.update.inputFields.some((i) => i.name === campo)
+}
+
+/** Alto de las filas: el que configura la entidad, o el que eligió quien mira. */
+export type Densidad = 'compacta' | 'normal' | 'holgada'
+const DENSIDADES: Record<NonNullable<ListOptions['density']>, Densidad> = { compact: 'compacta', normal: 'normal', comfortable: 'holgada' }
+export const densidadDe = (o: ListOptions | null | undefined): Densidad => (o?.density ? DENSIDADES[o.density] : 'normal')
+
+/**
+ * Selección y edición en línea: encendidas salvo que la configuración las
+ * apague. La selección solo se ofrece si hay algo que hacer con ella.
+ */
+export function capacidadesDelListado(o: ListOptions | null | undefined, hayAccionesEnBloque: boolean): { seleccionar: boolean; editarEnLinea: boolean } {
+  return { seleccionar: o?.selectable !== false && hayAccionesEnBloque, editarEnLinea: o?.inlineEdit !== false }
+}
+
+/** Un valor de celda igual al de antes (no se guarda): vacío es null, fechas por día, relaciones por id. */
+export function mismoValorDeCelda(antes: unknown, despues: unknown): boolean {
+  const norm = (v: unknown): unknown => {
+    if (v === undefined || v === '') return null
+    if (Array.isArray(v)) return v.map(norm).join('|')
+    if (v && typeof v === 'object') return idDeIri((v as { id?: unknown; value?: unknown }).id ?? (v as { value?: unknown }).value)
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return v.slice(0, 10)
+    if (typeof v === 'string' && v.startsWith('/api/')) return idDeIri(v)
+    return v
+  }
+  return norm(antes) === norm(despues)
+}
+
+/** Lo que se manda al guardar una celda: la relación por su IRI, la fecha por su día, el número como número. */
+export function valorEditado(entidad: EntitySchema, campo: string, v: unknown): unknown {
+  const f = entidad.fields.find((x) => x.name === campo)
+  if (v === '' || v === undefined) return null
+  if (f?.isRelation && v && typeof v === 'object') {
+    const r = v as Record<string, unknown>
+    return r.id ?? r.value ?? null
+  }
+  if (f && (f.namedType === 'Date' || f.namedType === 'DateTime') && typeof v === 'string') return v.slice(0, 10)
+  if (f && (f.namedType === 'Int' || f.namedType === 'Float') && typeof v === 'string') {
+    const n = Number(v.replace(',', '.'))
+    return Number.isFinite(n) ? (f.namedType === 'Int' ? Math.trunc(n) : n) : null
+  }
+  return v
 }
 
 const PROPS_ETIQUETA = ['label', 'nombre', 'name', 'id'] as const

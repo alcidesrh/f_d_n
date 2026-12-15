@@ -5,7 +5,7 @@ import { aFiltrosDelServidor, argsDeFiltro, columnasDe, entidadDeSlug, opcionesD
 const campo = (name: string, namedType: string, o: Partial<EntityFieldSchema> = {}): EntityFieldSchema => ({
   name, type: namedType, namedType, kind: 'SCALAR', required: false, isList: false, isRelation: false, isSubcollection: false, enumValues: [], ...o,
 })
-const arg = (name: string) => ({ name, type: 'String', namedType: 'String', required: false, isList: false })
+const arg = (name: string) => ({ name, type: 'String', namedType: 'String', kind: 'SCALAR', required: false, isList: false, isRelation: false, enumValues: [] })
 
 const bus: EntitySchema = {
   name: 'Bus', slug: 'bus', queryItem: 'bus', queryCollection: 'buses', collectionKind: 'page-connection', collectionType: null, paginationType: null,
@@ -91,4 +91,43 @@ it('slugs de entidad', () => {
   expect(entidadDeSlug('boleto-asiento')).toBe('BoletoAsiento')
   expect(entidadDeSlug('boleto_tarifa')).toBe('BoletoTarifa')
   expect(entidadDeSlug('Bus')).toBe('Bus')
+})
+
+describe('edición en línea, densidad y selección', () => {
+  const conUpdate: EntitySchema = {
+    ...bus,
+    update: { kind: 'update', field: 'updateBus', inputType: '', payloadType: '', returnsField: 'bus', inputFields: [arg('placa'), arg('servicios'), arg('empresa')] },
+  }
+  it('editable solo si lo configuran y la mutación acepta el campo', () => {
+    const cols = columnasDe(conUpdate, [
+      { field: 'placa', position: 1, editable: true },
+      { field: 'nombre', position: 2, editable: true },
+      { field: 'servicios', position: 3, editable: true },
+      { field: 'empresa', position: 4 },
+    ])
+    expect(cols.map((c) => c.editable)).toEqual([true, false, false, false])
+    expect(columnasDe(bus, [{ field: 'placa', editable: true }])[0]!.editable).toBe(false)
+  })
+  it('densidad configurada', async () => {
+    const { densidadDe } = await import('./listado.ts')
+    expect(densidadDe({ density: 'compact' })).toBe('compacta')
+    expect(densidadDe(null)).toBe('normal')
+  })
+  it('la selección necesita algo que hacer y se puede apagar', async () => {
+    const { capacidadesDelListado } = await import('./listado.ts')
+    expect(capacidadesDelListado(null, true)).toEqual({ seleccionar: true, editarEnLinea: true })
+    expect(capacidadesDelListado({ selectable: false, inlineEdit: false }, true)).toEqual({ seleccionar: false, editarEnLinea: false })
+    expect(capacidadesDelListado(null, false).seleccionar).toBe(false)
+  })
+  it('compara y prepara el valor de una celda', async () => {
+    const { mismoValorDeCelda, valorEditado } = await import('./listado.ts')
+    expect(mismoValorDeCelda('', null)).toBe(true)
+    expect(mismoValorDeCelda({ id: '/api/empresas/3' }, '/api/empresas/3')).toBe(true)
+    expect(mismoValorDeCelda('2026-01-02T10:00:00+00:00', '2026-01-02')).toBe(true)
+    expect(mismoValorDeCelda('A', 'B')).toBe(false)
+    expect(valorEditado(bus, 'asientos', '42')).toBe(42)
+    expect(valorEditado(bus, 'empresa', { id: '/api/empresas/3', label: 'X' })).toBe('/api/empresas/3')
+    expect(valorEditado(bus, 'createdAt', '2026-01-02T10:00')).toBe('2026-01-02')
+    expect(valorEditado(bus, 'placa', '')).toBeNull()
+  })
 })

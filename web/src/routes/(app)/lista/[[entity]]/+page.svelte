@@ -2,16 +2,21 @@
   /**
    * El listado de cualquier catálogo (`/lista/bus-clase`): las columnas que le
    * tocan a quien lo abre (ADR-043), con filtro por columna, orden, páginas,
-   * alta, edición y borrado según su permiso. Sin catálogo, quien configura
-   * elige cuál abrir.
+   * alta, edición y borrado según su permiso. Lo configurado decide además el
+   * alto de las filas, si se puede seleccionar para actuar sobre varios y qué
+   * columnas se editan en línea. Sin catálogo, quien configura elige cuál abrir.
    */
+  import { DropdownMenu } from 'bits-ui'
+  import { goto } from '$app/navigation'
   import { page } from '$app/state'
   import { untrack } from 'svelte'
   import { HttpError, textoDeError } from '#lib/api/http.ts'
   import { humanizar } from '#lib/dominio/entidades/formulario.ts'
   import {
     aFiltrosDelServidor,
+    capacidadesDelListado,
     columnasDe,
+    densidadDe,
     direccionDe,
     entidadDeSlug,
     filtroVacio,
@@ -22,18 +27,25 @@
     slugDeEntidad,
     TAM_PAGINA,
     TAMANOS_PAGINA,
+    mismoValorDeCelda,
     textoDeCelda,
+    valorEditado,
     type Columna,
+    type Densidad,
     type RangoFechas,
   } from '#lib/dominio/entidades/listado.ts'
   import type { CollectionPagination, EntitySchema } from '#lib/dominio/entidades/tipos.ts'
   import type { ListOptions } from '#lib/dominio/entidades/configuracion.ts'
   import { normalizar } from '#lib/dominio/texto.ts'
-  import { eliminarRegistro, fetchColeccion, fetchConfiguracion, olvidarOpciones, type Fila } from '#lib/entidades/api.ts'
+  import { eliminarRegistro, fetchColeccion, fetchConfiguracion, guardarRegistro, olvidarOpciones, type Fila } from '#lib/entidades/api.ts'
+  import EditorCelda from '#lib/entidades/EditorCelda.svelte'
   import { esquema } from '#lib/entidades/esquema.svelte.ts'
   import SelectorRelacion from '#lib/entidades/SelectorRelacion.svelte'
   import { guardarVista, vistaDe, type VistaListado } from '#lib/entidades/vistas.ts'
   import BitacoraDialogo from '#lib/bitacora/BitacoraDialogo.svelte'
+  import AnularDialogo from '#lib/boleto/AnularDialogo.svelte'
+  import { permisosBoleto } from '#lib/boleto/permisos.svelte.ts'
+  import { reimprimirBoletos } from '#lib/boleto/reimprimir.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
   import CambiarClave from '#lib/usuario/CambiarClave.svelte'
   import EliminarUsuario from '#lib/usuario/EliminarUsuario.svelte'
@@ -66,6 +78,16 @@
   let pedido = 0
   let espera: ReturnType<typeof setTimeout> | undefined
 
+  // Selección para actuar sobre varios registros a la vez.
+  let seleccionando = $state(false)
+  let elegidos = $state.raw<Set<string>>(new Set())
+  let borrandoVarios = $state(false)
+  let anulando = $state.raw<number[] | null>(null)
+  let imprimiendo = $state(false)
+  // Celda en edición (fila y campo) y la que se está guardando.
+  let editando = $state.raw<{ fila: string; campo: string } | null>(null)
+  let guardandoCelda = $state<string | null>(null)
+
   const permisos = $derived(
     entidad ? opcionesDelListado(entidad, opcionesLista, { editar: acceso.puedeRecurso(entidad.name, 'editar'), eliminar: acceso.puedeRecurso(entidad.name, 'eliminar') }) : { crear: false, editar: false, eliminar: false },
   )
@@ -74,6 +96,20 @@
   const titulo = $derived(entidad ? humanizar(entidad.name) : 'Catálogos')
   const tamanos = $derived(opcionesLista?.pageSizes?.length ? opcionesLista.pageSizes : TAMANOS_PAGINA)
   const combina = $derived(entidad?.filterArgs.some((a) => a.name === '_combinar') ?? false)
+  const esBoleto = $derived(entidad?.name === 'BoletoAsiento')
+  /** Los usuarios se borran de a uno: cada cual muestra lo que depende de él. */
+  const borraEnBloque = $derived(permisos.eliminar && entidad?.name !== 'Usuario')
+  const capacidades = $derived(capacidadesDelListado(opcionesLista, borraEnBloque || esBoleto))
+  const densidad = $derived<Densidad>(vista.densidad ?? densidadDe(opcionesLista))
+  const PADDING: Record<Densidad, string> = { compacta: 'py-1.5', normal: 'py-2.5', holgada: 'py-4' }
+  const DENSIDADES: Array<{ valor: Densidad; texto: string }> = [
+    { valor: 'compacta', texto: 'Compactas' },
+    { valor: 'normal', texto: 'Normales' },
+    { valor: 'holgada', texto: 'Holgadas' },
+  ]
+  const editaEnLinea = $derived(capacidades.editarEnLinea && permisos.editar && !seleccionando)
+  const todosEnPagina = $derived(filas.length > 0 && filas.every((f) => elegidos.has(idDe(f))))
+  const numerosElegidos = $derived([...elegidos].map((id) => Number(id.split('/').pop())).filter((n) => Number.isInteger(n) && n > 0))
 
   const catalogos = $derived.by(() => {
     const q = normalizar(buscarCatalogo.trim())
@@ -96,6 +132,9 @@
     entidad = null
     filas = []
     paginacion = null
+    seleccionando = false
+    elegidos = new Set()
+    editando = null
     try {
       await esquema.asegurar()
       if (!n) return
@@ -109,6 +148,7 @@
       entidad = e
       columnas = columnasDe(e, config?.collectionFieldConfig ?? [])
       opcionesLista = config?.listOptions ?? null
+      if (e.name === 'BoletoAsiento') void permisosBoleto.cargar()
       const v = vistaDe(e.name)
       vista = { ...v, tam: v.tam ?? opcionesLista?.pageSize ?? TAM_PAGINA, modo: v.modo ?? (opcionesLista?.filterMode === 'or' ? 'o' : 'y') }
       await cargar()
@@ -205,6 +245,81 @@
     }
   }
 
+  // Selección ---------------------------------------------------------------
+  function alternarSeleccion() {
+    seleccionando = !seleccionando
+    elegidos = new Set()
+    editando = null
+  }
+  function elegir(f: Fila, si: boolean) {
+    const n = new Set(elegidos)
+    if (si) n.add(idDe(f))
+    else n.delete(idDe(f))
+    elegidos = n
+  }
+  function elegirPagina(si: boolean) {
+    const n = new Set(elegidos)
+    for (const f of filas) si ? n.add(idDe(f)) : n.delete(idDe(f))
+    elegidos = n
+  }
+
+  /** Uno a uno: un registro con dependencias no frena al resto; los que fallan quedan elegidos. */
+  async function eliminarElegidos() {
+    const e = entidad
+    if (!e) return
+    ocupado = true
+    const fallidos = new Set<string>()
+    let ultimo = ''
+    for (const id of elegidos) {
+      try {
+        await eliminarRegistro(e, id)
+      } catch (err) {
+        fallidos.add(id)
+        ultimo = textoDeError(err)
+      }
+    }
+    const hechos = elegidos.size - fallidos.size
+    olvidarOpciones(e.name)
+    elegidos = fallidos
+    ocupado = false
+    borrandoVarios = false
+    if (hechos) avisos.exito(hechos === 1 ? 'Registro eliminado.' : `${hechos} registros eliminados.`)
+    if (fallidos.size) avisos.error(`${fallidos.size === 1 ? 'Uno no se pudo eliminar' : `${fallidos.size} no se pudieron eliminar`}: ${ultimo}`)
+    await cargar()
+  }
+
+  async function reimprimir() {
+    imprimiendo = true
+    try {
+      const n = await reimprimirBoletos(numerosElegidos)
+      avisos.exito(n === 1 ? 'Ticket enviado a imprimir.' : `${n} tickets enviados a imprimir.`)
+    } catch (err) {
+      avisos.error(textoDeError(err) || 'No se pudo reimprimir.')
+    } finally {
+      imprimiendo = false
+    }
+  }
+
+  // Edición en línea ----------------------------------------------------------
+  async function guardarCelda(f: Fila, c: Columna, v: unknown) {
+    const e = entidad
+    editando = null
+    if (!e || mismoValorDeCelda(f[c.campo], v)) return
+    const clave = `${idDe(f)}:${c.campo}`
+    guardandoCelda = clave
+    try {
+      await guardarRegistro(e, { id: idDe(f), [c.campo]: valorEditado(e, c.campo, v) })
+      olvidarOpciones(e.name)
+      avisos.exito('Cambio guardado.')
+      await cargar()
+    } catch (err) {
+      avisos.error(textoDeError(err) || 'No se pudo guardar el cambio.')
+    } finally {
+      if (guardandoCelda === clave) guardandoCelda = null
+    }
+  }
+  const editandoEsta = (f: Fila, c: Columna) => editando?.fila === idDe(f) && editando.campo === c.campo
+
   const desde = $derived(paginacion ? (paginacion.currentPage - 1) * paginacion.itemsPerPage + 1 : 1)
   const hasta = $derived(paginacion ? desde + filas.length - 1 : filas.length)
   const total = $derived(paginacion?.totalCount ?? filas.length)
@@ -220,6 +335,25 @@
     {@const t = textoDeCelda(entidad!, f, c.campo)}
     {#if t}{t}{:else}<span class="text-tinta-3">—</span>{/if}
   {/if}
+{/snippet}
+
+{#snippet celdaEditable(f: Fila, c: Columna)}
+  {#if editandoEsta(f, c)}
+    <EditorCelda columna={c} valor={f[c.campo]} onguardar={(v) => guardarCelda(f, c, v)} oncancelar={() => (editando = null)} />
+  {:else if guardandoCelda === `${idDe(f)}:${c.campo}`}
+    <span class="text-tinta-3">Guardando…</span>
+  {:else}
+    <button
+      type="button"
+      class="-mx-1 -my-0.5 block w-[calc(100%+0.5rem)] cursor-text rounded px-1 py-0.5 text-left decoration-linea-2 decoration-dashed underline-offset-4 hover:bg-papel hover:underline hover:ring-1 hover:ring-linea-2 {c.tipo === 'numero' ? 'text-right' : ''}"
+      aria-label="Editar {c.titulo}"
+      title="Editar"
+      onclick={() => (editando = { fila: idDe(f), campo: c.campo })}>{@render celda(f, c)}</button>
+  {/if}
+{/snippet}
+
+{#snippet marca(f: Fila)}
+  <input type="checkbox" class="size-4 accent-jade" aria-label="Elegir {textoDeCelda(entidad!, f, columnas[0]?.campo ?? 'id') || `registro ${numeroDe(f)}`}" checked={elegidos.has(idDe(f))} onchange={(e) => elegir(f, e.currentTarget.checked)} />
 {/snippet}
 
 {#snippet acciones(f: Fila)}
@@ -290,6 +424,26 @@
             Filtros{#if activos}<span class="ml-1 rounded-full bg-tinta px-1.5 text-xs text-papel">{activos}</span>{/if}
           </Boton>
         {/if}
+        {#if entidad && filas.length}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce @3xl:grid" aria-label="Alto de las filas" title="Alto de las filas"><Icono nombre="density-medium" /></DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="end" sideOffset={6} class="z-50 w-48 rounded-lg border border-linea bg-papel p-1.5 shadow-xl">
+                <DropdownMenu.RadioGroup value={densidad} onValueChange={(v) => (vista.densidad = v as Densidad)}>
+                  <DropdownMenu.GroupHeading class="px-3 pt-1 pb-1.5 text-xs text-tinta-3">Filas</DropdownMenu.GroupHeading>
+                  {#each DENSIDADES as d (d.valor)}
+                    <DropdownMenu.RadioItem value={d.valor} class="flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm text-tinta-2 outline-none data-highlighted:bg-realce data-highlighted:text-tinta">
+                      {#snippet children({ checked })}{d.texto}{#if checked}<Icono nombre="check" tam={18} class="text-jade" />{/if}{/snippet}
+                    </DropdownMenu.RadioItem>
+                  {/each}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          {#if capacidades.seleccionar}
+            <Boton variante={seleccionando ? 'normal' : 'quieto'} icono="checklist" onclick={alternarSeleccion}>{seleccionando ? 'Listo' : 'Seleccionar'}</Boton>
+          {/if}
+        {/if}
         <button type="button" class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Actualizar" title="Actualizar" onclick={cargar}><Icono nombre="refresh" class={cargando ? 'animate-spin' : ''} /></button>
         {#if permisos.crear}<Boton variante="principal" icono="add" href="/form/{slug}">Nuevo</Boton>{/if}
       </div>
@@ -347,11 +501,35 @@
           {#if activos}<Boton variante="quieto" onclick={quitarFiltros}>Quitar filtros</Boton>{:else if permisos.crear}<Boton href="/form/{slug}" icono="add">Agregar el primero</Boton>{/if}
         </div>
       {:else}
+        {#if seleccionando}
+          <div class="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg bg-asfalto px-3 py-2 text-sm text-anden shadow-lg" role="region" aria-label="Seleccionados">
+            <label class="flex items-center gap-2 pr-2 @3xl:hidden">
+              <input type="checkbox" class="size-4 accent-jade" checked={todosEnPagina} onchange={(e) => elegirPagina(e.currentTarget.checked)} />Toda la página
+            </label>
+            <span class="pr-2 tabular-nums" aria-live="polite">{elegidos.size === 0 ? 'Elige los registros' : elegidos.size === 1 ? '1 elegido' : `${elegidos.size} elegidos`}</span>
+            {#if elegidos.size}
+              <button type="button" class="rounded-md px-2 py-1 text-anden/80 hover:bg-white/10 hover:text-anden" onclick={() => (elegidos = new Set())}>Quitar selección</button>
+              <span class="flex-1"></span>
+              {#if esBoleto}
+                <button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 hover:bg-white/10 disabled:opacity-50" disabled={imprimiendo} onclick={reimprimir}><Icono nombre="print-outline" tam={18} />{imprimiendo ? 'Imprimiendo…' : 'Reimprimir ticket'}</button>
+                {#if permisosBoleto.reasignar}<button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 hover:bg-white/10" onclick={() => goto(`/venta?reasignar=${numerosElegidos.join(',')}`)}><Icono nombre="swap-horiz" tam={18} />Reasignar</button>{/if}
+                {#if permisosBoleto.anular}<button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 hover:bg-white/10" onclick={() => (anulando = numerosElegidos)}><Icono nombre="block" tam={18} />Anular</button>{/if}
+              {/if}
+              {#if borraEnBloque}
+                <button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-rojo-suave hover:bg-white/10" onclick={() => (borrandoVarios = true)}><Icono nombre="delete-outline" tam={18} />Eliminar</button>
+              {/if}
+            {/if}
+          </div>
+        {/if}
+
         <!-- Pantallas anchas: tabla. -->
         <div class="hidden overflow-x-auto rounded-lg border border-linea bg-papel @3xl:block {cargando ? 'opacity-60' : ''}">
           <table class="w-full border-collapse text-sm">
             <thead class="sticky top-0 bg-papel">
               <tr class="border-b border-linea-2 text-left">
+                {#if seleccionando}
+                  <th scope="col" class="w-10 pl-3"><input type="checkbox" class="size-4 accent-jade" aria-label="Elegir toda la página" checked={todosEnPagina} onchange={(e) => elegirPagina(e.currentTarget.checked)} /></th>
+                {/if}
                 {#each columnas as c (c.campo)}
                   {@const d = direccionDe(vista.orden, c.campo)}
                   <th scope="col" class="px-3 py-2.5 font-medium text-tinta-2" aria-sort={d === 'asc' ? 'ascending' : d === 'desc' ? 'descending' : undefined} style:width={c.ancho && /^\d/.test(c.ancho) ? c.ancho : undefined}>
@@ -367,14 +545,17 @@
             </thead>
             <tbody>
               {#each filas as f, i (idDe(f) || i)}
-                <tr class="border-b border-linea last:border-0 hover:bg-realce/60">
+                <tr class="border-b border-linea last:border-0 hover:bg-realce/60 {seleccionando && elegidos.has(idDe(f)) ? 'bg-jade-suave/60' : ''}">
+                  {#if seleccionando}<td class="w-10 pl-3 align-top {PADDING[densidad]}">{@render marca(f)}</td>{/if}
                   {#each columnas as c, j (c.campo)}
-                    <td class="px-3 py-2.5 align-top {c.tipo === 'numero' ? 'text-right tabular-nums' : ''} {j === 0 ? 'font-medium' : ''}">
-                      {#if j === 0 && permisos.editar}<a href={enlaceEditar(f)} class="hover:text-jade hover:underline">{@render celda(f, c)}</a>{:else}{@render celda(f, c)}{/if}
+                    <td class="px-3 align-top {PADDING[densidad]} {c.tipo === 'numero' ? 'text-right tabular-nums' : ''} {j === 0 ? 'font-medium' : ''}">
+                      {#if j === 0 && permisos.editar && !seleccionando}<a href={enlaceEditar(f)} class="hover:text-jade hover:underline">{@render celda(f, c)}</a>
+                      {:else if j > 0 && editaEnLinea && c.editable}{@render celdaEditable(f, c)}
+                      {:else}{@render celda(f, c)}{/if}
                     </td>
                   {/each}
                   {#if permisos.editar || permisos.eliminar}
-                    <td class="px-2 py-1 text-right"><div class="flex justify-end">{@render acciones(f)}</div></td>
+                    <td class="px-2 py-1 text-right"><div class="flex justify-end {seleccionando ? 'invisible' : ''}">{@render acciones(f)}</div></td>
                   {/if}
                 </tr>
               {/each}
@@ -408,12 +589,13 @@
           {/if}
           <ul class="flex flex-col gap-2 {cargando ? 'opacity-60' : ''}">
             {#each filas as f, i (idDe(f) || i)}
-              <li class="rounded-lg border border-linea bg-papel p-3">
+              <li class="rounded-lg border bg-papel p-3 {seleccionando && elegidos.has(idDe(f)) ? 'border-jade' : 'border-linea'}">
                 <div class="flex items-start justify-between gap-2">
-                  <p class="min-w-0 pt-1.5 font-semibold">
+                  {#if seleccionando}<span class="pt-2">{@render marca(f)}</span>{/if}
+                  <p class="min-w-0 flex-1 pt-1.5 font-semibold">
                     {#if permisos.editar}<a href={enlaceEditar(f)} class="hover:text-jade">{@render celda(f, columnas[0]!)}</a>{:else}{@render celda(f, columnas[0]!)}{/if}
                   </p>
-                  <div class="flex shrink-0">{@render acciones(f)}</div>
+                  {#if !seleccionando}<div class="flex shrink-0">{@render acciones(f)}</div>{/if}
                 </div>
                 {#if columnas.length > 1}
                   <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -465,4 +647,14 @@
   <Confirmar titulo="¿Eliminar este registro?" accion="Eliminar" variante="peligro" {ocupado} onaceptar={eliminar} oncerrar={() => (borrando = null)}>
     <p>Se elimina <strong class="text-tinta">{textoDeCelda(entidad, borrando, columnas[0]?.campo ?? 'id') || `el registro ${numeroDe(borrando)}`}</strong> de {titulo.toLowerCase()}. No se puede deshacer.</p>
   </Confirmar>
+{/if}
+
+{#if borrandoVarios && entidad}
+  <Confirmar titulo={elegidos.size === 1 ? '¿Eliminar el registro elegido?' : `¿Eliminar ${elegidos.size} registros?`} accion="Eliminar" variante="peligro" {ocupado} onaceptar={eliminarElegidos} oncerrar={() => (borrandoVarios = false)}>
+    <p>Se eliminan de {titulo.toLowerCase()} uno por uno. Los que tengan registros que dependen de ellos se quedan y siguen elegidos. No se puede deshacer.</p>
+  </Confirmar>
+{/if}
+
+{#if anulando}
+  <AnularDialogo ids={anulando} oncerrar={() => (anulando = null)} onlisto={() => ((anulando = null), (elegidos = new Set()), cargar())} />
 {/if}

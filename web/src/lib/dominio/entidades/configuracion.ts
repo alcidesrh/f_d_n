@@ -23,9 +23,12 @@ export interface ListOptions {
   pageSize?: number
   pageSizes?: number[]
   filterMode?: 'and' | 'or'
+  density?: 'compact' | 'normal' | 'comfortable'
+  selectable?: boolean
   create?: boolean
   edit?: boolean
   delete?: boolean
+  inlineEdit?: boolean
 }
 
 export interface ConfiguracionEntidad {
