@@ -1,0 +1,187 @@
+<script lang="ts">
+  /**
+   * El armazón de la app del personal: menú de la izquierda (el que arma el
+   * backend), una cabecera de una línea con la estación de trabajo, la
+   * búsqueda de pantallas y la cuenta; en el teléfono, una barra abajo.
+   */
+  import { afterNavigate } from '$app/navigation'
+  import { page } from '$app/state'
+  import { onMount } from 'svelte'
+  import { alCambiarCarga, http } from '#lib/api/http.ts'
+  import PedirAutorizacion from '#lib/autorizacion/PedirAutorizacion.svelte'
+  import { acceso } from '#lib/estado/acceso.svelte.ts'
+  import { avisos } from '#lib/estado/avisos.svelte.ts'
+  import { destinoDeItem, menus } from '#lib/estado/menus.svelte.ts'
+  import { rutasParaSincronizar } from '#lib/pantallas.ts'
+  import Buscador from '#lib/shell/Buscador.svelte'
+  import Cuenta from '#lib/shell/Cuenta.svelte'
+  import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
+  import NavArbol from '#lib/shell/NavArbol.svelte'
+  import Suplantacion from '#lib/shell/Suplantacion.svelte'
+  import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
+  import { chat } from '#lib/chat/estado.svelte.ts'
+  import Insignia from '#lib/chat/Insignia.svelte'
+  import Icono from '#lib/ui/Icono.svelte'
+
+  let { children } = $props()
+
+  let buscando = $state(false)
+  let menuAbierto = $state(false)
+  let cargando = $state(false)
+
+  const izquierda = $derived(menus.areas.sidebar_left)
+  const cabecera = $derived(menus.areas.topbar_right.flatMap((m) => m.items).filter((i) => destinoDeItem(i)))
+  const titulo = $derived(page.data.pantalla?.titulo ?? '')
+  const estacion = $derived(acceso.estacionTrabajo)
+
+  onMount(() => {
+    void menus.cargar()
+    void chat.iniciar()
+    const quitarMenus = acceso.alCambiar(() => void menus.cargar())
+    const quitarCarga = alCambiarCarga((c) => (cargando = c))
+    // Publica el catálogo de pantallas para que el backend sepa qué ítems de menú puede abrir cada uno.
+    if (acceso.puede('config.editar')) void http.post('/vue-routes/sync', { routes: rutasParaSincronizar() }, { silent: true }).catch(() => {})
+    if (sessionStorage.getItem('fdn:suplantacion-vencida')) {
+      sessionStorage.removeItem('fdn:suplantacion-vencida')
+      avisos.info('La suplantación terminó: volviste a tu cuenta.')
+    }
+    const alVolver = () => document.visibilityState === 'visible' && void acceso.cargar()
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      quitarMenus()
+      quitarCarga()
+      document.removeEventListener('visibilitychange', alVolver)
+    }
+  })
+
+  afterNavigate(() => (menuAbierto = false))
+
+  function teclas(e: KeyboardEvent) {
+    const escribiendo = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')
+    if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !escribiendo)) {
+      e.preventDefault()
+      buscando = true
+    }
+  }
+</script>
+
+<svelte:window onkeydown={teclas} />
+
+{#if cargando}
+  <div class="fixed inset-x-0 top-0 z-[70] h-0.5 overflow-hidden" aria-hidden="true">
+    <div class="h-full w-1/3 animate-[carga_1.1s_ease-in-out_infinite] bg-jade"></div>
+  </div>
+{/if}
+
+<div class="flex min-h-dvh">
+  <aside class="sticky top-0 hidden h-dvh w-60 flex-none flex-col border-r border-linea bg-papel lg:flex" aria-label="Menú principal">
+    <a href="/" class="flex h-14 items-center gap-2.5 px-4 font-semibold tracking-tight">
+      <img src="/favicon.svg" alt="" class="size-7" />Fuentes del Norte
+    </a>
+    <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      {#each izquierda as menu (menu.id)}
+        {#if izquierda.length > 1}<p class="px-2.5 pt-4 pb-1 text-xs font-medium text-tinta-3">{menu.nombre}</p>{/if}
+        <NavArbol items={menu.items} />
+      {:else}
+        {#if menus.cargados}<p class="px-3 py-4 text-sm text-tinta-3">Tu menú está vacío. Pide a tu administrador que te asigne uno.</p>{/if}
+      {/each}
+    </nav>
+  </aside>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <Suplantacion />
+    <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-linea bg-anden/90 px-3 backdrop-blur sm:px-5">
+      <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:hidden" aria-label="Abrir el menú" onclick={() => (menuAbierto = true)}>
+        <Icono nombre="menu" />
+      </button>
+      <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{titulo}</h1>
+
+      {#if estacion && !acceso.datos?.agencia}
+        <button
+          class="hidden h-9 items-center gap-2 rounded-md border border-linea-2 bg-papel px-3 text-sm hover:bg-realce sm:inline-flex"
+          disabled={acceso.estaciones.length < 2}
+          title="Estación de trabajo"
+          onclick={() => (acceso.eligiendoEstacion = true)}>
+          <Icono nombre="storefront-outline" tam={18} class="text-jade" />
+          {estacion.nombre}
+        </button>
+      {:else if acceso.datos?.agencia}
+        <span class="hidden h-9 items-center gap-2 rounded-md border border-linea px-3 text-sm sm:inline-flex">
+          <Icono nombre="store-outline" tam={18} class="text-canal-agencia" />{acceso.datos.agencia.nombre}
+        </span>
+      {/if}
+
+      <button
+        class="hidden h-9 w-56 items-center gap-2 rounded-md border border-linea-2 bg-papel px-3 text-sm text-tinta-3 hover:border-tinta-3 md:flex"
+        onclick={() => (buscando = true)}>
+        <Icono nombre="search" tam={18} />
+        <span class="flex-1 text-left">Ir a una pantalla</span>
+        <kbd class="text-xs">Ctrl K</kbd>
+      </button>
+      <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce md:hidden" aria-label="Ir a una pantalla" onclick={() => (buscando = true)}>
+        <Icono nombre="search" />
+      </button>
+
+      {#each cabecera as item (item.id)}
+        <a href={destinoDeItem(item)} class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce sm:grid" title={item.label} aria-label={item.label}>
+          <Icono nombre={item.icon ?? 'arrow-forward'} />
+        </a>
+      {/each}
+      <a href="/chat" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Mensajes" aria-label={chat.noLeidos ? `Mensajes, ${chat.noLeidos} sin leer` : 'Mensajes'}>
+        <Icono nombre={page.url.pathname.startsWith('/chat') ? 'chat' : 'chat-outline'} />
+        <Insignia n={chat.noLeidos} class="top-1 right-0.5" />
+      </a>
+      <Cuenta />
+    </header>
+
+    <main class="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {@render children()}
+    </main>
+  </div>
+</div>
+
+<!-- Teléfono: lo de siempre a mano, el resto en «Más». -->
+<nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Accesos rápidos">
+  {#each [{ href: '/', icono: 'dashboard-outline', texto: 'Inicio' }, ...(acceso.puede('venta.vender') ? [{ href: '/venta', icono: 'confirmation-number-outline', texto: 'Vender' }] : [{ href: '/boletos', icono: 'receipt-outline', texto: 'Boletos' }]), { href: '/chat', icono: 'chat-outline', texto: 'Mensajes' }] as a (a.href)}
+    {@const actual = a.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(a.href)}
+    <a href={a.href} class="flex h-16 flex-col items-center justify-center gap-1 text-xs {actual ? 'text-jade' : 'text-tinta-2'}" aria-current={actual ? 'page' : undefined}>
+      <span class="relative"><Icono nombre={actual ? a.icono.replace('-outline', '') : a.icono} tam={22} />{#if a.href === '/chat'}<Insignia n={chat.noLeidos} class="-top-1.5 -right-3" />{/if}</span>{a.texto}
+    </a>
+  {/each}
+  <button class="flex h-16 flex-col items-center justify-center gap-1 text-xs text-tinta-2" onclick={() => (menuAbierto = true)}>
+    <Icono nombre="menu" tam={22} />Más
+  </button>
+</nav>
+
+{#if menuAbierto}
+  <div class="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
+    <button class="absolute inset-0 bg-asfalto/45" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}></button>
+    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-papel shadow-2xl animate-[deslizar_200ms_cubic-bezier(.2,.8,.2,1)]">
+      <div class="flex h-14 items-center justify-between px-4">
+        <span class="font-semibold">Fuentes del Norte</span>
+        <button class="grid size-10 place-items-center rounded-md hover:bg-realce" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}><Icono nombre="close" /></button>
+      </div>
+      <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-6">
+        {#each izquierda as menu (menu.id)}
+          {#if izquierda.length > 1}<p class="px-2.5 pt-4 pb-1 text-xs font-medium text-tinta-3">{menu.nombre}</p>{/if}
+          <NavArbol items={menu.items} alNavegar={() => (menuAbierto = false)} />
+        {/each}
+      </nav>
+    </div>
+  </div>
+{/if}
+
+<Buscador bind:abierto={buscando} />
+<AvisoEntrante />
+<EstacionDialogo />
+<PedirAutorizacion />
+
+<style>
+  @keyframes -global-carga {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
+  @keyframes -global-deslizar {
+    from { transform: translateX(-100%); }
+  }
+</style>

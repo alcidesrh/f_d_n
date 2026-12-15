@@ -124,6 +124,32 @@ export async function blob(path: string): Promise<Blob> {
   return res.blob()
 }
 
+/**
+ * Sube un archivo (multipart, campo `campo`) con avance 0–1. Va por XHR porque
+ * `fetch` no informa el progreso de la subida.
+ */
+export function subir<T>(path: string, archivo: Blob, nombre: string, alAvanzar?: (fraccion: number) => void, campo = 'archivo'): Promise<T> {
+  return new Promise((resolver, rechazar) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${config.restUrl}${path}`)
+    xhr.setRequestHeader('Accept', 'application/json')
+    const token = leerToken()
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (e) => e.lengthComputable && alAvanzar?.(e.loaded / e.total)
+    xhr.onload = () => {
+      const cuerpo = parse(xhr.responseText)
+      if (xhr.status >= 200 && xhr.status < 300) return resolver(cuerpo as T)
+      if (xhr.status === 401) alNoAutorizado()
+      const mensaje = xhr.status === 413 ? 'El archivo es demasiado grande.' : mensajeDeError(cuerpo, xhr.status)
+      rechazar(new HttpError(xhr.status, cuerpo, mensaje))
+    }
+    xhr.onerror = () => rechazar(new Error('No se pudo subir el archivo: revisa la conexión.'))
+    const datos = new FormData()
+    datos.append(campo, archivo, nombre)
+    xhr.send(datos)
+  })
+}
+
 type Opciones = Omit<RequestOptions, 'method' | 'body'>
 
 export const http = {
