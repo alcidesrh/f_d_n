@@ -47,7 +47,7 @@
   $effect(() => {
     if (actual === null || !chat.listo || canal) return
     const id = actual
-    if (buscado === id) return void goto('/chat', { replaceState: true })
+    if (buscado === id) return void goto('/chat', { replace: true })
     buscado = id
     void chat.refrescar(true)
   })

@@ -18,6 +18,11 @@
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
   import NavArbol from '#lib/shell/NavArbol.svelte'
   import Suplantacion from '#lib/shell/Suplantacion.svelte'
+  import AlertasDialogo from '#lib/afectacion/AlertasDialogo.svelte'
+  import { alertasAfectacion } from '#lib/afectacion/alertas.svelte.ts'
+  import { autorizaciones } from '#lib/autorizacion/estado.svelte.ts'
+  import { ATIENDE_AFECTACIONES } from '#lib/dominio/afectacion/alertas.ts'
+  import Campana from '#lib/shell/Campana.svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
   import { chat } from '#lib/chat/estado.svelte.ts'
   import Insignia from '#lib/chat/Insignia.svelte'
@@ -37,6 +42,7 @@
   onMount(() => {
     void menus.cargar()
     void chat.iniciar()
+    void autorizaciones.cargarResumen()
     const quitarMenus = acceso.alCambiar(() => void menus.cargar())
     const quitarCarga = alCambiarCarga((c) => (cargando = c))
     // Publica el catálogo de pantallas para que el backend sepa qué ítems de menú puede abrir cada uno.
@@ -52,6 +58,21 @@
       quitarCarga()
       document.removeEventListener('visibilitychange', alVolver)
     }
+  })
+
+  // Las alertas de afectaciones solo para quien las atiende; se detienen si pierde el acceso.
+  const atiende = $derived(acceso.puede(ATIENDE_AFECTACIONES))
+  $effect(() => {
+    if (atiende) alertasAfectacion.iniciar()
+    else alertasAfectacion.detener()
+    return () => alertasAfectacion.detener()
+  })
+  // Un aviso del sistema nuevo puede ser una afectación recién reportada: no se espera la vuelta del minuto.
+  let avisosVistos = 0
+  $effect(() => {
+    const n = chat.noLeidosAvisos
+    if (n > avisosVistos && alertasAfectacion.activa) void alertasAfectacion.cargar()
+    avisosVistos = n
   })
 
   afterNavigate(() => (menuAbierto = false))
@@ -131,6 +152,7 @@
         <Icono nombre={page.url.pathname.startsWith('/chat') ? 'chat' : 'chat-outline'} />
         <Insignia n={chat.noLeidos} class="top-1 right-0.5" />
       </a>
+      <Campana />
       <Cuenta />
     </header>
 
@@ -173,6 +195,7 @@
 
 <Buscador bind:abierto={buscando} />
 <AvisoEntrante />
+<AlertasDialogo />
 <EstacionDialogo />
 <PedirAutorizacion />
 
