@@ -5,7 +5,8 @@
    * toda la app y se guarda en la cuenta. Las opciones con muestra se dibujan
    * con sus propios parámetros (`data-ap`), sin aplicarlas.
    */
-  import { AJUSTES, esDeFabrica, GRUPOS, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+  import { AJUSTES, GRUPOS, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+  import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { apariencia, type Modo } from '#lib/estado/apariencia.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Icono from '#lib/ui/Icono.svelte'
@@ -43,6 +44,13 @@
   const opcionesDe = (clave: ClaveAjuste) => AJUSTES[clave].opciones as readonly { valor: string | number; etiqueta: string }[]
   const elegir = (clave: ClaveAjuste, valor: string | number) => apariencia.cambiarAjuste(clave, valor as Ajustes[typeof clave])
 
+  /** Todo como se entregó el frontend, con «Deshacer» por si fue sin querer. */
+  function porDefecto() {
+    const antes = apariencia.restablecer()
+    if (!antes) return
+    avisos.mostrar('exito', 'La apariencia volvió a los valores por defecto.', 8000, { texto: 'Deshacer', hacer: () => apariencia.volverA(antes) })
+  }
+
   /** Flechas dentro de un grupo de muestras, como en un grupo de radios. */
   function tecla(e: KeyboardEvent, clave: ClaveAjuste, i: number) {
     const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
@@ -58,6 +66,11 @@
 </script>
 
 <div class="flex flex-col gap-8">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="max-w-prose text-sm text-tinta-2">Se guarda en su cuenta: la verá igual en otro equipo y en la app del teléfono.</p>
+    <Boton variante="normal" tam="sm" icono="restart-alt" disabled={apariencia.porDefecto} title="Modo «Como el equipo» y todos los ajustes como se entregó el sistema" onclick={porDefecto}>Valores por defecto</Boton>
+  </div>
+
   <!-- La muestra: las piezas de siempre, con lo elegido. -->
   <div class="rounded-lg border border-linea bg-anden p-4" aria-label="Vista previa" role="group">
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-md border border-linea bg-papel p-4 shadow-sm">
@@ -166,8 +179,7 @@
     </section>
   {/each}
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <p class="max-w-prose text-sm text-tinta-2">Se guarda en su cuenta: la verá igual en otro equipo y en la app del teléfono.</p>
-    <Boton variante="quieto" tam="sm" icono="restart-alt" disabled={esDeFabrica(apariencia.ajustes)} onclick={() => apariencia.restablecer()}>Restablecer</Boton>
+  <div class="flex justify-end">
+    <Boton variante="quieto" tam="sm" icono="restart-alt" disabled={apariencia.porDefecto} onclick={porDefecto}>Valores por defecto</Boton>
   </div>
 </div>

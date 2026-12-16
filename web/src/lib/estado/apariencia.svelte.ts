@@ -68,10 +68,26 @@ class Apariencia {
     this.#pendiente()
   }
 
-  /** Todos los rasgos a los de fábrica; el modo queda. */
-  restablecer() {
-    if (iguales(this.ajustes, deFabrica())) return
-    this.#rasgos(deFabrica())
+  /** Todo está como se entregó el frontend: «Como el equipo» y los rasgos de fábrica. */
+  get porDefecto() {
+    return this.modo === 'sistema' && iguales(this.ajustes, deFabrica())
+  }
+
+  /**
+   * Vuelve todo a como se entregó el frontend: el modo «Como el equipo» y los
+   * rasgos de fábrica. Devuelve lo que había, para deshacerlo con `volverA`.
+   */
+  restablecer(): { modo: Modo; ajustes: Ajustes } | null {
+    if (this.porDefecto) return null
+    const antes = { modo: this.modo, ajustes: this.ajustes }
+    this.volverA({ modo: 'sistema', ajustes: deFabrica() })
+    return antes
+  }
+
+  /** Pone un modo y unos rasgos de una vez (para deshacer «Valores por defecto»). */
+  volverA({ modo, ajustes }: { modo: Modo; ajustes: Ajustes }) {
+    if (modo !== this.modo) this.#local(modo)
+    if (!iguales(ajustes, this.ajustes)) this.#rasgos(normalizar(ajustes))
     this.#pendiente()
   }
 
