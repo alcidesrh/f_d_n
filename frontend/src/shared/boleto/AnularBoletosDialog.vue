@@ -85,8 +85,8 @@ import { useAutorizacionesStore } from '@/core/autorizacion/store'
 const props = defineProps<{ visible: boolean; ids: number[] }>()
 const emit = defineEmits<{
   'update:visible': [visible: boolean]
-  /** Se anuló al menos un boleto (para refrescar lo que se está viendo). */
-  listo: [resultado: ResultadoAnulacion]
+  /** Se anuló al menos un boleto (para refrescar lo que se está viendo), con los asientos que quedaron libres. */
+  listo: [resultado: ResultadoAnulacion, asientos: Array<{ salida: number; asiento: number }>]
 }>()
 
 const boletos = ref<BoletoOperable[]>([])
@@ -146,7 +146,11 @@ async function anular() {
     const r = await anularBoletos(todos.value, motivo.value.trim())
     resultado.value = r
     if (r.anulados.length) {
-      emit('listo', r)
+      emit(
+        'listo',
+        r,
+        boletos.value.filter((b) => r.anulados.includes(b.id)).map((b) => ({ salida: b.salida.id, asiento: b.asiento.id })),
+      )
       const refacturaFallida = r.refacturadas?.some((x) => x.error)
       if (!r.fallidos.length && !refacturaFallida) {
         const nuevas = r.refacturadas?.length ? ` · ${r.refacturadas.length === 1 ? 'factura nueva emitida' : `${r.refacturadas.length} facturas nuevas emitidas`}` : ''

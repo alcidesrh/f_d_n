@@ -14,7 +14,7 @@
       <span class="bm-legend__glyph">
         <SignalGlyph v-if="item === 'chofer' || item === 'puerta'" :tipo="item" />
         <SeatGlyph v-else-if="item === 'A' || item === 'B'" :clase="item" :con-numero="false" />
-        <SeatGlyph v-else clase="A" :estado="item" :con-numero="false" />
+        <SeatGlyph v-else clase="A" :estado="item" :persona="conPersona(item)" :con-numero="false" />
       </span>
       <span v-if="conCantidad(item)" class="font-bold tabular-nums">{{ conteos?.[item as EstadoAsiento] ?? 0 }}</span>
     </div>
@@ -24,7 +24,7 @@
           <span class="bm-legend__glyph">
             <SignalGlyph v-if="item === 'chofer' || item === 'puerta'" :tipo="item" />
             <SeatGlyph v-else-if="item === 'A' || item === 'B'" :clase="item" :con-numero="false" />
-            <SeatGlyph v-else clase="A" :estado="item" :con-numero="false" />
+            <SeatGlyph v-else clase="A" :estado="item" :persona="conPersona(item)" :con-numero="false" />
           </span>
           <span>{{ ETIQUETAS[item] }}</span>
         </div>
@@ -36,7 +36,7 @@
       <span class="bm-legend__glyph">
         <SignalGlyph v-if="item === 'chofer' || item === 'puerta'" :tipo="item" />
         <SeatGlyph v-else-if="item === 'A' || item === 'B'" :clase="item" :con-numero="false" />
-        <SeatGlyph v-else clase="A" :estado="item" :con-numero="false" />
+        <SeatGlyph v-else clase="A" :estado="item" :persona="conPersona(item)" :con-numero="false" />
       </span>
       <span>{{ ETIQUETAS[item] }}</span>
       <span v-if="conCantidad(item)" class="font-bold">{{ conteos?.[item as EstadoAsiento] ?? 0 }}</span>
@@ -61,7 +61,12 @@ const props = defineProps<{
   conteos?: Partial<Record<EstadoAsiento, number>>;
   /** Una columna de íconos con su cantidad y un "?" con los nombres. */
   vertical?: boolean;
+  /** Como el croquis de tablero: los ocupados, con alguien sentado. */
+  tablero?: boolean;
 }>();
+
+const SIN_PERSONA: readonly ItemLeyenda[] = ["disponible", "bloqueado"];
+const conPersona = (item: ItemLeyenda) => !!props.tablero && !SIN_PERSONA.includes(item);
 
 const ayuda = ref<InstanceType<typeof Popover> | null>(null);
 const conCantidad = (item: ItemLeyenda) => !!props.conteos && item !== "A" && item !== "B" && item !== "chofer" && item !== "puerta";

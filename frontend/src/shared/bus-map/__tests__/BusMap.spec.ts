@@ -96,3 +96,31 @@ describe('BusMap', () => {
     expect(wrapper.emitted('asiento')).toBeUndefined()
   })
 })
+
+describe('BusMap de tablero', () => {
+  const estados: Record<number, 'ocupado' | 'seleccionado' | 'disponible'> = { 1: 'ocupado', 2: 'seleccionado' }
+  const estado = (a: AsientoCroquis) => estados[a.numero] ?? 'disponible'
+
+  it('pinta a los ocupados y a los elegidos como personas sentadas, y las ruedas y luces del bus', () => {
+    const wrapper = mount(BusMap, { props: { elementos, plantas: [1], estado, tablero: true, interactivo: true } })
+    expect(wrapper.find('.bm--tablero').exists()).toBe(true)
+    expect(wrapper.findAll('.bm-bus__rueda')).toHaveLength(4)
+    expect(wrapper.find('[data-celda="1:2:1"] .seat--persona').exists()).toBe(true)
+    expect(wrapper.find('[data-celda="1:2:2"] .seat--persona').exists()).toBe(true)
+  })
+
+  it('sin tablero, nadie sentado', () => {
+    const wrapper = mount(BusMap, { props: { elementos, plantas: [1], estado } })
+    expect(wrapper.find('.seat--persona').exists()).toBe(false)
+    expect(wrapper.find('.bm-bus__rueda').exists()).toBe(false)
+  })
+
+  it('despedir deja el asiento libre a la vista aunque la ocupación aún lo diga ocupado', async () => {
+    const wrapper = mount(BusMap, { props: { elementos, plantas: [1], estado, tablero: true, interactivo: true } })
+    ;(wrapper.vm as unknown as { despedir: (ids: number[]) => void }).despedir([1])
+    await wrapper.vm.$nextTick()
+    const celda = wrapper.find('[data-celda="1:2:1"]')
+    expect(celda.find('.seat--persona').exists()).toBe(false)
+    expect(celda.find('.seat--disponible').exists()).toBe(true)
+  })
+})

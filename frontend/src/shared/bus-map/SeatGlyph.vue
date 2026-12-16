@@ -3,9 +3,13 @@
   cojín, apoyabrazos y respaldo atrás. Clase B = butaca reclinable (respaldo
   doble y reposapiés). El número queda siempre derecho aunque el bus se pinte
   en horizontal (`rotacion`).
+
+  `persona`: alguien sentado, visto desde arriba (rodillas, hombros y cabeza con
+  el número). El color del estado pasa a la persona; el asiento queda en su tono
+  suave.
 -->
 <template>
-  <svg viewBox="0 0 40 40" class="seat" :class="[`seat--${clase}`, `seat--${estado}`, { 'seat--recomendado': estado.startsWith('recomendado-') }]" :style="{ animationDelay: `-${fase}ms` }" aria-hidden="true" focusable="false">
+  <svg viewBox="0 0 40 40" class="seat" :class="[`seat--${clase}`, `seat--${estado}`, { 'seat--recomendado': estado.startsWith('recomendado-'), 'seat--persona': persona }]" :style="{ animationDelay: `-${fase}ms` }" aria-hidden="true" focusable="false">
     <g :transform="rotacion ? `rotate(${rotacion} 20 20)` : undefined">
       <rect v-if="clase === 'B'" class="seat__rest" x="11" y="1.5" width="18" height="4" rx="2" />
       <rect class="seat__arm" x="2.5" y="11" width="5" height="21" rx="2.5" />
@@ -13,6 +17,14 @@
       <rect class="seat__cushion" x="7" y="7" width="26" height="25" rx="6" />
       <rect class="seat__back" x="5.5" y="29" width="29" height="8.5" rx="3.5" />
       <line v-if="clase === 'B'" class="seat__recline" x1="10" y1="33.25" x2="30" y2="33.25" />
+      <Transition name="seat-persona">
+        <g v-if="persona" class="seat__persona">
+          <rect class="seat__pierna" x="11.5" y="3.5" width="7" height="13" rx="3.5" />
+          <rect class="seat__pierna" x="21.5" y="3.5" width="7" height="13" rx="3.5" />
+          <rect class="seat__hombros" x="7.5" y="14.5" width="25" height="12" rx="6" />
+          <circle class="seat__cabeza" cx="20" cy="20.25" r="8.25" />
+        </g>
+      </Transition>
     </g>
     <text v-if="numero != null && conNumero" class="seat__num" x="20" y="20.5">{{ numero }}</text>
     <!-- Sin cobro: una letra además del color (no depender solo del color). -->
@@ -49,8 +61,10 @@ const props = withDefaults(
     rotacion?: number;
     /** Oculta el número (miniaturas). */
     conNumero?: boolean;
+    /** Pinta a alguien sentado (croquis de tablero). */
+    persona?: boolean;
   }>(),
-  { numero: null, estado: "disponible", rotacion: 0, conNumero: true },
+  { numero: null, estado: "disponible", rotacion: 0, conNumero: true, persona: false },
 );
 
 /**
@@ -237,6 +251,53 @@ watch(
 .seat--voucher,
 .seat--bloqueado rect {
   stroke-dasharray: 2 2;
+}
+/*
+ * Alguien sentado. El asiento conserva el tono suave de su estado y la persona
+ * lleva el color fuerte (hombros y piernas) con la cabeza clara y el número.
+ */
+.seat--persona {
+  --seat-person: var(--seat-stroke);
+}
+.seat--tablero.seat--seleccionado,
+.seat--persona.seat--seleccionado {
+  --seat-fill: color-mix(in srgb, var(--p-blue-500) 20%, var(--p-content-background));
+  --seat-stroke: color-mix(in srgb, var(--p-blue-600) 70%, var(--p-content-background));
+  --seat-ink: var(--p-blue-800);
+  --seat-person: var(--p-blue-600);
+  filter: none;
+}
+/* En el tablero, el recomendado parpadea hacia el mismo azul suave del elegido. */
+.seat--tablero.seat--recomendado {
+  --seat-pick-fill: color-mix(in srgb, var(--p-blue-500) 20%, var(--p-content-background));
+  --seat-pick-stroke: color-mix(in srgb, var(--p-blue-600) 70%, var(--p-content-background));
+  --seat-pick-ink: var(--p-blue-800);
+}
+.seat .seat__pierna {
+  fill: color-mix(in srgb, var(--seat-person) 55%, var(--seat-fill));
+  stroke: none;
+}
+.seat .seat__hombros {
+  fill: var(--seat-person);
+  stroke: none;
+}
+.seat .seat__cabeza {
+  fill: var(--seat-fill);
+  stroke: var(--seat-person);
+  stroke-width: 1.6;
+}
+.seat--persona .seat__num {
+  font-size: 11px;
+  font-weight: 700;
+}
+/* Sentarse y levantarse: un fundido corto (se queda también con animaciones reducidas). */
+.seat-persona-enter-active,
+.seat-persona-leave-active {
+  transition: opacity 0.22s var(--ease, ease);
+}
+.seat-persona-enter-from,
+.seat-persona-leave-to {
+  opacity: 0;
 }
 .seat__check circle {
   fill: var(--p-content-background);
