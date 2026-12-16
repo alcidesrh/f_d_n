@@ -149,7 +149,7 @@
 
   <div class="flex min-w-0 flex-1 flex-col">
     <Suplantacion />
-    <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-linea bg-anden/90 px-3 backdrop-blur sm:px-5">
+    <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-linea bg-cabecera/90 px-3 backdrop-blur sm:px-5">
       <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:hidden" aria-label="Abrir el menú" onclick={() => (menuAbierto = true)}>
         <Icono nombre="menu" />
       </button>
@@ -249,7 +249,7 @@
 {#if menuAbierto}
   <div class="movimiento-panel fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
     <button class="absolute inset-0 bg-asfalto/45" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)} transition:fade={{ duration: duracionPanel(200) }}></button>
-    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-papel shadow-2xl" transition:fly={{ x: '-100%', opacity: 1, duration: duracionPanel(PASO_PANEL), easing: circOut }}>
+    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-barras shadow-2xl" transition:fly={{ x: '-100%', opacity: 1, duration: duracionPanel(PASO_PANEL), easing: circOut }}>
       <div class="flex h-14 items-center justify-between px-4">
         <span class="font-semibold">Fuentes del Norte</span>
         <button class="grid size-10 place-items-center rounded-md hover:bg-realce" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}><Icono nombre="close" /></button>

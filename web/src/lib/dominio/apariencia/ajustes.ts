@@ -17,34 +17,126 @@
  * en `app.css` y los tokens que lo lean.
  */
 
+import { PALETA, type Familia } from './paleta.ts'
+
 /** Matiz (0 a 360) y cuánto color, como factor del de fábrica. */
 interface Tinte {
   matiz: number
   croma: number
 }
 
-export type Acento = 'jade' | 'bosque' | 'violeta' | 'ciruela' | 'grafito'
-export type Tono = 'pizarra' | 'neutro' | 'verde' | 'calido'
+/** Un color en claro y en oscuro: lo que escribe un rasgo que elige un color. */
+interface Par {
+  claro: string
+  oscuro: string
+}
+
+/**
+ * El acento: botones, enlaces, lo elegido y el foco. El jade es el de la
+ * marca; los demás, de la paleta de Tailwind: el 700 en claro (con texto
+ * blanco encima), el 100 para lo elegido, y en oscuro el 400 y el 900.
+ */
+interface ColorAcento {
+  etiqueta: string
+  claro: string
+  suave: string
+  noche: string
+  nocheSuave: string
+  sobreNoche: string
+}
+const deTailwind = (etiqueta: string, f: Familia): ColorAcento => ({
+  etiqueta,
+  claro: PALETA[f][700],
+  suave: PALETA[f][100],
+  noche: PALETA[f][400],
+  nocheSuave: PALETA[f][900],
+  sobreNoche: PALETA[f][950],
+})
+export const ACENTOS = {
+  jade: {
+    etiqueta: 'Jade',
+    claro: 'oklch(0.498 0.097 168)',
+    suave: 'oklch(0.936 0.0227 168)',
+    noche: 'oklch(0.74 0.127 168)',
+    nocheSuave: 'oklch(0.318 0.046 168)',
+    sobreNoche: 'oklch(0.224 0.036 168)',
+  },
+  esmeralda: deTailwind('Esmeralda', 'emerald'),
+  verde: deTailwind('Verde', 'green'),
+  lima: deTailwind('Lima', 'lime'),
+  turquesa: deTailwind('Turquesa', 'teal'),
+  cian: deTailwind('Cian', 'cyan'),
+  celeste: deTailwind('Celeste', 'sky'),
+  azul: deTailwind('Azul', 'blue'),
+  indigo: deTailwind('Índigo', 'indigo'),
+  violeta: deTailwind('Violeta', 'violet'),
+  purpura: deTailwind('Púrpura', 'purple'),
+  fucsia: deTailwind('Fucsia', 'fuchsia'),
+  rosa: deTailwind('Rosa', 'pink'),
+  frambuesa: deTailwind('Frambuesa', 'rose'),
+  naranja: deTailwind('Naranja', 'orange'),
+  ambar: deTailwind('Ámbar', 'amber'),
+  grafito: deTailwind('Grafito', 'slate'),
+  zinc: deTailwind('Zinc', 'zinc'),
+  piedra: deTailwind('Piedra', 'stone'),
+} satisfies Record<string, ColorAcento>
+export type Acento = keyof typeof ACENTOS
+
+/**
+ * El tono de los grises: fondos, bordes y textos. Pizarra es el de fábrica;
+ * los demás siguen a los grises de Tailwind (matiz y color de su 800).
+ */
+export const TONOS = {
+  pizarra: { etiqueta: 'Pizarra', matiz: 215, croma: 1 },
+  neutro: { etiqueta: 'Neutro', matiz: 215, croma: 0 },
+  slate: { etiqueta: 'Azulado', matiz: 260, croma: 2.16 },
+  gris: { etiqueta: 'Gris', matiz: 257, croma: 1.74 },
+  zinc: { etiqueta: 'Zinc', matiz: 286, croma: 0.32 },
+  niebla: { etiqueta: 'Niebla', matiz: 217, croma: 0.58 },
+  verde: { etiqueta: 'Verde', matiz: 165, croma: 1 },
+  oliva: { etiqueta: 'Oliva', matiz: 107, croma: 0.84 },
+  piedra: { etiqueta: 'Piedra', matiz: 34, croma: 0.37 },
+  topo: { etiqueta: 'Topo', matiz: 36.5, croma: 0.58 },
+  calido: { etiqueta: 'Cálido', matiz: 70, croma: 1.2 },
+  malva: { etiqueta: 'Malva', matiz: 320, croma: 1.26 },
+} satisfies Record<string, Tinte & { etiqueta: string }>
+export type Tono = keyof typeof TONOS
+
+/**
+ * El fondo de una zona (área central, barras laterales, cabecera). Los dos
+ * primeros siguen a los grises de la app; los tintes son el 50 de Tailwind
+ * en claro y su 950 mezclado con el papel en oscuro.
+ */
+const tinte = (etiqueta: string, f: Familia): Par & { etiqueta: string } => ({
+  etiqueta,
+  claro: PALETA[f][50],
+  oscuro: `color-mix(in oklch, ${PALETA[f][950]} 35%, var(--papel))`,
+})
+export const FONDOS = {
+  gris: { etiqueta: 'Gris de fondo', claro: 'var(--anden)', oscuro: 'var(--anden)' },
+  blanco: { etiqueta: 'Blanco', claro: 'var(--papel)', oscuro: 'var(--papel)' },
+  marcado: {
+    etiqueta: 'Gris marcado',
+    claro: 'oklch(0.925 calc(0.006 * var(--ap-tinte)) var(--ap-matiz))',
+    oscuro: 'oklch(0.18 calc(0.01 * var(--ap-tinte)) var(--ap-matiz))',
+  },
+  azul: tinte('Azul', 'blue'),
+  celeste: tinte('Celeste', 'sky'),
+  turquesa: tinte('Turquesa', 'teal'),
+  esmeralda: tinte('Esmeralda', 'emerald'),
+  lima: tinte('Lima', 'lime'),
+  ambar: tinte('Ámbar', 'amber'),
+  naranja: tinte('Naranja', 'orange'),
+  rosa: tinte('Rosa', 'pink'),
+  violeta: tinte('Violeta', 'violet'),
+  piedra: tinte('Piedra', 'stone'),
+} satisfies Record<string, Par & { etiqueta: string }>
+export type ColorFondo = keyof typeof FONDOS
+
 export type Contraste = 'normal' | 'alto'
 export type Fondo = 'liso' | 'tenue' | 'gris'
 export type Fuente = 'atkinson' | 'sistema'
-
-/** El acento: botones, enlaces, lo elegido y el foco. Lejos de los colores que informan (canales, avisos). */
-export const ACENTOS: Record<Acento, Tinte & { etiqueta: string }> = {
-  jade: { etiqueta: 'Jade', matiz: 168, croma: 1 },
-  bosque: { etiqueta: 'Bosque', matiz: 145, croma: 1 },
-  violeta: { etiqueta: 'Violeta', matiz: 295, croma: 1.25 },
-  ciruela: { etiqueta: 'Ciruela', matiz: 335, croma: 1.1 },
-  grafito: { etiqueta: 'Grafito', matiz: 215, croma: 0.15 },
-}
-
-/** El tono de los grises: fondos, bordes y textos. */
-export const TONOS: Record<Tono, Tinte & { etiqueta: string }> = {
-  pizarra: { etiqueta: 'Pizarra', matiz: 215, croma: 1 },
-  neutro: { etiqueta: 'Neutro', matiz: 215, croma: 0 },
-  verde: { etiqueta: 'Verde', matiz: 165, croma: 1 },
-  calido: { etiqueta: 'Cálido', matiz: 70, croma: 1.2 },
-}
+export type Optico = 'auto' | '20' | '24' | '40' | '48'
 
 const FUENTES: Record<Fuente, string> = {
   atkinson: '"Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif',
@@ -57,11 +149,18 @@ export interface Ajustes {
   tono: Tono
   contraste: Contraste
   fondo: Fondo
+  centro: ColorFondo
+  barras: ColorFondo
+  cabecera: ColorFondo
   esquinas: number
   densidad: number
   sombras: number
   texto: number
   fuente: Fuente
+  iconoTam: number
+  iconoPeso: number
+  iconoGrado: number
+  iconoOptico: Optico
   movimiento: number
 }
 export type ClaveAjuste = keyof Ajustes
@@ -84,13 +183,30 @@ export interface DefinicionAjuste<V> {
 const opciones = <V extends string>(catalogo: Record<V, { etiqueta: string }>): Opcion<V>[] =>
   (Object.keys(catalogo) as V[]).map((valor) => ({ valor, etiqueta: catalogo[valor].etiqueta }))
 
+/** Un rasgo de fondo de zona: `--ap-<zona>-claro` y `--ap-<zona>-oscuro`. */
+function zona(nombre: string, titulo: string, descripcion: string, fabrica: ColorFondo): DefinicionAjuste<ColorFondo> {
+  return {
+    titulo,
+    descripcion,
+    opciones: opciones(FONDOS),
+    fabrica,
+    css: (v) => ({ [`--ap-${nombre}-claro`]: FONDOS[v].claro, [`--ap-${nombre}-oscuro`]: FONDOS[v].oscuro }),
+  }
+}
+
 export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
   acento: {
     titulo: 'Color de acento',
     descripcion: 'Botones, enlaces, lo elegido y el foco.',
     opciones: opciones(ACENTOS),
     fabrica: 'jade',
-    css: (v) => ({ '--ap-acento-matiz': String(ACENTOS[v].matiz), '--ap-acento-croma': String(ACENTOS[v].croma) }),
+    css: (v) => ({
+      '--ap-acento': ACENTOS[v].claro,
+      '--ap-acento-suave': ACENTOS[v].suave,
+      '--ap-acento-noche': ACENTOS[v].noche,
+      '--ap-acento-noche-suave': ACENTOS[v].nocheSuave,
+      '--ap-sobre-acento-noche': ACENTOS[v].sobreNoche,
+    }),
   },
   tono: {
     titulo: 'Tono',
@@ -110,8 +226,8 @@ export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
     css: (v) => ({ '--ap-contraste': v === 'alto' ? '1' : '0' }),
   },
   fondo: {
-    titulo: 'Fondo de la página',
-    descripcion: 'Lo que queda detrás de tarjetas, tablas y formularios.',
+    titulo: 'Gris de fondo',
+    descripcion: 'El gris claro de la aplicación, que llevan las zonas con «Gris de fondo».',
     opciones: [
       { valor: 'liso', etiqueta: 'Liso' },
       { valor: 'tenue', etiqueta: 'Tenue' },
@@ -120,6 +236,9 @@ export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
     fabrica: 'tenue',
     css: (v) => ({ '--ap-fondo': v === 'liso' ? '0' : v === 'gris' ? '2' : '1' }),
   },
+  centro: zona('centro', 'Fondo del área central', 'Detrás de tarjetas, tablas y formularios: el tablero y las demás pantallas.', 'gris'),
+  barras: zona('barras', 'Fondo de las barras laterales', 'El menú y la administración, también el menú del teléfono.', 'blanco'),
+  cabecera: zona('cabecera', 'Fondo de la cabecera', 'La franja de arriba, con el título, la búsqueda y los accesos.', 'gris'),
   esquinas: {
     titulo: 'Esquinas',
     descripcion: 'Qué tan redondeados son botones, campos, tarjetas y diálogos.',
@@ -178,6 +297,56 @@ export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
     fabrica: 'atkinson',
     css: (v) => ({ '--ap-fuente': FUENTES[v] }),
   },
+  iconoTam: {
+    titulo: 'Tamaño',
+    descripcion: 'El de todos los íconos, sin cambiar el del texto.',
+    opciones: [
+      { valor: 0.875, etiqueta: 'Pequeños' },
+      { valor: 1, etiqueta: 'Normales' },
+      { valor: 1.125, etiqueta: 'Grandes' },
+      { valor: 1.25, etiqueta: 'Muy grandes' },
+    ],
+    fabrica: 1,
+    css: (v) => ({ '--ap-icono-escala': String(v) }),
+  },
+  iconoPeso: {
+    titulo: 'Grosor',
+    descripcion: 'El grosor del trazo (peso).',
+    opciones: [
+      { valor: 200, etiqueta: 'Fino' },
+      { valor: 300, etiqueta: 'Ligero' },
+      { valor: 400, etiqueta: 'Normal' },
+      { valor: 500, etiqueta: 'Medio' },
+      { valor: 600, etiqueta: 'Grueso' },
+    ],
+    fabrica: 400,
+    css: (v) => ({ '--ap-icono-peso': String(v) }),
+  },
+  iconoGrado: {
+    titulo: 'Grado',
+    descripcion: 'Afina o engruesa el trazo sin cambiar el tamaño. El bajo suaviza los íconos claros sobre fondo oscuro.',
+    opciones: [
+      { valor: -25, etiqueta: 'Bajo' },
+      { valor: 0, etiqueta: 'Normal' },
+      { valor: 200, etiqueta: 'Alto' },
+    ],
+    fabrica: 0,
+    css: (v) => ({ '--ap-icono-grado': String(v) }),
+  },
+  iconoOptico: {
+    titulo: 'Tamaño óptico',
+    descripcion: 'El dibujo pensado para un tamaño: los pequeños, más abiertos y gruesos; los grandes, más finos. Automático usa el de cada ícono.',
+    opciones: [
+      { valor: 'auto', etiqueta: 'Automático' },
+      { valor: '20', etiqueta: '20' },
+      { valor: '24', etiqueta: '24' },
+      { valor: '40', etiqueta: '40' },
+      { valor: '48', etiqueta: '48' },
+    ],
+    fabrica: 'auto',
+    // `initial` deja la variable sin valor: el ícono usa su propio tamaño.
+    css: (v) => ({ '--ap-icono-optico': v === 'auto' ? 'initial' : v }),
+  },
   movimiento: {
     titulo: 'Animaciones',
     descripcion: 'Paneles, menús y transiciones. Sin ellas todo cambia al instante.',
@@ -194,8 +363,10 @@ export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
 /** Secciones del editor, en orden. */
 export const GRUPOS: readonly { titulo: string; claves: readonly ClaveAjuste[] }[] = [
   { titulo: 'Color', claves: ['acento', 'tono', 'contraste', 'fondo'] },
+  { titulo: 'Fondos', claves: ['centro', 'barras', 'cabecera'] },
   { titulo: 'Forma', claves: ['esquinas', 'densidad', 'sombras'] },
   { titulo: 'Texto', claves: ['texto', 'fuente'] },
+  { titulo: 'Íconos', claves: ['iconoTam', 'iconoPeso', 'iconoGrado', 'iconoOptico'] },
   { titulo: 'Movimiento', claves: ['movimiento'] },
 ]
 

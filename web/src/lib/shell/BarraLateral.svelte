@@ -106,7 +106,7 @@
 
 <aside
   bind:this={barra}
-  class="movimiento-panel sticky top-0 hidden h-dvh flex-none overflow-hidden bg-papel transition-[width] mov-300 ease-panel lg:flex {deslizar ? 'justify-end' : ''} {ANCHO[panel.modo]} {panel.modo === 'cerrado' ? '' : izquierda ? 'border-r border-linea' : 'border-l border-linea'}"
+  class="movimiento-panel sticky top-0 hidden h-dvh flex-none overflow-hidden bg-barras transition-[width] mov-300 ease-panel lg:flex {deslizar ? 'justify-end' : ''} {ANCHO[panel.modo]} {panel.modo === 'cerrado' ? '' : izquierda ? 'border-r border-linea' : 'border-l border-linea'}"
   aria-label={titulo}
   inert={panel.modo === 'cerrado'}>
   <div class="flex h-full w-full flex-none flex-col {minimo}">

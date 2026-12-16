@@ -18,7 +18,25 @@
   ]
 
   /** Los rasgos que se eligen viendo una muestra; los demás, con un segmentado. */
-  const CON_MUESTRA: ReadonlySet<ClaveAjuste> = new Set(['acento', 'tono', 'fondo', 'esquinas', 'texto', 'fuente'])
+  const CON_MUESTRA: ReadonlySet<ClaveAjuste> = new Set([
+    'acento',
+    'tono',
+    'fondo',
+    'centro',
+    'barras',
+    'cabecera',
+    'esquinas',
+    'texto',
+    'fuente',
+    'iconoTam',
+    'iconoPeso',
+    'iconoGrado',
+    'iconoOptico',
+  ])
+  const ZONAS: ReadonlySet<ClaveAjuste> = new Set(['centro', 'barras', 'cabecera'])
+  const ICONOS: ReadonlySet<ClaveAjuste> = new Set(['iconoTam', 'iconoPeso', 'iconoGrado', 'iconoOptico'])
+  /** La zona que resalta la muestra de un fondo. */
+  const resalta = (clave: ClaveAjuste, zona: ClaveAjuste) => (clave === zona ? 'outline: 1.5px solid var(--jade); outline-offset: -1.5px; z-index: 1' : '')
 
   const estilo = (css: Record<string, string>) => Object.entries(css).map(([k, v]) => `${k}: ${v}`).join('; ')
   const muestra = (clave: ClaveAjuste, valor: unknown) => estilo((AJUSTES[clave].css as (v: unknown) => Record<string, string>)(valor))
@@ -109,6 +127,20 @@
                             <span class="h-0.5 w-3/4 rounded-full" style="background: var(--tinta)"></span>
                             <span class="h-0.5 w-1/2 rounded-full" style="background: var(--tinta-3)"></span>
                           </span>
+                        </span>
+                      {:else if ZONAS.has(clave)}
+                        <span class="flex h-9 w-14 overflow-hidden rounded-sm" style="box-shadow: inset 0 0 0 1px var(--linea)">
+                          <span class="relative w-3.5" style="background: var(--fondo-barras); box-shadow: 1px 0 0 var(--linea); {resalta(clave, 'barras')}"></span>
+                          <span class="flex flex-1 flex-col">
+                            <span class="relative h-2.5" style="background: var(--fondo-cabecera); box-shadow: 0 1px 0 var(--linea); {resalta(clave, 'cabecera')}"></span>
+                            <span class="relative flex-1 p-1" style="background: var(--fondo-centro); {resalta(clave, 'centro')}">
+                              <span class="block h-full rounded-[2px]" style="background: var(--papel); box-shadow: 0 0 0 1px var(--linea)"></span>
+                            </span>
+                          </span>
+                        </span>
+                      {:else if ICONOS.has(clave)}
+                        <span class="flex h-9 min-w-14 items-center justify-center gap-1 px-1 text-tinta">
+                          <Icono nombre="home-outline" tam={clave === 'iconoOptico' ? 24 : 20} /><Icono nombre="search" tam={clave === 'iconoOptico' ? 24 : 20} /><Icono nombre="settings-outline" tam={clave === 'iconoOptico' ? 24 : 20} />
                         </span>
                       {:else if clave === 'esquinas'}
                         <span class="flex h-9 w-14 items-center justify-center">

@@ -85,6 +85,10 @@
   --color-canal-agencia: var(--canal-agencia);
   --color-canal-agencia-suave: var(--canal-agencia-suave);
   --color-preventa: var(--preventa);
+  /* Los fondos de cada zona (Apariencia → Fondos). */
+  --color-centro: var(--fondo-centro);
+  --color-barras: var(--fondo-barras);
+  --color-cabecera: var(--fondo-cabecera);
 }
 
 /*
@@ -93,16 +97,33 @@
  * lib/dominio/apariencia/ajustes.ts (una prueba compara los dos lados).
  */
 :root {
-  /* Acento: matiz (0 a 360) y croma como factor del de fábrica. */
-  --ap-acento-matiz: 168;
-  --ap-acento-croma: 1;
+  /* Acento: el color en claro, lo elegido, y los dos en oscuro con el texto
+     sobre el acento (el jade de la marca; los demás, de la paleta de Tailwind). */
+  --ap-acento: oklch(0.498 0.097 168);
+  --ap-acento-suave: oklch(0.936 0.0227 168);
+  --ap-acento-noche: oklch(0.74 0.127 168);
+  --ap-acento-noche-suave: oklch(0.318 0.046 168);
+  --ap-sobre-acento-noche: oklch(0.224 0.036 168);
   /* Tono de los grises: matiz y cuánto color (0 = gris puro). */
   --ap-matiz: 215;
   --ap-tinte: 1;
   /* 0 normal, 1 alto: textos secundarios y bordes más marcados. */
   --ap-contraste: 0;
-  /* Fondo de la página respecto del papel: 0 liso, 1 tenue, 2 gris. */
+  /* El gris de fondo respecto del papel: 0 liso, 1 tenue, 2 gris. */
   --ap-fondo: 1;
+  /* Fondo de cada zona, en claro y en oscuro (pueden leer los grises). */
+  --ap-centro-claro: var(--anden);
+  --ap-centro-oscuro: var(--anden);
+  --ap-barras-claro: var(--papel);
+  --ap-barras-oscuro: var(--papel);
+  --ap-cabecera-claro: var(--anden);
+  --ap-cabecera-oscuro: var(--anden);
+  /* Íconos (Material Symbols): escala del tamaño, peso, grado y tamaño
+     óptico (`initial` = el tamaño de cada ícono). */
+  --ap-icono-escala: 1;
+  --ap-icono-peso: 400;
+  --ap-icono-grado: 0;
+  --ap-icono-optico: initial;
   /* Factores sobre el diseño de fábrica (1). Movimiento 0 = sin animaciones. */
   --ap-esquinas: 1;
   --ap-densidad: 1;
@@ -130,9 +151,12 @@
   --linea: oklch(calc(0.908 - 0.09 * var(--ap-contraste)) calc(0.0066 * var(--ap-tinte)) var(--ap-matiz));
   --linea-2: oklch(calc(0.838 - 0.12 * var(--ap-contraste)) calc(0.01 * var(--ap-tinte)) var(--ap-matiz));
   --realce: oklch(0.94 calc(0.0045 * var(--ap-tinte)) var(--ap-matiz));
-  --jade: oklch(0.498 calc(0.097 * var(--ap-acento-croma)) var(--ap-acento-matiz));
-  --jade-suave: oklch(0.936 calc(0.0227 * var(--ap-acento-croma)) var(--ap-acento-matiz));
+  --jade: var(--ap-acento);
+  --jade-suave: var(--ap-acento-suave);
   --sobre-jade: #ffffff;
+  --fondo-centro: var(--ap-centro-claro);
+  --fondo-barras: var(--ap-barras-claro);
+  --fondo-cabecera: var(--ap-cabecera-claro);
   --ambar: #a8730a;
   --ambar-suave: #fbeecd;
   --rojo: #b3261e;
@@ -158,9 +182,12 @@
   --linea: oklch(calc(0.308 + 0.11 * var(--ap-contraste)) calc(0.0177 * var(--ap-tinte)) var(--ap-matiz));
   --linea-2: oklch(calc(0.37 + 0.13 * var(--ap-contraste)) calc(0.0228 * var(--ap-tinte)) var(--ap-matiz));
   --realce: oklch(0.281 calc(0.0168 * var(--ap-tinte)) var(--ap-matiz));
-  --jade: oklch(0.74 calc(0.127 * var(--ap-acento-croma)) var(--ap-acento-matiz));
-  --jade-suave: oklch(0.318 calc(0.046 * var(--ap-acento-croma)) var(--ap-acento-matiz));
-  --sobre-jade: oklch(0.224 calc(0.036 * var(--ap-acento-croma)) var(--ap-acento-matiz));
+  --jade: var(--ap-acento-noche);
+  --jade-suave: var(--ap-acento-noche-suave);
+  --sobre-jade: var(--ap-sobre-acento-noche);
+  --fondo-centro: var(--ap-centro-oscuro);
+  --fondo-barras: var(--ap-barras-oscuro);
+  --fondo-cabecera: var(--ap-cabecera-oscuro);
   --ambar: #f2b33d;
   --ambar-suave: #3b2e12;
   --rojo: #f2756b;
@@ -179,7 +206,7 @@
   html {
     font-family: var(--font-sans);
     font-size: var(--ap-texto);
-    background: var(--anden);
+    background: var(--fondo-centro);
     color: var(--tinta);
     -webkit-font-smoothing: antialiased;
     font-variant-numeric: tabular-nums;
@@ -199,6 +226,37 @@
   }
   button:disabled {
     cursor: default;
+  }
+}
+
+/*
+ * Un ícono de Material Symbols (lib/ui/Icono.svelte, que da su tamaño y si va
+ * relleno). Escala, peso, grado y tamaño óptico vienen de Apariencia → Íconos.
+ */
+@layer components {
+  .icono {
+    display: inline-block;
+    flex: none;
+    overflow: hidden;
+    font-family: "Material Symbols Outlined Variable";
+    font-size: calc(var(--icono-tam) * var(--ap-icono-escala));
+    width: calc(var(--icono-tam) * var(--ap-icono-escala));
+    height: calc(var(--icono-tam) * var(--ap-icono-escala));
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    direction: ltr;
+    font-feature-settings: "liga";
+    font-variation-settings:
+      "FILL" var(--icono-relleno, 0),
+      "wght" var(--ap-icono-peso),
+      "GRAD" var(--ap-icono-grado),
+      "opsz" var(--ap-icono-optico, clamp(20, var(--icono-px) * var(--ap-icono-escala), 48));
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
   }
 }
 

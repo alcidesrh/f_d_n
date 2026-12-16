@@ -76,7 +76,7 @@
 </script>
 
 <div class="flex min-h-dvh flex-col">
-  <header class="sticky top-0 z-30 border-b border-linea bg-anden/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+  <header class="sticky top-0 z-30 border-b border-linea bg-cabecera/95 pt-[env(safe-area-inset-top)] backdrop-blur">
     <div class="mx-auto flex h-14 w-full max-w-xl items-center gap-3 px-4">
       <Icono nombre="directions-bus-outline" class="text-jade" />
       <h1 class="min-w-0 flex-1 truncate text-lg leading-tight font-semibold">{titulo}</h1>

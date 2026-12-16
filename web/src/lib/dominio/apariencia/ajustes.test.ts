@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { AJUSTES, ajustesDeLaCuenta, CLAVES, conAjustes, deFabrica, esDeFabrica, GRUPOS, NOMBRES_CSS, normalizar, variablesCss, variablesDeFabrica } from './ajustes.ts'
+import { PALETA } from './paleta.ts'
+import { ACENTOS, AJUSTES, ajustesDeLaCuenta, CLAVES, conAjustes, deFabrica, esDeFabrica, GRUPOS, NOMBRES_CSS, normalizar, variablesCss, variablesDeFabrica } from './ajustes.ts'
 
 const css = readFileSync(new URL('../../../app.css', import.meta.url), 'utf8')
 
@@ -22,12 +23,16 @@ describe('el catálogo de la apariencia', () => {
   })
 
   it('todos los parámetros los lee algún token de app.css', () => {
-    for (const nombre of NOMBRES_CSS) expect(css, nombre).toContain(`var(${nombre})`)
+    for (const nombre of NOMBRES_CSS) expect(css, nombre).toMatch(new RegExp(`var\\(${nombre}[),]`))
   })
 
   it('solo escribe lo que no es de fábrica', () => {
     expect(variablesCss(deFabrica())).toEqual({})
-    expect(variablesCss({ ...deFabrica(), esquinas: 0, acento: 'violeta' })).toEqual({ '--ap-esquinas': '0', '--ap-acento-matiz': '295', '--ap-acento-croma': '1.25' })
+    expect(variablesCss({ ...deFabrica(), esquinas: 0, barras: 'azul' })).toEqual({
+      '--ap-esquinas': '0',
+      '--ap-barras-claro': PALETA.blue[50],
+      '--ap-barras-oscuro': `color-mix(in oklch, ${PALETA.blue[950]} 35%, var(--papel))`,
+    })
   })
 
   it('lo guardado se limpia: opciones que ya no existen vuelven a la de fábrica', () => {
@@ -36,6 +41,27 @@ describe('el catálogo de la apariencia', () => {
     expect(a.acento).toBe('violeta')
     expect(a.texto).toBe(15)
     expect(esDeFabrica(normalizar(null))).toBe(true)
+  })
+})
+
+describe('los colores de Tailwind', () => {
+  const tema = readFileSync(new URL('../../../../node_modules/tailwindcss/theme.css', import.meta.url), 'utf8')
+
+  it('son los de la paleta de Tailwind', () => {
+    for (const [familia, tonos] of Object.entries(PALETA))
+      for (const [tono, color] of Object.entries(tonos)) expect(tema, `${familia}-${tono}`).toContain(`--color-${familia}-${tono}: ${color};`)
+  })
+
+  it('cada acento trae sus cinco colores, válidos en CSS', () => {
+    for (const [nombre, a] of Object.entries(ACENTOS))
+      for (const color of [a.claro, a.suave, a.noche, a.nocheSuave, a.sobreNoche]) expect(color, nombre).toMatch(/^oklch\([\d.]+%? [\d.]+ [\d.]+\)$/)
+  })
+
+  it('cada opción guardada en la cuenta es un texto corto o un número', () => {
+    for (const c of CLAVES)
+      for (const o of AJUSTES[c].opciones as readonly { valor: unknown }[])
+        if (typeof o.valor === 'string') expect(o.valor, c).toMatch(/^[a-z0-9][a-z0-9-]{0,39}$/)
+        else expect(typeof o.valor, c).toBe('number')
   })
 })
 
