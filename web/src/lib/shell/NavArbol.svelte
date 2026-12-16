@@ -1,57 +1,117 @@
 <script lang="ts">
-  /** Un menú del backend como árbol: los grupos se abren, las hojas navegan. La activa lleva la marca jade. */
+  /**
+   * Un menú del backend como árbol. Los grupos se abren como acordeón: entran
+   * cerrados (salvo el de la pantalla actual) y abrir uno cierra su hermano.
+   * Las hojas navegan; la activa lleva la marca jade. En «solo íconos»
+   * (`compacto`) se ven los íconos: el texto lo muestra la barra al pasar
+   * (`mostrarTexto`) y un grupo abre sus hijos en un panel al lado.
+   */
   import { page } from '$app/state'
+  import { Popover } from 'bits-ui'
+  import { untrack } from 'svelte'
+  import { slide } from 'svelte/transition'
+  import { alternar } from '#lib/dominio/paneles/modos.ts'
   import { destinoDeItem, type NavItem } from '#lib/estado/menus.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
+  import { contieneActivo, duracion, esActivo } from './arbol.ts'
   import NavArbol from './NavArbol.svelte'
 
-  let { items, nivel = 0, alNavegar }: { items: NavItem[]; nivel?: number; alNavegar?: () => void } = $props()
+  let {
+    items,
+    nivel = 0,
+    compacto = false,
+    lado = 'izquierda',
+    alNavegar,
+    mostrarTexto,
+    ocultarTexto,
+  }: {
+    items: NavItem[]
+    nivel?: number
+    compacto?: boolean
+    lado?: 'izquierda' | 'derecha'
+    alNavegar?: () => void
+    mostrarTexto?: (el: HTMLElement, texto: string) => void
+    ocultarTexto?: () => void
+  } = $props()
 
-  const activo = (href: string | null) => {
-    if (!href) return false
-    const camino = href.split('?')[0]
-    return camino === '/' ? page.url.pathname === '/' : page.url.pathname === camino || page.url.pathname.startsWith(`${camino}/`)
-  }
+  const ruta = $derived(page.url.pathname)
+  let abierto = $state<number | null>(untrack(() => items.find((i) => i.children.length && contieneActivo(i.children, page.url.pathname))?.id ?? null))
+  let flotante = $state<number | null>(null)
 
-  const contiene = (item: NavItem): boolean => item.children.some((h) => activo(destinoDeItem(h)) || contiene(h))
-  let abiertos = $state<Record<number, boolean>>({})
+  const sangria = (n: number) => `${0.625 + n * 0.75}rem`
+  const fila = 'relative flex h-9 w-full items-center gap-2.5 rounded-md'
+  const pista = (texto: string) =>
+    compacto && mostrarTexto
+      ? {
+          onpointerenter: (e: PointerEvent) => mostrarTexto(e.currentTarget as HTMLElement, texto),
+          onpointerleave: () => ocultarTexto?.(),
+          onfocus: (e: FocusEvent) => mostrarTexto(e.currentTarget as HTMLElement, texto),
+          onblur: () => ocultarTexto?.(),
+        }
+      : {}
 </script>
 
 <ul class="flex flex-col gap-px" role={nivel === 0 ? 'list' : 'group'}>
   {#each items as item (item.id)}
     {@const href = destinoDeItem(item)}
     {@const grupo = item.children.length > 0 && !href}
+    {@const icono = item.icon ?? (grupo ? 'folder-outline' : 'circle-outline')}
     <li>
-      {#if grupo}
-        {@const abierto = abiertos[item.id] ?? contiene(item)}
+      {#if grupo && compacto}
+        {@const dentro = contieneActivo(item.children, ruta)}
+        <Popover.Root open={flotante === item.id} onOpenChange={(v) => (flotante = v ? item.id : null)}>
+          <Popover.Trigger
+            class="{fila} justify-center {dentro || flotante === item.id ? 'bg-jade-suave text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
+            aria-label={item.label}
+            {...pista(item.label)}>
+            <Icono nombre={item.icon ?? 'folder-outline'} tam={19} class={dentro ? 'text-jade' : ''} />
+            <span class="absolute right-1 bottom-1 size-1 rounded-full bg-tinta-3" aria-hidden="true"></span>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content side={lado === 'izquierda' ? 'right' : 'left'} align="start" sideOffset={10} collisionPadding={12} class="z-50 w-60 rounded-lg border border-linea-2 bg-papel p-2 shadow-xl">
+              <p class="px-2.5 pt-1 pb-2 text-xs font-medium text-tinta-3">{item.label}</p>
+              <NavArbol items={item.children} alNavegar={() => { flotante = null; alNavegar?.() }} />
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      {:else if grupo}
+        {@const esta = abierto === item.id}
         <button
-          class="group flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-tinta-2 hover:bg-realce hover:text-tinta"
-          style:padding-left="{0.625 + nivel * 0.75}rem"
-          aria-expanded={abierto}
-          onclick={() => (abiertos[item.id] = !abierto)}>
+          type="button"
+          class="{fila} px-2.5 text-left text-tinta-2 hover:bg-realce hover:text-tinta"
+          style:padding-left={sangria(nivel)}
+          aria-expanded={esta}
+          onclick={() => (abierto = alternar(abierto, item.id))}>
           {#if item.icon}<Icono nombre={item.icon} tam={19} />{:else}<span class="size-[19px]"></span>{/if}
           <span class="flex-1 truncate">{item.label}</span>
-          <Icono nombre="chevron-right" tam={18} class="text-tinta-3 transition-transform {abierto ? 'rotate-90' : ''}" />
+          <Icono nombre="chevron-right" tam={18} class="text-tinta-3 transition-transform duration-200 motion-reduce:transition-none {esta ? 'rotate-90' : ''}" />
         </button>
-        {#if abierto}
-          <NavArbol items={item.children} nivel={nivel + 1} {alNavegar} />
+        {#if esta}
+          <div transition:slide={{ duration: duracion(200) }}>
+            <NavArbol items={item.children} nivel={nivel + 1} {alNavegar} />
+          </div>
         {/if}
       {:else if href}
-        {@const actual = activo(href)}
+        {@const actual = esActivo(href, ruta)}
         <a
           {href}
           onclick={alNavegar}
           aria-current={actual ? 'page' : undefined}
-          class="relative flex h-9 items-center gap-2.5 rounded-md px-2.5 {actual ? 'bg-jade-suave font-medium text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
-          style:padding-left="{0.625 + nivel * 0.75}rem">
-          {#if actual}<span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full bg-jade"></span>{/if}
-          {#if item.icon}<Icono nombre={item.icon} tam={19} class={actual ? 'text-jade' : ''} />{:else}<span class="size-[19px]"></span>{/if}
-          <span class="truncate">{item.label}</span>
+          aria-label={compacto ? item.label : undefined}
+          class="{fila} {compacto ? 'justify-center' : 'px-2.5'} {actual ? 'bg-jade-suave font-medium text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
+          style:padding-left={compacto ? undefined : sangria(nivel)}
+          {...pista(item.label)}>
+          {#if actual}<span class="absolute top-1.5 bottom-1.5 {lado === 'derecha' && compacto ? 'right-0' : 'left-0'} w-[3px] rounded-full bg-jade"></span>{/if}
+          {#if compacto || item.icon}<Icono nombre={compacto ? icono : item.icon!} tam={19} class={actual ? 'text-jade' : ''} />{:else}<span class="size-[19px]"></span>{/if}
+          {#if !compacto}<span class="truncate">{item.label}</span>{/if}
         </a>
       {:else}
-        <span class="flex h-9 items-center gap-2.5 px-2.5 text-tinta-3" style:padding-left="{0.625 + nivel * 0.75}rem" title="Esta opción del menú necesita datos que el menú no guarda.">
-          {#if item.icon}<Icono nombre={item.icon} tam={19} />{/if}
-          <span class="truncate">{item.label}</span>
+        <span
+          class="{fila} {compacto ? 'justify-center' : 'px-2.5'} text-tinta-3"
+          style:padding-left={compacto ? undefined : sangria(nivel)}
+          title="Esta opción del menú necesita datos que el menú no guarda.">
+          {#if item.icon || compacto}<Icono nombre={icono} tam={19} />{/if}
+          {#if !compacto}<span class="truncate">{item.label}</span>{:else}<span class="sr-only">{item.label}</span>{/if}
         </span>
       {/if}
     </li>

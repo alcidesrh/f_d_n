@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
-   * El armazón de la app del personal: menú de la izquierda (el que arma el
-   * backend), una cabecera de una línea con la estación de trabajo, la
+   * El armazón de la app del personal: menú de la izquierda y administración
+   * de la derecha (los que arma el backend), cada uno con textos, solo íconos
+   * u oculto; una cabecera de una línea con la estación de trabajo, la
    * búsqueda de pantallas y la cuenta; en el teléfono, una barra abajo.
    */
   import { apariencia } from '#lib/estado/apariencia.svelte.ts'
@@ -18,7 +19,11 @@
   import Buscador from '#lib/shell/Buscador.svelte'
   import Cuenta from '#lib/shell/Cuenta.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
-  import NavArbol from '#lib/shell/NavArbol.svelte'
+  import BarraLateral from '#lib/shell/BarraLateral.svelte'
+  import MenuSecciones from '#lib/shell/MenuSecciones.svelte'
+  import { paneles } from '#lib/estado/paneles.svelte.ts'
+  import { sesion } from '#lib/estado/sesion.svelte.ts'
+  import { fade } from 'svelte/transition'
   import Suplantacion from '#lib/shell/Suplantacion.svelte'
   import AlertasDialogo from '#lib/afectacion/AlertasDialogo.svelte'
   import { alertasAfectacion } from '#lib/afectacion/alertas.svelte.ts'
@@ -43,6 +48,14 @@
   let cargando = $state(false)
 
   const izquierda = $derived(menus.areas.sidebar_left)
+  const derecha = $derived(menus.areas.sidebar_right)
+  let seccionCajon = $state<number | null>(null)
+  // Con otra cuenta (suplantar, volver), el modo de las barras es el de esa cuenta.
+  $effect(() => {
+    void sesion.user
+    paneles.izquierda.cargar()
+    paneles.derecha.cargar()
+  })
   const cabecera = $derived(menus.areas.topbar_right.flatMap((m) => m.items).filter((i) => destinoDeItem(i)))
   const titulo = $derived(page.data.pantalla?.titulo ?? '')
   const estacion = $derived(acceso.estacionTrabajo)
@@ -119,19 +132,16 @@
 {/if}
 
 <div class="flex min-h-dvh">
-  <aside class="sticky top-0 hidden h-dvh w-60 flex-none flex-col border-r border-linea bg-papel lg:flex" aria-label="Menú principal">
-    <a href="/" class="flex h-14 items-center gap-2.5 px-4 font-semibold tracking-tight">
-      <img src="/favicon.svg" alt="" class="size-7" />Fuentes del Norte
-    </a>
-    <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-      {#each izquierda as menu (menu.id)}
-        {#if izquierda.length > 1}<p class="px-2.5 pt-4 pb-1 text-xs font-medium text-tinta-3">{menu.nombre}</p>{/if}
-        <NavArbol items={menu.items} />
-      {:else}
-        {#if menus.cargados}<p class="px-3 py-4 text-sm text-tinta-3">Tu menú está vacío. Pide a tu administrador que te asigne uno.</p>{/if}
-      {/each}
-    </nav>
-  </aside>
+  <BarraLateral panel={paneles.izquierda} menus={izquierda} titulo="Menú principal" nombre="el menú">
+    {#snippet marca(compacto: boolean)}
+      <a href="/" class="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight {compacto ? 'justify-center' : 'h-14 flex-1 px-4'}" aria-label={compacto ? 'Fuentes del Norte, inicio' : undefined} title={compacto ? 'Fuentes del Norte' : undefined}>
+        <img src="/favicon.svg" alt="" class="size-7 flex-none" />{#if !compacto}<span class="truncate">Fuentes del Norte</span>{/if}
+      </a>
+    {/snippet}
+    {#snippet vacio()}
+      {#if menus.cargados}<p class="px-3 py-4 text-sm text-tinta-3">Tu menú está vacío. Pide a tu administrador que te asigne uno.</p>{/if}
+    {/snippet}
+  </BarraLateral>
 
   <div class="flex min-w-0 flex-1 flex-col">
     <Suplantacion />
@@ -139,6 +149,16 @@
       <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:hidden" aria-label="Abrir el menú" onclick={() => (menuAbierto = true)}>
         <Icono nombre="menu" />
       </button>
+      {#if paneles.izquierda.modo === 'cerrado'}
+        <button
+          class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
+          title="Mostrar el menú"
+          aria-label="Mostrar el menú"
+          transition:fade={{ duration: 150 }}
+          onclick={() => paneles.izquierda.volver()}>
+          <Icono nombre="left-panel-open" />
+        </button>
+      {/if}
       <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{titulo}</h1>
 
       <IndicadorSincronizacion />
@@ -187,12 +207,26 @@
       </a>
       <Campana />
       <Cuenta />
+      {#if derecha.length && paneles.derecha.modo === 'cerrado'}
+        <button
+          class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
+          title="Mostrar la administración"
+          aria-label="Mostrar la administración"
+          transition:fade={{ duration: 150 }}
+          onclick={() => paneles.derecha.volver()}>
+          <Icono nombre="right-panel-open" />
+        </button>
+      {/if}
     </header>
 
     <main class="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       {@render children()}
     </main>
   </div>
+
+  {#if derecha.length}
+    <BarraLateral panel={paneles.derecha} menus={derecha} titulo="Administración" nombre="la administración" />
+  {/if}
 </div>
 
 <!-- Teléfono: lo de siempre a mano, el resto en «Más». -->
@@ -217,10 +251,7 @@
         <button class="grid size-10 place-items-center rounded-md hover:bg-realce" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}><Icono nombre="close" /></button>
       </div>
       <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-        {#each izquierda as menu (menu.id)}
-          {#if izquierda.length > 1}<p class="px-2.5 pt-4 pb-1 text-xs font-medium text-tinta-3">{menu.nombre}</p>{/if}
-          <NavArbol items={menu.items} alNavegar={() => (menuAbierto = false)} />
-        {/each}
+        <MenuSecciones menus={[...izquierda, ...derecha]} bind:seccion={seccionCajon} alNavegar={() => (menuAbierto = false)} />
       </nav>
     </div>
   </div>

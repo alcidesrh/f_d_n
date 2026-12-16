@@ -26,11 +26,11 @@ export const guiasEmpezar: Guia[] = [
     resumen: 'Qué hay en la cabecera, el menú lateral y las migas de pan.',
     para: [],
     pasos: [
-      'Botón de menú (las tres líneas, arriba a la izquierda): abre o cierra el menú lateral. En el teléfono aparece como un cajón que se abre desde el borde.',
+      'Menú de la izquierda y administración de la derecha: arriba de cada una, sus botones la dejan con textos, solo con íconos (el nombre sale al pasar sobre el ícono) u oculta; oculta, el botón de la cabecera la trae de vuelta como estaba. En el teléfono, el menú es un cajón que se abre con «Más».',
+      'Cada grupo del menú se abre y se cierra con un toque; abrir uno cierra el que estaba abierto a su lado.',
       'Migas de pan (en el centro de la cabecera): muestran por dónde llegó a la pantalla actual. Cada una lo lleva de vuelta.',
       'Reloj (arriba a la izquierda): la hora del sistema.',
       'Botones de la derecha: mensajes, autorizaciones (campana), estación de trabajo y su nombre de usuario con la foto, que abre Mi cuenta, Instalar app, Ayuda y Cerrar sesión.',
-      'Si la pantalla tiene un panel lateral derecho, el botón de la extrema derecha lo muestra u oculta.',
     ],
     ojo: [
       'El menú solo muestra las pantallas que puede abrir. Si busca una y no está, vea «No veo una opción o no me deja hacer algo».',

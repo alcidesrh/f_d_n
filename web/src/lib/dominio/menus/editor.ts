@@ -83,7 +83,7 @@ export const rutasNavegables = (rutas: readonly RutaDto[]) =>
 export const AREAS_MENU: Array<{ area: Area; nombre: string; ayuda: string }> = [
   { area: 'sidebar_left', nombre: 'Menú lateral', ayuda: 'La navegación principal, a la izquierda.' },
   { area: 'topbar_right', nombre: 'Cabecera', ayuda: 'Sus ítems con destino aparecen como accesos directos arriba.' },
-  { area: 'sidebar_right', nombre: 'Panel derecho', ayuda: 'En esta versión sus ítems se encuentran con el buscador.' },
+  { area: 'sidebar_right', nombre: 'Panel derecho', ayuda: 'La barra de administración, a la derecha.' },
 ]
 
 export const distribucionVacia = (): DistribucionDto => ({ sidebar_left: [], topbar_right: [], sidebar_right: [] })
