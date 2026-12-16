@@ -4,6 +4,7 @@
    * y el destino más marcados, y con su nombre los lugares activos que quedan
    * sobre el trayecto. Las paradas sin ubicación se nombran debajo.
    */
+  import { colorDeToken } from '#lib/ui/colores.ts'
   import type { Map as MapaLibre } from 'maplibre-gl'
   import { onMount } from 'svelte'
   import { sobreElTrayecto, type PuntoGeo } from '#lib/dominio/ruta/trayecto.ts'
@@ -21,7 +22,7 @@
   const ubicadas = $derived(paradas.filter((p) => p.latitud !== null && p.longitud !== null))
   const sinUbicar = $derived(paradas.filter((p) => p.activo && (p.latitud === null || p.longitud === null)).map((p) => p.nombre))
 
-  const jade = () => getComputedStyle(document.documentElement).getPropertyValue('--jade').trim() || '#0f766e'
+  const jade = () => colorDeToken('--jade', '#0f766e')
 
   function dibujar(m: MapaLibre) {
     const color = jade()

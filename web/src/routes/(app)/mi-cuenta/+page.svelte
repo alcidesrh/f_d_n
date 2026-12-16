@@ -13,7 +13,7 @@
   import { cambiarPassword, cambiarReporte, fetchCuenta, fetchMisReportes, guardarCuenta, quitarFoto, subirFoto, type Cuenta, type DatosCuenta, type MisReportes, type ReporteSuscribible } from '#lib/cuenta/api.ts'
   import { recortarCuadrada } from '#lib/cuenta/foto.ts'
   import { faltaEnClave, SECCIONES, seccionDe, type SeccionId } from '#lib/cuenta/secciones.ts'
-  import { apariencia, type Modo } from '#lib/estado/apariencia.svelte.ts'
+  import EditorApariencia from '#lib/cuenta/EditorApariencia.svelte'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Campo from '#lib/ui/Campo.svelte'
@@ -182,11 +182,6 @@
   }
   const visibles = $derived(reportes?.reportes.filter((r) => r.puede || r.suscrito) ?? [])
 
-  const MODOS: { valor: Modo; texto: string; icono: string }[] = [
-    { valor: 'claro', texto: 'Claro', icono: 'light-mode-outline' },
-    { valor: 'oscuro', texto: 'Oscuro', icono: 'dark-mode-outline' },
-    { valor: 'sistema', texto: 'Como el equipo', icono: 'contrast' },
-  ]
 </script>
 
 <div class="@container mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-5 pb-6 lg:px-8">
@@ -312,18 +307,7 @@
             </ul>
           {/if}
         {:else}
-          <div class="grid max-w-md grid-cols-3 gap-2" role="radiogroup" aria-label="Modo">
-            {#each MODOS as m (m.valor)}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={apariencia.modo === m.valor}
-                class="flex flex-col items-center gap-2 rounded-lg border py-4 text-sm {apariencia.modo === m.valor ? 'border-jade bg-jade-suave text-tinta' : 'border-linea text-tinta-2 hover:bg-realce'}"
-                onclick={() => apariencia.cambiar(m.valor)}>
-                <Icono nombre={m.icono} tam={24} />{m.texto}
-              </button>
-            {/each}
-          </div>
+          <EditorApariencia />
         {/if}
       </section>
     </div>

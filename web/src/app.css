@@ -11,8 +11,10 @@
  * Los colores de canal (estación, página, agencia) son información, no adorno.
  */
 @theme {
-  --font-sans:
-    "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Rasgos que se eligen en Mi cuenta → Apariencia: leen los parámetros
+     `--ap-*` (de fábrica en :root, abajo; lo elegido en el `style` de <html>,
+     ver lib/dominio/apariencia/ajustes.ts). */
+  --font-sans: var(--ap-fuente);
   --font-letrero:
     "Big Shoulders Display Variable", "Atkinson Hyperlegible Next Variable",
     sans-serif;
@@ -35,9 +37,28 @@
   --text-4xl: 2.875rem;
   --text-4xl--line-height: 3rem;
 
-  --radius-sm: 4px;
-  --radius-md: 7px;
-  --radius-lg: 11px;
+  --radius-xs: calc(2px * var(--ap-esquinas));
+  --radius-sm: calc(4px * var(--ap-esquinas));
+  --radius: calc(4px * var(--ap-esquinas));
+  --radius-md: calc(7px * var(--ap-esquinas));
+  --radius-lg: calc(11px * var(--ap-esquinas));
+  --radius-xl: calc(14px * var(--ap-esquinas));
+
+  /* Todo el espaciado (rellenos, huecos, alturas de controles) sigue a la densidad. */
+  --spacing: calc(0.25rem * var(--ap-densidad));
+
+  --shadow-sm:
+    0 1px 3px 0 rgb(0 0 0 / calc(0.1 * var(--ap-sombras))),
+    0 1px 2px -1px rgb(0 0 0 / calc(0.1 * var(--ap-sombras)));
+  --shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / calc(0.1 * var(--ap-sombras))),
+    0 4px 6px -4px rgb(0 0 0 / calc(0.1 * var(--ap-sombras)));
+  --shadow-xl:
+    0 20px 25px -5px rgb(0 0 0 / calc(0.1 * var(--ap-sombras))),
+    0 8px 10px -6px rgb(0 0 0 / calc(0.1 * var(--ap-sombras)));
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / calc(0.25 * var(--ap-sombras)));
+
+  --default-transition-duration: calc(150ms * var(--ap-movimiento));
 
   --color-anden: var(--anden);
   --color-papel: var(--papel);
@@ -64,18 +85,51 @@
   --color-preventa: var(--preventa);
 }
 
+/*
+ * Parámetros de apariencia, de fábrica. Lo elegido lo escribe la app en el
+ * `style` de <html>, que gana. Las opciones están en
+ * lib/dominio/apariencia/ajustes.ts (una prueba compara los dos lados).
+ */
 :root {
-  --anden: #f2f4f3;
+  /* Acento: matiz (0 a 360) y croma como factor del de fábrica. */
+  --ap-acento-matiz: 168;
+  --ap-acento-croma: 1;
+  /* Tono de los grises: matiz y cuánto color (0 = gris puro). */
+  --ap-matiz: 215;
+  --ap-tinte: 1;
+  /* 0 normal, 1 alto: textos secundarios y bordes más marcados. */
+  --ap-contraste: 0;
+  /* Fondo de la página respecto del papel: 0 liso, 1 tenue, 2 gris. */
+  --ap-fondo: 1;
+  /* Factores sobre el diseño de fábrica (1). Movimiento 0 = sin animaciones. */
+  --ap-esquinas: 1;
+  --ap-densidad: 1;
+  --ap-sombras: 1;
+  --ap-movimiento: 1;
+  --ap-texto: 15px;
+  --ap-fuente: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Colores. Los grises (fondos, bordes, textos) y el acento se calculan en
+ * oklch con los parámetros; los que informan (ámbar, rojo, canales) son fijos.
+ * `[data-ap]` los vuelve a calcular con sus propios parámetros: así se dibuja
+ * cada opción en el editor de la apariencia sin aplicarla (usando los tokens
+ * crudos, `var(--jade)`, no las clases de Tailwind, que traen los de <html>).
+ */
+:root,
+[data-ap] {
+  --anden: oklch(calc(1 - 0.035 * var(--ap-fondo)) calc(0.003 * var(--ap-tinte)) var(--ap-matiz));
   --papel: #ffffff;
-  --asfalto: #1e2a2f;
-  --tinta: #1e2a2f;
-  --tinta-2: #4b5b61;
-  --tinta-3: #7a888c;
-  --linea: #dce2e1;
-  --linea-2: #c3cccb;
-  --realce: #e8eceb;
-  --jade: #0e7458;
-  --jade-suave: #dcefe7;
+  --asfalto: oklch(0.276 calc(0.019 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta: oklch(calc(0.276 - 0.076 * var(--ap-contraste)) calc(0.019 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-2: oklch(calc(0.46 - 0.12 * var(--ap-contraste)) calc(0.022 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-3: oklch(calc(0.617 - 0.147 * var(--ap-contraste)) calc(0.018 * var(--ap-tinte)) var(--ap-matiz));
+  --linea: oklch(calc(0.908 - 0.09 * var(--ap-contraste)) calc(0.0066 * var(--ap-tinte)) var(--ap-matiz));
+  --linea-2: oklch(calc(0.838 - 0.12 * var(--ap-contraste)) calc(0.01 * var(--ap-tinte)) var(--ap-matiz));
+  --realce: oklch(0.94 calc(0.0045 * var(--ap-tinte)) var(--ap-matiz));
+  --jade: oklch(0.498 calc(0.097 * var(--ap-acento-croma)) var(--ap-acento-matiz));
+  --jade-suave: oklch(0.936 calc(0.0227 * var(--ap-acento-croma)) var(--ap-acento-matiz));
   --sobre-jade: #ffffff;
   --ambar: #a8730a;
   --ambar-suave: #fbeecd;
@@ -91,19 +145,20 @@
   color-scheme: light;
 }
 
-.oscuro {
-  --anden: #11181b;
-  --papel: #182124;
-  --asfalto: #0c1214;
-  --tinta: #e4eaea;
-  --tinta-2: #a9b5b7;
-  --tinta-3: #758386;
-  --linea: #263236;
-  --linea-2: #34424a;
-  --realce: #202b2f;
-  --jade: #46c49a;
-  --jade-suave: #163a2f;
-  --sobre-jade: #06211a;
+.oscuro,
+.oscuro [data-ap] {
+  --anden: oklch(calc(0.24 - 0.037 * var(--ap-fondo)) calc(0.012 * var(--ap-tinte)) var(--ap-matiz));
+  --papel: oklch(0.24 calc(0.014 * var(--ap-tinte)) var(--ap-matiz));
+  --asfalto: oklch(0.177 calc(0.01 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta: oklch(calc(0.932 + 0.048 * var(--ap-contraste)) calc(0.0064 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-2: oklch(calc(0.764 + 0.096 * var(--ap-contraste)) calc(0.0137 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-3: oklch(calc(0.6 + 0.14 * var(--ap-contraste)) calc(0.017 * var(--ap-tinte)) var(--ap-matiz));
+  --linea: oklch(calc(0.308 + 0.11 * var(--ap-contraste)) calc(0.0177 * var(--ap-tinte)) var(--ap-matiz));
+  --linea-2: oklch(calc(0.37 + 0.13 * var(--ap-contraste)) calc(0.0228 * var(--ap-tinte)) var(--ap-matiz));
+  --realce: oklch(0.281 calc(0.0168 * var(--ap-tinte)) var(--ap-matiz));
+  --jade: oklch(0.74 calc(0.127 * var(--ap-acento-croma)) var(--ap-acento-matiz));
+  --jade-suave: oklch(0.318 calc(0.046 * var(--ap-acento-croma)) var(--ap-acento-matiz));
+  --sobre-jade: oklch(0.224 calc(0.036 * var(--ap-acento-croma)) var(--ap-acento-matiz));
   --ambar: #f2b33d;
   --ambar-suave: #3b2e12;
   --rojo: #f2756b;
@@ -121,7 +176,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: var(--ap-texto);
     background: var(--anden);
     color: var(--tinta);
     -webkit-font-smoothing: antialiased;
@@ -150,6 +205,11 @@
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: 0.01em;
   line-height: 1;
+}
+
+/* Duración de una transición que sigue a «Animaciones»: `mov-200` = 200 ms con las normales. */
+@utility mov-* {
+  transition-duration: calc(--value(integer) * 1ms * var(--ap-movimiento));
 }
 
 @media (prefers-reduced-motion: reduce) {

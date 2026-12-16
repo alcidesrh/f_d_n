@@ -21,7 +21,7 @@
 
   const clases = $derived(
     [
-      'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap select-none transition-[background-color,box-shadow,color] duration-150',
+      'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap select-none transition-[background-color,box-shadow,color] mov-150',
       'disabled:opacity-45 disabled:pointer-events-none',
       tam === 'sm' ? 'h-8 px-2.5 text-sm' : tam === 'lg' ? 'h-12 px-5 text-lg' : 'h-10 px-3.5',
       variante === 'principal' && 'bg-jade text-sobre-jade hover:brightness-110 active:brightness-95 shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)]',

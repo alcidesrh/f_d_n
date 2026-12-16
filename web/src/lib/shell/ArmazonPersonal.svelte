@@ -25,6 +25,7 @@
   import { paneles } from '#lib/estado/paneles.svelte.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
   import { fade } from 'svelte/transition'
+  import { duracion } from '#lib/shell/arbol.ts'
   import Suplantacion from '#lib/shell/Suplantacion.svelte'
   import AlertasDialogo from '#lib/afectacion/AlertasDialogo.svelte'
   import { alertasAfectacion } from '#lib/afectacion/alertas.svelte.ts'
@@ -155,7 +156,7 @@
           class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
           title="Mostrar el menú"
           aria-label="Mostrar el menú"
-          transition:fade={{ duration: 150 }}
+          transition:fade={{ duration: duracion(150) }}
           onclick={() => paneles.izquierda.volver()}>
           <GlifoPanel modo="abierto" lado="izquierda" />
         </button>
@@ -213,7 +214,7 @@
           class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
           title="Mostrar la administración"
           aria-label="Mostrar la administración"
-          transition:fade={{ duration: 150 }}
+          transition:fade={{ duration: duracion(150) }}
           onclick={() => paneles.derecha.volver()}>
           <GlifoPanel modo="abierto" lado="derecha" />
         </button>

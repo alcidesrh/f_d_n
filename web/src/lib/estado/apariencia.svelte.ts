@@ -1,24 +1,37 @@
 /**
- * Claro, oscuro o el del sistema. Se aplica con lo de este equipo (la página
- * lo lee antes de pintar, sin destello) y se guarda también en la cuenta, así
- * sigue a la persona en otro equipo o en la app del teléfono: al entrar, lo de
- * la cuenta gana, salvo que aquí haya un cambio que la cuenta aún no
- * confirmó. Suplantando a alguien, lo que se cambie queda solo en este equipo.
+ * La apariencia: el modo (claro, oscuro o el del sistema) y los rasgos del
+ * diseño de Mi cuenta → Apariencia (acento, tono, esquinas, densidad…, ver
+ * `lib/dominio/apariencia/ajustes.ts`). El modo va como clase de <html>; los
+ * rasgos, como parámetros `--ap-*` en su `style`, solo los que no son de
+ * fábrica.
+ *
+ * Se aplica con lo de este equipo (la página lo lee antes de pintar, sin
+ * destello: `app.html`) y se guarda también en la cuenta, así sigue a la
+ * persona en otro equipo o en la app del teléfono: al entrar, lo de la cuenta
+ * gana, salvo que aquí haya un cambio que la cuenta aún no confirmó.
+ * Suplantando a alguien, lo que se cambie queda solo en este equipo.
  */
 import { request } from '#lib/api/http.ts'
 import { fetchCuenta } from '#lib/cuenta/api.ts'
 import { conModo, modoDeLaCuenta, type Modo } from '#lib/dominio/apariencia/cuenta.ts'
+import { AJUSTES, ajustesDeLaCuenta, conAjustes, deFabrica, iguales, NOMBRES_CSS, normalizar, variablesCss, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+import { enHex } from '#lib/ui/colores.ts'
 import { antesDeCerrarSesion, sesion } from './sesion.svelte.ts'
 
 export type { Modo }
 
 const CLAVE = 'fdn:modo'
+/** Los rasgos elegidos y sus parámetros CSS (estos los aplica `app.html` antes de pintar). */
+const RASGOS = 'fdn:apariencia'
+const RASGOS_CSS = 'fdn:apariencia-css'
+/** Hay un cambio (de modo o de rasgos) que la cuenta aún no confirmó. */
 const PENDIENTE = 'fdn:modo-pendiente'
 /** Un cambio sale a la cuenta tras este rato sin otro: probar opciones manda uno. */
 const ESPERA_MS = 1500
 
 class Apariencia {
   modo = $state<Modo>('sistema')
+  ajustes = $state<Ajustes>(deFabrica())
   #consulta: MediaQueryList | null = null
   /** Lo que la cuenta tenía: se reenvía entero para no borrar otras claves. */
   #remota: unknown = null
@@ -28,6 +41,11 @@ class Apariencia {
   iniciar() {
     const guardado = localStorage.getItem(CLAVE)
     this.modo = guardado === 'claro' || guardado === 'oscuro' ? guardado : 'sistema'
+    try {
+      this.ajustes = normalizar(JSON.parse(localStorage.getItem(RASGOS) ?? 'null'))
+    } catch {
+      this.ajustes = deFabrica()
+    }
     this.#consulta = matchMedia('(prefers-color-scheme: dark)')
     this.#consulta.addEventListener('change', () => this.#aplicar())
     this.#aplicar()
@@ -40,6 +58,24 @@ class Apariencia {
   cambiar(modo: Modo) {
     if (modo === this.modo) return
     this.#local(modo)
+    this.#pendiente()
+  }
+
+  /** Cambia un rasgo: se ve al instante y se guarda (aquí ya, en la cuenta al rato). */
+  cambiarAjuste<K extends ClaveAjuste>(clave: K, valor: Ajustes[K]) {
+    if (!AJUSTES[clave].opciones.some((o) => o.valor === valor) || this.ajustes[clave] === valor) return
+    this.#rasgos({ ...this.ajustes, [clave]: valor })
+    this.#pendiente()
+  }
+
+  /** Todos los rasgos a los de fábrica; el modo queda. */
+  restablecer() {
+    if (iguales(this.ajustes, deFabrica())) return
+    this.#rasgos(deFabrica())
+    this.#pendiente()
+  }
+
+  #pendiente() {
     if (sesion.suplantando || !sesion.autenticada) return
     localStorage.setItem(PENDIENTE, '1')
     clearTimeout(this.#temporizador)
@@ -62,6 +98,8 @@ class Apariencia {
     if (localStorage.getItem(PENDIENTE)) return void this.guardar()
     const modo = modoDeLaCuenta(remota)
     if (modo && modo !== this.modo) this.#local(modo)
+    const ajustes = ajustesDeLaCuenta(remota)
+    if (ajustes && !iguales(ajustes, this.ajustes)) this.#rasgos(ajustes)
   }
 
   /** Manda a la cuenta el cambio pendiente, si lo hay. */
@@ -69,10 +107,11 @@ class Apariencia {
     clearTimeout(this.#temporizador)
     if (!localStorage.getItem(PENDIENTE) || sesion.suplantando || !sesion.autenticada) return
     const enviado = this.modo
+    const rasgos = this.ajustes
     try {
-      const r = await request<{ apariencia: unknown }>('/me/apariencia', { method: 'PUT', body: conModo(this.#remota, enviado), silent: true, keepalive: true })
+      const r = await request<{ apariencia: unknown }>('/me/apariencia', { method: 'PUT', body: conAjustes(conModo(this.#remota, enviado), rasgos), silent: true, keepalive: true })
       this.#remota = r.apariencia
-      if (this.modo === enviado) localStorage.removeItem(PENDIENTE)
+      if (this.modo === enviado && this.ajustes === rasgos) localStorage.removeItem(PENDIENTE)
     } catch {
       // Queda pendiente: sale con el próximo cambio, al entrar o antes de cerrar sesión.
     }
@@ -89,10 +128,34 @@ class Apariencia {
     this.#aplicar()
   }
 
+  #rasgos(ajustes: Ajustes) {
+    this.ajustes = ajustes
+    const css = variablesCss(ajustes)
+    try {
+      if (Object.keys(css).length) {
+        localStorage.setItem(RASGOS, JSON.stringify(ajustes))
+        localStorage.setItem(RASGOS_CSS, JSON.stringify(css))
+      } else {
+        localStorage.removeItem(RASGOS)
+        localStorage.removeItem(RASGOS_CSS)
+      }
+    } catch {
+      /* sin almacenamiento: vale hasta recargar */
+    }
+    this.#aplicar()
+  }
+
   #aplicar() {
+    const raiz = document.documentElement
     const oscuro = this.oscuro
-    document.documentElement.classList.toggle('oscuro', oscuro)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#11181B' : '#F2F4F3')
+    raiz.classList.toggle('oscuro', oscuro)
+    const css = variablesCss(this.ajustes)
+    for (const nombre of NOMBRES_CSS) {
+      if (nombre in css) raiz.style.setProperty(nombre, css[nombre]!)
+      else raiz.style.removeProperty(nombre)
+    }
+    // La barra del navegador, del color del fondo de la página.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', enHex(getComputedStyle(raiz).backgroundColor) ?? (oscuro ? '#11181B' : '#F2F4F3'))
   }
 }
 

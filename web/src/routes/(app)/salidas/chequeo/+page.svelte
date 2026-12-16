@@ -198,8 +198,8 @@
 {#snippet marcador(b: BoletoAbordaje)}
   {#if pendiente(b) && puede?.chequear}
     <div class="grid grid-cols-2 gap-1 rounded-md bg-realce p-0.5" role="group" aria-label="Asiento {b.asiento}">
-      <button type="button" disabled={!b.chequeable} aria-pressed={marcas[b.id] === 'si'} class="flex h-9 items-center justify-center gap-1 rounded-[5px] px-3 text-sm font-medium disabled:opacity-40 {marcas[b.id] === 'si' ? 'bg-jade text-sobre-jade shadow-sm' : 'text-tinta-2 hover:text-tinta'}" onclick={() => marcar(b.id, 'si')}><Icono nombre="check" tam={17} />Presente</button>
-      <button type="button" disabled={!b.chequeable} aria-pressed={marcas[b.id] === 'no'} class="flex h-9 items-center justify-center gap-1 rounded-[5px] px-3 text-sm font-medium disabled:opacity-40 {marcas[b.id] === 'no' ? 'bg-rojo text-papel shadow-sm' : 'text-tinta-2 hover:text-tinta'}" onclick={() => marcar(b.id, 'no')}><Icono nombre="close" tam={17} />No vino</button>
+      <button type="button" disabled={!b.chequeable} aria-pressed={marcas[b.id] === 'si'} class="flex h-9 items-center justify-center gap-1 rounded-[calc(5px*var(--ap-esquinas))] px-3 text-sm font-medium disabled:opacity-40 {marcas[b.id] === 'si' ? 'bg-jade text-sobre-jade shadow-sm' : 'text-tinta-2 hover:text-tinta'}" onclick={() => marcar(b.id, 'si')}><Icono nombre="check" tam={17} />Presente</button>
+      <button type="button" disabled={!b.chequeable} aria-pressed={marcas[b.id] === 'no'} class="flex h-9 items-center justify-center gap-1 rounded-[calc(5px*var(--ap-esquinas))] px-3 text-sm font-medium disabled:opacity-40 {marcas[b.id] === 'no' ? 'bg-rojo text-papel shadow-sm' : 'text-tinta-2 hover:text-tinta'}" onclick={() => marcar(b.id, 'no')}><Icono nombre="close" tam={17} />No vino</button>
     </div>
   {:else if !pendiente(b)}
     <span class="inline-flex items-center gap-1 text-sm font-medium text-jade"><Icono nombre="how-to-reg" tam={18} />{ESTADO_BOLETO[b.estado]}</span>

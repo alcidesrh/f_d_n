@@ -146,7 +146,7 @@
 
   {#if arrastre && !arrastre.fuera}
     <div
-      class="pointer-events-none absolute right-0 rounded-md border-2 border-dashed border-jade/50 bg-jade-suave/50 transition-[top,left] duration-150"
+      class="pointer-events-none absolute right-0 rounded-md border-2 border-dashed border-jade/50 bg-jade-suave/50 transition-[top,left] mov-150"
       style:top="{arrastre.destino.index * ALTO}px"
       style:left="{arrastre.destino.depth * SANGRIA}px"
       style:height="{arrastre.bloque.length * ALTO - HUECO}px"></div>
@@ -156,7 +156,7 @@
     {@const arrastrada = enBloque.has(f.key)}
     {@const lugar = arrastrada ? lugarArrastrado(f) : (lugares.get(f.key) ?? { x: 0, y: 0 })}
     <div
-      class="group absolute right-0 flex items-center gap-1 rounded-md border bg-papel pr-1 {arrastrada ? 'z-10 border-tinta-3 shadow-lg' : 'border-linea transition-[top,left] duration-200 ease-out'} {arrastrada && arrastre?.fuera ? 'opacity-50' : ''}"
+      class="group absolute right-0 flex items-center gap-1 rounded-md border bg-papel pr-1 {arrastrada ? 'z-10 border-tinta-3 shadow-lg' : 'border-linea transition-[top,left] mov-200 ease-out'} {arrastrada && arrastre?.fuera ? 'opacity-50' : ''}"
       style:top="{lugar.y}px"
       style:left="{lugar.x}px"
       style:height="{ALTO - HUECO}px">

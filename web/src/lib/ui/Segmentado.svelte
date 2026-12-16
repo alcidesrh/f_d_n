@@ -25,7 +25,7 @@
       role="radio"
       aria-checked={o.id === valor}
       tabindex={o.id === valor || (!hayElegida && i === 0) ? 0 : -1}
-      class="h-8 rounded-[5px] px-3 text-sm whitespace-nowrap transition-colors {o.id === valor ? 'bg-papel font-semibold text-tinta shadow-sm' : 'text-tinta-2 hover:text-tinta'}"
+      class="h-8 rounded-[calc(5px*var(--ap-esquinas))] px-3 text-sm whitespace-nowrap transition-colors {o.id === valor ? 'bg-papel font-semibold text-tinta shadow-sm' : 'text-tinta-2 hover:text-tinta'}"
       onclick={() => onelegir(o.id)}
       onkeydown={(e) => tecla(e, i)}>{o.nombre}</button
     >

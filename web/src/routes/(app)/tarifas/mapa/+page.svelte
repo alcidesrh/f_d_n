@@ -9,6 +9,7 @@
    * cada uno y, sobre ella, el número de cada sentido; otro clic lo limpia.
    * Reglas en `#lib/dominio/tarifa`.
    */
+  import { colorDeToken } from '#lib/ui/colores.ts'
   import type { Map as MapaLibre, Marker } from 'maplibre-gl'
   import { onMount, untrack } from 'svelte'
   import { HttpError, textoDeError } from '#lib/api/http.ts'
@@ -49,7 +50,7 @@
   const rutaId = $derived(idDe(rutaValor))
   const opcionesEnclave = $derived(lugares.filter((l) => l.activo).map((l) => ({ valor: String(l.id), etiqueta: l.nombre })))
 
-  const color = (variable: string, otro: string) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || otro
+  const color = (variable: `--${string}`, otro: string) => colorDeToken(variable, otro)
   const jade = () => color('--jade', '#0e7458')
   const ambar = () => color('--ambar', '#b45309')
 

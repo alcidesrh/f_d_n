@@ -84,7 +84,7 @@
           onclick={() => (abierto = alternar(abierto, item.id))}>
           {#if item.icon}<Icono nombre={item.icon} tam={19} />{:else}<span class="size-[19px]"></span>{/if}
           <span class="flex-1 truncate">{item.label}</span>
-          <Icono nombre="chevron-right" tam={18} class="text-tinta-3 transition-transform duration-200 motion-reduce:transition-none {esta ? 'rotate-90' : ''}" />
+          <Icono nombre="chevron-right" tam={18} class="text-tinta-3 transition-transform mov-200 motion-reduce:transition-none {esta ? 'rotate-90' : ''}" />
         </button>
         {#if esta}
           <div transition:slide={{ duration: duracion(200) }}>

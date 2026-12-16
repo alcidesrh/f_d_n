@@ -12,7 +12,14 @@ export function contieneActivo(items: NavItem[], ruta: string): boolean {
   return items.some((i) => esActivo(destinoDeItem(i), ruta) || contieneActivo(i.children, ruta))
 }
 
-/** Duración de una transición: cero si quien usa la app pidió menos movimiento. */
+/**
+ * Duración de una transición de Svelte: la de diseño por el factor de
+ * «Animaciones» (`--ap-movimiento`, Mi cuenta → Apariencia), y cero si el
+ * equipo pide menos movimiento.
+ */
 export function duracion(ms: number): number {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return 0
+  if (typeof document === 'undefined') return ms
+  const factor = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ap-movimiento'))
+  return Number.isFinite(factor) ? Math.round(ms * Math.max(0, factor)) : ms
 }

@@ -74,7 +74,7 @@
         {:else}
           <button
             type="button"
-            class="group flex w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all duration-200 ease-out motion-reduce:transition-none {abierta
+            class="group flex w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all mov-200 ease-out motion-reduce:transition-none {abierta
               ? 'pt-4 pb-1 text-xs font-medium text-tinta-3 hover:text-tinta-2'
               : 'py-2 text-sm text-tinta-2 hover:bg-realce hover:text-tinta'}"
             aria-expanded={abierta}
@@ -83,7 +83,7 @@
             <Icono
               nombre="chevron-right"
               tam={abierta ? 16 : 18}
-              class="text-tinta-3 transition-transform duration-200 motion-reduce:transition-none {abierta ? 'rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}" />
+              class="text-tinta-3 transition-transform mov-200 motion-reduce:transition-none {abierta ? 'rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}" />
           </button>
         {/if}
         {#if abierta}

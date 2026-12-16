@@ -64,7 +64,7 @@
 </script>
 
 <aside
-  class="sticky top-0 hidden h-dvh flex-none overflow-hidden bg-papel transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block {ANCHO[panel.modo]} {panel.modo === 'cerrado' ? '' : izquierda ? 'border-r border-linea' : 'border-l border-linea'}"
+  class="sticky top-0 hidden h-dvh flex-none overflow-hidden bg-papel transition-[width] mov-200 ease-out motion-reduce:transition-none lg:block {ANCHO[panel.modo]} {panel.modo === 'cerrado' ? '' : izquierda ? 'border-r border-linea' : 'border-l border-linea'}"
   aria-label={titulo}
   inert={panel.modo === 'cerrado'}>
   <div class="flex h-full flex-col {ANCHO[dibujo]}">
