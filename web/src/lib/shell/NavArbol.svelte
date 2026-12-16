@@ -6,7 +6,8 @@
    * (`compacto`) se ven los íconos: el texto lo muestra la barra al pasar
    * (`mostrarTexto`) y un grupo abre sus hijos en un panel al lado. Los
    * íconos están en el mismo sitio en los dos modos y los textos se
-   * desvanecen (`etiquetas`), así el paso entre modos no da saltos.
+   * desvanecen (`etiquetas`), así el paso entre modos no da saltos. Un grupo
+   * abierto lleva un fondo más tenue que la opción elegida.
    */
   import { page } from '$app/state'
   import { Popover } from 'bits-ui'
@@ -45,7 +46,7 @@
   let flotante = $state<number | null>(null)
 
   const sangria = (n: number) => `${0.625 + n * 0.75}rem`
-  const fila = 'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5'
+  const fila = 'relative flex h-10 w-full items-center gap-2.5 rounded-md px-2.5'
   const suave = 'transition-opacity mov-200'
   /** El texto de una fila: se desvanece en «solo íconos» y aparece con un fundido al volver. */
   const rotulo = $derived(`truncate ${suave} starting:opacity-0 ${etiquetas ? '' : 'opacity-0'}`)
@@ -60,7 +61,7 @@
       : {}
 </script>
 
-<ul class="flex flex-col gap-px" role={nivel === 0 ? 'list' : 'group'}>
+<ul class="flex flex-col gap-0.5" role={nivel === 0 ? 'list' : 'group'}>
   {#each items as item (item.id)}
     {@const href = destinoDeItem(item)}
     {@const grupo = item.children.length > 0 && !href}
@@ -87,7 +88,7 @@
         {@const esta = abierto === item.id}
         <button
           type="button"
-          class="{fila} text-left text-tinta-2 hover:bg-realce hover:text-tinta"
+          class="{fila} text-left {esta ? 'bg-jade-suave/45 text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
           style:padding-left={sangria(nivel)}
           aria-expanded={esta}
           onclick={() => (abierto = alternar(abierto, item.id))}>

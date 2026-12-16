@@ -6,6 +6,9 @@
    * La sección abierta la guarda quien llama (`seccion`), para que no se
    * pierda al pasar de modo. En «solo íconos» la cabecera de cada sección
    * es un + o un −, en el mismo botón: el texto se desvanece (`etiquetas`).
+   * Como en el frontend anterior, las cabeceras van en mayúsculas, con filas
+   * altas y una línea entre secciones; la abierta lleva un fondo más tenue que
+   * el de la opción elegida, para distinguir al padre del hijo.
    */
   import { page } from '$app/state'
   import { untrack } from 'svelte'
@@ -62,16 +65,18 @@
 {#if menus.length === 1}
   <NavArbol items={menus[0]!.items} {compacto} {etiquetas} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
 {:else}
-  <div class="flex flex-col gap-px">
+  <div class="flex flex-col">
     {#each menus as menu (menu.id)}
       {@const abierta = seccion === menu.id}
       {@const titular = abierta && etiquetas}
-      <section aria-label={menu.nombre}>
+      <section aria-label={menu.nombre} class="-mx-2 border-b border-linea px-2 py-2 last:border-b-0">
         <button
           type="button"
-          class="group relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all mov-200 ease-out {titular
-            ? 'pt-3 text-xs font-medium text-tinta-3 hover:text-tinta-2'
-            : 'text-sm text-tinta-2 hover:bg-realce hover:text-tinta'}"
+          class="group relative flex w-full items-center gap-2.5 rounded-md px-2.5 text-left font-semibold tracking-wider uppercase transition-all mov-200 ease-out {abierta
+            ? 'bg-jade-suave/45'
+            : 'hover:bg-realce'} {titular
+            ? 'mb-1 h-9 text-[0.6875rem] text-tinta-2 hover:text-tinta'
+            : 'h-12 text-[0.8125rem] text-tinta hover:text-tinta'}"
           aria-expanded={abierta}
           aria-label={compacto ? menu.nombre : undefined}
           onclick={() => (seccion = alternar(seccion, menu.id))}
