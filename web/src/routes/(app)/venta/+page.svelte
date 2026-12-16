@@ -68,6 +68,14 @@
   let ahora = $state(Date.now())
   let grilla: HTMLElement | undefined = $state()
   let boleto: HTMLElement | undefined = $state()
+  let croquis = $state<ReturnType<typeof Croquis> | null>(null)
+  /**
+   * Al abrir «Anular» desde un asiento: cómo se veía cada asiento ocupado de la
+   * salida. Al terminar, los que quedaron libres despiden a su pasajero, que
+   * camina del asiento a la puerta cuando se cierra el diálogo.
+   */
+  let ocupadosAlAnular: Map<number, EstadoAsiento> | null = null
+  let porDespedir = $state.raw<{ asiento: number; estado: EstadoAsiento }[]>([])
 
   const puedeCrearTarifa = $derived(acceso.puedeRecurso('BoletoTarifa', 'editar'))
   const conCortesia = $derived(!!ctx && (ctx.permisos.cortesia || ctx.canal === 'estacion'))
@@ -160,6 +168,7 @@
         await v.iniciarReasignacion([b.id])
         break
       case 'anular':
+        ocupadosAlAnular = new Map(v.asientosCroquis.flatMap((x) => (x.id != null ? [[x.id, v.estadoAsiento(x)] as const] : [])))
         dialogo = { tipo: 'anular', ids: [b.id] }
         break
       case 'cancelar':
@@ -185,6 +194,29 @@
         break
     }
   }
+
+  /** Tras anular: se recarga la salida y se ve quién quedó libre. */
+  async function alAnular() {
+    const antes = ocupadosAlAnular
+    const salida = v.salidaId
+    await v.recargarSalida()
+    if (!antes || salida == null || v.salidaId !== salida) return
+    const ocupadoAntes = (e: EstadoAsiento) => e !== 'disponible' && e !== 'seleccionado' && e !== 'bloqueado' && !e.startsWith('recomendado-')
+    porDespedir = v.asientosCroquis.flatMap((a) => {
+      const e = a.id != null ? antes.get(a.id) : undefined
+      return a.id != null && e && ocupadoAntes(e) && !ocupadoAntes(v.estadoAsiento(a)) ? [{ asiento: a.id, estado: e }] : []
+    })
+  }
+
+  // Cerrado el diálogo de anular, los pasajeros de los asientos liberados salen por la puerta.
+  $effect(() => {
+    if (dialogo || !porDespedir.length || !croquis) return
+    const lista = porDespedir
+    const mapa = croquis
+    porDespedir = []
+    ocupadosAlAnular = null
+    setTimeout(() => mapa.despedir(lista), 220)
+  })
 
   // Llegó desde un asiento relacionado (?asiento=): se abre su detalle cuando entra el croquis.
   $effect(() => {
@@ -378,6 +410,7 @@
         {:else if v.detalle && salidaAbierta}
           {@const sube = paradaDe(v.sube)}
           {@const baja = paradaDe(v.baja)}
+          {@const total = v.asientosCroquis.length}
           <div class="mb-4 flex items-start gap-3">
             <div class="min-w-0 flex-1">
               <p class="flex items-baseline gap-2">
@@ -389,12 +422,17 @@
             <button class="grid size-9 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Cerrar la salida" onclick={() => v.cerrarSalida()}><Icono nombre="close" /></button>
           </div>
           {#if v.noVendible}<p class="mb-3 rounded-md bg-ambar-suave p-3 text-sm">{v.noVendible}</p>{/if}
-          <div class="flex justify-center overflow-x-auto pb-1">
-            <Croquis elementos={v.detalle.croquis} estado={v.estadoAsiento} interactivo inspeccionable onasiento={(a) => a.id != null && v.alternarAsiento(a.id)} onocupado={inspeccionar} />
+          <div class="pantalla">
+            <div class="flex justify-center overflow-x-auto pb-1">
+              <Croquis bind:this={croquis} elementos={v.detalle.croquis} estado={v.estadoAsiento} interactivo inspeccionable tablero onasiento={(a) => a.id != null && v.alternarAsiento(a.id)} onocupado={inspeccionar} />
+            </div>
+            <div class="mt-3 flex flex-col gap-1.5" role="meter" aria-label="Ocupación en este tramo" aria-valuemin={0} aria-valuemax={total} aria-valuenow={v.ocupados.length}>
+              <div class="ocupacion" aria-hidden="true"><span class="ocupacion-nivel" style:width="{total ? Math.min(100, (v.ocupados.length / total) * 100) : 0}%"></span></div>
+              <p class="text-sm text-tinta-2"><span class="font-semibold text-tinta tabular-nums">{v.ocupados.length}</span> de {total} ocupados en este tramo</p>
+            </div>
           </div>
           <div class="mt-4 flex flex-col gap-2">
-            <p class="text-sm text-tinta-2"><span class="font-semibold text-tinta tabular-nums">{v.ocupados.length}</span> de {v.asientosCroquis.length} ocupados en este tramo</p>
-            <Leyenda estados={LEYENDA} {conteos} />
+            <Leyenda estados={LEYENDA} {conteos} tablero />
           </div>
           {#if v.puedeCobrarCompleto}
             <label class="mt-4 flex cursor-pointer items-start gap-2 text-sm">
@@ -487,7 +525,7 @@
 {:else if dialogo?.tipo === 'cancelar'}
   <CancelarDialogo boleto={dialogo.boleto} onlisto={() => void v.recargarSalida()} oncerrar={() => (dialogo = null)} />
 {:else if dialogo?.tipo === 'anular'}
-  <AnularDialogo ids={dialogo.ids} onlisto={() => void v.recargarSalida()} oncerrar={() => (dialogo = null)} />
+  <AnularDialogo ids={dialogo.ids} onlisto={() => void alAnular()} oncerrar={() => (dialogo = null)} />
 {/if}
 {#if bitacoraDe !== null}<BitacoraDialogo tipo="boleto" id={bitacoraDe} oncerrar={() => (bitacoraDe = null)} />{/if}
 {#if confirmandoReasignacion}
@@ -521,5 +559,33 @@
   .troquel::before { left: -0.65rem; clip-path: inset(0 0 0 50%); }
   .troquel::after { right: -0.65rem; clip-path: inset(0 50% 0 0); }
   .boleto { overflow-x: clip; }
+
+  /* El croquis en la pantalla del tablero: un panel apenas iluminado por el acento. */
+  .pantalla {
+    border: 1px solid var(--linea);
+    border-radius: var(--radius-xl);
+    padding: 0.9rem 0.75rem 0.75rem;
+    background:
+      radial-gradient(90% 55% at 50% 0%, color-mix(in oklch, var(--jade) 8%, transparent), transparent 75%),
+      var(--anden);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / calc(0.06 * var(--ap-sombras)));
+  }
+  /* La ocupación como medidor de diez segmentos. */
+  .ocupacion {
+    height: 0.4rem;
+    border-radius: 99px;
+    background: var(--linea);
+    overflow: hidden;
+    mask: repeating-linear-gradient(to right, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+  }
+  .ocupacion-nivel {
+    display: block;
+    height: 100%;
+    background: linear-gradient(to right, color-mix(in oklch, var(--jade) 65%, var(--papel)), var(--jade));
+    transition: width calc(400ms * var(--ap-movimiento)) ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ocupacion-nivel { transition: none; }
+  }
 </style>
 {#if chatDe !== null}<EnviarPorChat referencias={[{ tipo: 'BoletoAsiento', id: chatDe }]} oncerrar={() => (chatDe = null)} />{/if}
