@@ -56,6 +56,8 @@
 
   const plantas = $derived(plantasDe(elementos))
   const marcos = $derived(rejillas(elementos, {}, plantas))
+  /** Desfase del parpadeo de los recomendados: todos laten juntos aunque empiecen en momentos distintos. */
+  const compas = () => `-${Math.round(performance.now() % 2000)}ms`
   const libre = (e: EstadoAsiento) => e === 'disponible' || e === 'seleccionado' || e === 'bloqueado' || e.startsWith('recomendado-')
 
   function nombrePlanta(p: number) {
@@ -98,6 +100,7 @@
                   class="asiento t-{tonoDe(e)}"
                   class:clase-b={el.clase === 'B'}
                   class:parpadeo-recomendado={e.startsWith('recomendado-')}
+                  style:animation-delay={e.startsWith('recomendado-') ? compas() : undefined}
                   style:grid-column={el.columna}
                   style:grid-row={el.fila}
                   aria-label={etiqueta}

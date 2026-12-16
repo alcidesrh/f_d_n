@@ -7,6 +7,11 @@
  * un grupo, que se conserva al cambiar de salida, fecha o estaciones. Al
  * cobrar, cada grupo es una venta con su factura y su ticket.
  *
+ * Ida y vuelta: como en la página web, el regreso es otra búsqueda con el
+ * origen y el destino al revés y su propia fecha. Cada sentido guarda sus
+ * filtros, y sus asientos son grupos marcados con su sentido: al cobrar, la
+ * ida y el regreso son ventas aparte.
+ *
  * Vive mientras dura la sesión de la página: al volver a la venta, lo elegido
  * sigue ahí.
  */
@@ -44,10 +49,22 @@ export interface OpcionesCobro {
   imprimirPorSeparado?: boolean
 }
 
+/** Hacia dónde va lo que se está eligiendo, con ida y vuelta. */
+export type Sentido = 'ida' | 'regreso'
+
+/** Los filtros de búsqueda de un sentido. */
+interface FiltrosSentido {
+  fecha: string
+  estacionId: number | null
+  destinoId: number | null
+}
+
 /** Asientos elegidos de una salida en un tramo: al cobrar, una venta. */
 export interface GrupoVenta {
   /** `salida/trayecto`. */
   clave: string
+  /** Con ida y vuelta, de cuál de los dos viajes es; si no, `ida`. */
+  sentido: Sentido
   salidaId: number
   trayectoId: number
   /** Clave de idempotencia de su venta: la misma en los reintentos. */
@@ -112,6 +129,12 @@ export class EstadoVenta {
 
   grupos = $state<GrupoVenta[]>([])
   cliente = $state.raw<Cliente | null>(null)
+
+  /** Ida y vuelta: el regreso se busca con las estaciones al revés y su fecha. */
+  idaVuelta = $state(false)
+  sentido = $state<Sentido>('ida')
+  /** Los filtros del sentido que no está a la vista. */
+  #filtrosOtro: FiltrosSentido | null = null
   observacion = $state('')
 
   vendiendo = $state(false)
@@ -390,6 +413,7 @@ export class EstadoVenta {
       const nombre = (id: number | null) => d.paradas.find((p) => p.id === id)?.nombre ?? '—'
       this.grupos.push({
         clave,
+        sentido: this.idaVuelta ? this.sentido : 'ida',
         salidaId: this.salidaId,
         trayectoId: this.trayectoId,
         token: nuevoToken(),
@@ -560,6 +584,7 @@ export class EstadoVenta {
   /** Deja lista la pantalla para la siguiente venta (misma salida). */
   terminarVenta() {
     this.grupos = []
+    this.#soloIda()
     this.#cotizando.clear()
     this.observacion = ''
     this.falloFacturacion = null
@@ -579,6 +604,56 @@ export class EstadoVenta {
   cancelarVenta() {
     this.falloFacturacion = null
     for (const g of this.grupos) g.token = nuevoToken()
+  }
+
+  // Ida y vuelta -----------------------------------------------------------------
+
+  /** Los filtros a la vista. */
+  #filtros = (): FiltrosSentido => ({ fecha: this.fecha, estacionId: this.estacionId, destinoId: this.destinoId })
+
+  /** La fecha de cada sentido: la de la vista o la guardada. */
+  fechaDe(s: Sentido): string | null {
+    if (s === this.sentido) return this.fecha
+    return this.#filtrosOtro?.fecha ?? null
+  }
+
+  /** Enciende o apaga la ida y vuelta. Al apagarla se sueltan los asientos del regreso. */
+  async fijarIdaVuelta(activa: boolean) {
+    if (activa === this.idaVuelta) return
+    if (activa) {
+      this.idaVuelta = true
+      return
+    }
+    if (this.sentido === 'regreso') await this.cambiarSentido('ida')
+    for (const g of this.grupos.filter((x) => x.sentido === 'regreso')) this.#fijarAsientosDe(g.clave, [])
+    this.#soloIda()
+  }
+
+  /**
+   * Pasa a buscar la ida o el regreso. La primera vez, el regreso sale de
+   * donde baja la ida hacia donde sube, el mismo día; después, cada sentido
+   * vuelve con sus filtros. El regreso nunca queda antes que la ida.
+   */
+  async cambiarSentido(s: Sentido) {
+    if (s === this.sentido || (s === 'regreso' && !this.idaVuelta)) return
+    const actual = this.#filtros()
+    const ida = this.sentido === 'ida' ? actual : this.#filtrosOtro
+    let destino = this.#filtrosOtro ?? { fecha: actual.fecha, estacionId: actual.destinoId, destinoId: actual.estacionId }
+    if (s === 'regreso' && ida && destino.fecha < ida.fecha) destino = { ...destino, fecha: ida.fecha }
+    this.#filtrosOtro = actual
+    this.sentido = s
+    this.fecha = destino.fecha
+    this.estacionId = destino.estacionId
+    this.destinoId = destino.destinoId
+    this.cerrarSalida()
+    await this.cargarSalidas()
+  }
+
+  /** Vuelve a una venta de un solo viaje, con los filtros que estén a la vista. */
+  #soloIda() {
+    this.idaVuelta = false
+    this.sentido = 'ida'
+    this.#filtrosOtro = null
   }
 
   // Reasignación ------------------------------------------------------------------
@@ -601,6 +676,8 @@ export class EstadoVenta {
       avisos.error('Los boletos de una reasignación deben ser de una misma venta.')
       return false
     }
+    if (this.sentido === 'regreso') await this.cambiarSentido('ida')
+    this.#soloIda()
     this.cerrarSalida()
     this.grupos = []
     const filtros = this.reasignacion?.filtros ?? { estacionId: this.estacionId, destinoId: this.destinoId }
