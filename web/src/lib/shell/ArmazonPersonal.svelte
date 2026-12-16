@@ -9,7 +9,7 @@
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { onMount } from 'svelte'
-  import { alCambiarCarga, http } from '#lib/api/http.ts'
+  import { http } from '#lib/api/http.ts'
   import PedirAutorizacion from '#lib/autorizacion/PedirAutorizacion.svelte'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
@@ -35,6 +35,7 @@
   import { ATIENDE_AFECTACIONES } from '#lib/dominio/afectacion/alertas.ts'
   import Campana from '#lib/shell/Campana.svelte'
   import IndicadorSincronizacion from '#lib/shell/IndicadorSincronizacion.svelte'
+  import BarraCarga from '#lib/shell/BarraCarga.svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
   import { chat } from '#lib/chat/estado.svelte.ts'
   import { push } from '#lib/pwa/push.svelte.ts'
@@ -49,7 +50,6 @@
 
   let buscando = $state(false)
   let menuAbierto = $state(false)
-  let cargando = $state(false)
 
   const izquierda = $derived(menus.areas.sidebar_left)
   const derecha = $derived(menus.areas.sidebar_right)
@@ -79,7 +79,6 @@
     void iniciarActividad()
     void autorizaciones.cargarResumen()
     const quitarMenus = acceso.alCambiar(() => void menus.cargar())
-    const quitarCarga = alCambiarCarga((c) => (cargando = c))
     // Publica el catálogo de pantallas para que el backend sepa qué ítems de menú puede abrir cada uno.
     if (acceso.puede('config.editar')) void http.post('/vue-routes/sync', { routes: rutasParaSincronizar() }, { silent: true }).catch(() => {})
     if (sessionStorage.getItem('fdn:suplantacion-vencida')) {
@@ -93,7 +92,6 @@
       metadata.detener()
       detenerActividad()
       quitarMenus()
-      quitarCarga()
       document.removeEventListener('visibilitychange', alVolver)
     }
   })
@@ -129,11 +127,7 @@
 
 <svelte:window onkeydown={teclas} />
 
-{#if cargando}
-  <div class="fixed inset-x-0 top-0 z-[70] h-0.5 overflow-hidden" aria-hidden="true">
-    <div class="h-full w-1/3 animate-[carga_1.1s_ease-in-out_infinite] bg-jade"></div>
-  </div>
-{/if}
+<BarraCarga />
 
 <div class="flex min-h-dvh">
   <BarraLateral panel={paneles.izquierda} menus={izquierda} titulo="Menú principal" nombre="el menú">
