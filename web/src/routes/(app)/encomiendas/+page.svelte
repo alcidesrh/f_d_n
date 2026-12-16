@@ -9,7 +9,7 @@
    * `?id=` abre esa encomienda.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { DropdownMenu } from 'bits-ui'
   import { onDestroy, untrack } from 'svelte'
   import { HttpError, textoDeError } from '#lib/api/http.ts'
@@ -141,7 +141,7 @@
 
   // `?id=` busca esa encomienda y la abre.
   $effect(() => {
-    const id = Number(new URLSearchParams(page.url.search).get('id'))
+    const id = Number(new URLSearchParams(urlActual().search).get('id'))
     untrack(() => {
       if (!Number.isInteger(id) || id <= 0) return
       filtro = { ...filtroInicial(), q: String(id) }
@@ -185,7 +185,7 @@
     }
   }
   function cerrarDialogo() {
-    if (dialogo?.tipo === 'consultar' && page.url.searchParams.has('id')) void goto('/encomiendas', { replace: true, shallow: true })
+    if (dialogo?.tipo === 'consultar' && urlActual().searchParams.has('id')) void goto('/encomiendas', { replace: true, shallow: true })
     dialogo = null
   }
 

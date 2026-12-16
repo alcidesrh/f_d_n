@@ -10,7 +10,7 @@
    * a los que la admiten. `?id=` abre ese boleto; `?salida=` filtra por salida.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { DropdownMenu } from 'bits-ui'
   import { onDestroy, untrack } from 'svelte'
   import { HttpError, textoDeError } from '#lib/api/http.ts'
@@ -183,7 +183,7 @@
 
   // `?id=` abre ese boleto (enlaces de otras pantallas); `?salida=` filtra por salida.
   $effect(() => {
-    const q = new URLSearchParams(page.url.search)
+    const q = new URLSearchParams(urlActual().search)
     untrack(() => {
       const id = Number(q.get('id'))
       const salida = Number(q.get('salida'))
@@ -288,7 +288,7 @@
     }
   }
   function cerrarDialogo() {
-    if (dialogo?.tipo === 'consultar' && page.url.searchParams.has('id')) void goto('/boletos', { replace: true, shallow: true })
+    if (dialogo?.tipo === 'consultar' && urlActual().searchParams.has('id')) void goto('/boletos', { replace: true, shallow: true })
     dialogo = null
   }
 

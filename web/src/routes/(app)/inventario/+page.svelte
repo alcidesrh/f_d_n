@@ -14,7 +14,7 @@
    * `?almacen=` y `?pestana=` quedan en la URL.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { onMount, untrack } from 'svelte'
   import { textoDeError } from '#lib/api/http.ts'
   import { cantidad, ESTADOS, fecha, nombreAlmacen, quetzales, tiposPermitidos } from '#lib/dominio/inventario/reglas.ts'
@@ -43,9 +43,9 @@
     bien: 'bg-jade-suave text-jade',
   }
 
-  const pedidaPestana = untrack(() => page.url.searchParams.get('pestana') as Pestana | null)
+  const pedidaPestana = untrack(() => urlActual().searchParams.get('pestana') as Pestana | null)
   let pestana = $state<Pestana>(pedidaPestana && PESTANAS.includes(pedidaPestana) ? pedidaPestana : 'existencias')
-  let almacenId = $state<number | null>(untrack(() => Number(page.url.searchParams.get('almacen')) || null))
+  let almacenId = $state<number | null>(untrack(() => Number(urlActual().searchParams.get('almacen')) || null))
 
   let almacenes = $state.raw<AlmacenVisible[] | null>(null)
   let datos = $state.raw<ExistenciasAlmacen | null>(null)
@@ -84,7 +84,7 @@
   ])
 
   function conQuery(cambios: Record<string, string | null>) {
-    const q = new URLSearchParams(page.url.search)
+    const q = new URLSearchParams(urlActual().search)
     for (const [k, v] of Object.entries(cambios)) v === null ? q.delete(k) : q.set(k, v)
     void goto(`?${q}`, { replace: true, shallow: true })
   }

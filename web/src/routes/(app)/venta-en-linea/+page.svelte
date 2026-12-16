@@ -6,7 +6,7 @@
    */
   import { untrack } from 'svelte'
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import Compras from '#lib/pagina-web/Compras.svelte'
   import Configuracion from '#lib/pagina-web/Configuracion.svelte'
   import Mensajes from '#lib/pagina-web/Mensajes.svelte'
@@ -17,7 +17,7 @@
 
   const PESTANAS = ['compras', 'configuracion', 'mensajes'] as const
   type Pestana = (typeof PESTANAS)[number]
-  const pedida = untrack(() => page.url.searchParams.get('pestana') as Pestana | null)
+  const pedida = untrack(() => urlActual().searchParams.get('pestana') as Pestana | null)
   let pestana = $state<Pestana>(pedida && PESTANAS.includes(pedida) ? pedida : 'compras')
   let sinLeer = $state(0)
 
@@ -27,7 +27,7 @@
 
   function elegir(p: Pestana) {
     pestana = p
-    const q = new URLSearchParams(page.url.search)
+    const q = new URLSearchParams(urlActual().search)
     if (p === 'compras') q.delete('pestana')
     else q.set('pestana', p)
     void goto('?' + q, { replace: true, shallow: true })

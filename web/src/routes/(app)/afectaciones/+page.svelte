@@ -7,7 +7,7 @@
    * sola cada minuto mientras está a la vista.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { onMount, untrack } from 'svelte'
   import { textoDeError } from '#lib/api/http.ts'
   import { fetchAfectacion, fetchAfectaciones } from '#lib/afectacion/api.ts'
@@ -32,7 +32,7 @@
     todas: 'No hay afectaciones que le toquen.',
   }
 
-  const pedida = untrack(() => page.url.searchParams.get('vista') as VistaAfectaciones | null)
+  const pedida = untrack(() => urlActual().searchParams.get('vista') as VistaAfectaciones | null)
   let vista = $state<VistaAfectaciones>(VISTAS.some((v) => v.id === pedida) ? pedida! : 'abiertas')
   let pagina = $state.raw<PaginaAfectaciones | null>(null)
   let cargando = $state(false)
@@ -42,7 +42,7 @@
   let reportando = $state(false)
   let atendiendo = $state<{ a: Afectacion; como: 'editar' | 'resolver' } | null>(null)
 
-  const idPedido = $derived(Number(page.url.searchParams.get('id')) || null)
+  const idPedido = $derived(Number(urlActual().searchParams.get('id')) || null)
   const items = $derived((pagina?.filas ?? []).filter((a) => a.id !== destacada?.id))
   const paginas = $derived(pagina ? Math.max(1, Math.ceil(pagina.total / pagina.porPagina)) : 1)
 
@@ -76,7 +76,7 @@
   }
 
   function conQuery(cambios: Record<string, string>) {
-    const q = new URLSearchParams(page.url.search)
+    const q = new URLSearchParams(urlActual().search)
     for (const [k, v] of Object.entries(cambios)) q.set(k, v)
     void goto(`?${q}`, { replace: true, shallow: true })
   }

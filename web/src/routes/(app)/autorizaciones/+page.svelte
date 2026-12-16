@@ -8,7 +8,7 @@
    * refresca sola con cada aviso.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { onMount, untrack } from 'svelte'
   import { textoDeError } from '#lib/api/http.ts'
   import { fetchAutorizacion, fetchAutorizaciones, retirar } from '#lib/autorizacion/api.ts'
@@ -49,7 +49,7 @@
   const yo = $derived(chat.yo?.id ?? null)
   const items = $derived((pagina?.items ?? []).filter((a) => a.id !== destacada?.id))
   const paginas = $derived(pagina ? Math.max(1, Math.ceil(pagina.total / pagina.porPagina)) : 1)
-  const idPedido = $derived(Number(page.url.searchParams.get('id')) || null)
+  const idPedido = $derived(Number(urlActual().searchParams.get('id')) || null)
 
   let pedido = 0
   async function cargar(v: VistaAutorizaciones, e: EstadoAutorizacion | null, n = 1, silencioso = false) {
@@ -79,7 +79,7 @@
   function elegirVista(v: VistaAutorizaciones) {
     vista = v
     pagina = null
-    const q = new URLSearchParams(page.url.search)
+    const q = new URLSearchParams(urlActual().search)
     q.set('vista', v)
     void goto(`?${q}`, { replace: true, shallow: true })
   }
@@ -108,7 +108,7 @@
 
   onMount(async () => {
     await autorizaciones.cargarResumen()
-    const pedida = page.url.searchParams.get('vista') as VistaAutorizaciones | null
+    const pedida = urlActual().searchParams.get('vista') as VistaAutorizaciones | null
     vista = pedida && vistas.some((v) => v.id === pedida) ? pedida : autorizaciones.resumen?.porResolver ? 'por-resolver' : 'mias'
   })
 

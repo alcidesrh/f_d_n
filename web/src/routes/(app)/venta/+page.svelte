@@ -9,7 +9,7 @@
    */
   import EnviarPorChat from '#lib/chat/EnviarPorChat.svelte'
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { onMount, tick, untrack } from 'svelte'
   import { textoDeError } from '#lib/api/http.ts'
   import BitacoraDialogo from '#lib/bitacora/BitacoraDialogo.svelte'
@@ -265,7 +265,7 @@
   })
   // Al entrar y cada vez que llega un enlace a otra salida con la pantalla ya abierta.
   $effect(() => {
-    const q = page.url.search
+    const q = urlActual().search
     untrack(() => void abrirPedido(new URLSearchParams(q)))
   })
 </script>

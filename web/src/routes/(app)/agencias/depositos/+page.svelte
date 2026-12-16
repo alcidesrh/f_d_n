@@ -9,7 +9,7 @@
    */
   import { onDestroy, untrack } from 'svelte'
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { HttpError, textoDeError } from '#lib/api/http.ts'
   import DepositoFormulario from '#lib/agencia/DepositoFormulario.svelte'
   import ResolverDepositoDialogo from '#lib/agencia/ResolverDepositoDialogo.svelte'
@@ -108,7 +108,7 @@
   // Al entrar, `?id=` o `?agencia=&estado=` fijan el filtro (los pendientes pueden ser viejos: el último año, el máximo del backend).
   $effect(() =>
     untrack(() => {
-      const q = page.url.searchParams
+      const q = urlActual().searchParams
       const entero = (v: string | null) => (v && Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null)
       const id = entero(q.get('id'))
       const agencia = entero(q.get('agencia'))
@@ -120,7 +120,7 @@
       filtro = { ...filtroDepositosInicial(), id, agencia, estados, ...anual }
       aplicar()
       resaltado = id
-      void goto(page.url.pathname, { replace: true, shallow: true })
+      void goto(urlActual().pathname, { replace: true, shallow: true })
     }),
   )
 

@@ -5,7 +5,7 @@
    * salida. Cambiar de vista conserva el filtro. `?ver=id` abre esa salida.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { untrack } from 'svelte'
   import type { EstadoSalida, SalidaFila } from '#lib/dominio/salida/types.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
@@ -38,15 +38,15 @@
 
   // `?ver=id` (enlaces de otras pantallas) abre esa salida.
   $effect(() => {
-    const id = Number(page.url.searchParams.get('ver'))
+    const id = Number(urlActual().searchParams.get('ver'))
     const a = acciones
     if (a && Number.isInteger(id) && id > 0) untrack(() => a.ver(id))
   })
   function alVer(id: number | null) {
-    const url = new URL(page.url.href)
+    const url = new URL(urlActual().href)
     if (id === null) url.searchParams.delete('ver')
     else url.searchParams.set('ver', String(id))
-    if (url.search !== page.url.search) void goto(`${url.pathname}${url.search}`, { replace: true, shallow: true })
+    if (url.search !== urlActual().search) void goto(`${url.pathname}${url.search}`, { replace: true, shallow: true })
   }
 
   const elegir = (a: AccionSalida, s: SalidaFila) => acciones?.ejecutar(a, s)

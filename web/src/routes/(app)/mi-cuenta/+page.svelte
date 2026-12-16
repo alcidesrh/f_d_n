@@ -5,7 +5,7 @@
    * usuario, los roles y los permisos los administra otra persona.
    */
   import { goto } from '$app/navigation'
-  import { page } from '$app/state'
+  import { urlActual } from '#lib/estado/url.svelte.ts'
   import { onMount } from 'svelte'
   import { textoDeError } from '#lib/api/http.ts'
   import Avatar from '#lib/chat/Avatar.svelte'
@@ -25,7 +25,7 @@
 
   let cuenta = $state.raw<Cuenta | null>(null)
   let error = $state('')
-  const activa = $derived(seccionDe(page.url.searchParams.get('seccion')))
+  const activa = $derived(seccionDe(urlActual().searchParams.get('seccion')))
   const seccion = $derived(SECCIONES.find((s) => s.id === activa)!)
   const nombre = $derived(cuenta ? [cuenta.nombre, cuenta.apellido].filter(Boolean).join(' ') || cuenta.username : '')
   const vinculos = $derived(cuenta ? [cuenta.empresa, cuenta.estacion, cuenta.agencia].filter((v): v is string => Boolean(v)) : [])
@@ -47,7 +47,7 @@
   }
 
   function elegir(id: SeccionId) {
-    const q = new URLSearchParams(page.url.search)
+    const q = new URLSearchParams(urlActual().search)
     q.set('seccion', id)
     void goto(`?${q}`, { replace: true, shallow: true })
   }

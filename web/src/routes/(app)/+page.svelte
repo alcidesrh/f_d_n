@@ -2,9 +2,9 @@
   /**
    * Tablero (la portada). Arriba, cómo se reparte lo vendido, con su propio
    * día o rango. Debajo, con el periodo y la empresa (recordados), las cifras
-   * contra el periodo anterior como un letrero de andén, lo que pide atención
-   * y los paneles: demanda por día y hora, rendimiento por ruta, la operación
-   * de hoy y el saldo de las agencias. Se actualiza sola cada 5 minutos
+   * contra el periodo anterior como un letrero de andén, los paneles (demanda
+   * por día y hora, rendimiento por ruta, la operación de hoy y el saldo de
+   * las agencias) y lo que pide atención. Se actualiza sola cada 5 minutos
    * mientras la pestaña se ve. Sin el permiso de reportes, accesos directos a
    * lo que sí puede abrir. Los videos del sistema nuevo, para todos menos los
    * administradores del sistema.
@@ -29,7 +29,6 @@
   import Boton from '#lib/ui/Boton.svelte'
   import Icono from '#lib/ui/Icono.svelte'
   import Segmentado from '#lib/ui/Segmentado.svelte'
-  import { seleccion } from '#lib/ui/estilos.ts'
 
   const PERIODOS: { id: DiasTablero; nombre: string }[] = [
     { id: 1, nombre: 'Hoy' },
@@ -140,19 +139,19 @@
   {:else}
     <Distribucion clave={clave('distribucion')} />
 
-    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-      <h1 class="letrero text-3xl font-bold">Cómo va el negocio</h1>
-      <div class="flex flex-wrap items-center gap-2">
-        {#if datos && !datos.alcance.fija && datos.empresas.length > 1}
-          <label class="sr-only" for="tablero-empresa">Empresa</label>
-          <select id="tablero-empresa" class="{seleccion} h-9 w-auto min-w-44" value={empresa ?? ''} onchange={(e) => (empresa = e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
-            <option value="">Todas las empresas</option>
-            {#each datos.empresas as e (e.id)}<option value={e.id}>{e.nombre}</option>{/each}
-          </select>
-        {/if}
-        <Segmentado opciones={PERIODOS} valor={dias} onelegir={(d) => (dias = d)} etiqueta="Periodo" />
-        <Boton variante="quieto" tam="sm" icono="refresh" ocupado={cargando} onclick={() => cargar()} title={actualizado ? `Actualizado a las ${actualizado}` : undefined}>Actualizar</Boton>
-      </div>
+    <h1 class="sr-only">Tablero</h1>
+    <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 pt-2" role="group" aria-label="Periodo y empresa de las cifras">
+      <Segmentado opciones={PERIODOS} valor={dias} onelegir={(d) => (dias = d)} etiqueta="Periodo" />
+      {#if datos && !datos.alcance.fija && datos.empresas.length > 1}
+        <fieldset class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <legend class="sr-only">Empresa (una o todas)</legend>
+          <label class="inline-flex items-center gap-1.5"><input type="radio" name="tablero-empresa" class="size-4 accent-[var(--jade)]" checked={empresa === null} onchange={() => (empresa = null)} />Todas</label>
+          {#each datos.empresas as e (e.id)}
+            <label class="inline-flex items-center gap-1.5"><input type="radio" name="tablero-empresa" class="size-4 accent-[var(--jade)]" checked={empresa === e.id} onchange={() => (empresa = e.id)} />{e.nombre}</label>
+          {/each}
+        </fieldset>
+      {/if}
+      <Boton variante="quieto" tam="sm" icono="refresh" ocupado={cargando} onclick={() => cargar()} title={actualizado ? `Actualizado a las ${actualizado}` : undefined}>Actualizar</Boton>
     </div>
 
     {#if error}
@@ -162,7 +161,6 @@
     {#if datos}
       <div class="flex flex-col gap-5 transition-opacity {cargando ? 'opacity-70' : ''}" aria-busy={cargando}>
         <Cifras tablero={datos} />
-        <Alertas alertas={datos.alertas} destino={permitido} />
         <div class="grid gap-px overflow-hidden rounded-lg border border-linea bg-linea @5xl:grid-cols-2">
           <Panel titulo="Demanda por día y hora" subtitulo="Ocupación media según la hora de salida" ayuda="Mira al menos las últimas 4 semanas. Mover salidas de las franjas claras a las oscuras sube la ocupación sin sumar buses." class="bg-papel p-5">
             <MapaDemanda demanda={datos.demanda} />
@@ -177,6 +175,7 @@
             <CoberturaAgencias agencias={datos.agencias} {saldos} />
           </Panel>
         </div>
+        <Alertas alertas={datos.alertas} destino={permitido} />
       </div>
     {:else if !error}
       <div class="flex flex-col gap-5" aria-label="Cargando el tablero">
