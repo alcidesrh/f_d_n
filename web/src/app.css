@@ -214,8 +214,10 @@
   transition-duration: calc(--value(integer) * 1ms * var(--ap-movimiento));
 }
 
+/* Las barras laterales (`.movimiento-panel`) las regula solo «Animaciones» de
+   Apariencia, como en el frontend anterior. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.parpadeo-recomendado) {
+  *:not(.parpadeo-recomendado, .movimiento-panel, .movimiento-panel *) {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }

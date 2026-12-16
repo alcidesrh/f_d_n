@@ -2,6 +2,8 @@
  * El movimiento de las barras laterales: el mismo paso para el ancho de la
  * barra (CSS, `ease-panel mov-300`), lo que se reacomoda dentro y los botones
  * de la cabecera que aparecen al ocultarla, para que todo llegue a la vez.
+ * Como en el frontend anterior, lo regula solo «Animaciones» de Apariencia
+ * (`duracionPanel`), no la preferencia de menos movimiento del sistema.
  */
 import { tick } from 'svelte'
 import { circOut } from 'svelte/easing'
@@ -10,6 +12,8 @@ import { duracion } from './arbol.ts'
 
 /** Lo que dura el paso de un modo a otro, antes del factor de «Animaciones». */
 export const PASO_PANEL = 300
+/** La duración de un movimiento de las barras: solo la escala «Animaciones» (cero la apaga). */
+export const duracionPanel = (ms: number) => duracion(ms, { soloApariencia: true })
 /** `--ease-panel` de app.css, para las animaciones hechas desde aquí. */
 export const CURVA_PANEL = 'cubic-bezier(0.075, 0.82, 0.165, 1)'
 
@@ -18,7 +22,7 @@ export const CURVA_PANEL = 'cubic-bezier(0.075, 0.82, 0.165, 1)'
  * `data-flip="nombre"` desde donde estaba hasta su nuevo sitio, sin saltos;
  * las marcadas con `data-aparece` entran con un fundido.
  */
-export async function reacomodar(raiz: HTMLElement, cambiar: () => void, ms = duracion(PASO_PANEL)): Promise<void> {
+export async function reacomodar(raiz: HTMLElement, cambiar: () => void, ms = duracionPanel(PASO_PANEL)): Promise<void> {
   const piezas = () => [...raiz.querySelectorAll<HTMLElement>('[data-flip]')]
   const antes = new Map(piezas().map((e) => [e.dataset.flip, e.getBoundingClientRect()]))
   cambiar()
@@ -49,7 +53,7 @@ export function crecer(node: HTMLElement, { lado = 'fin' }: { lado?: 'inicio' | 
   const hueco = node.parentElement ? Number.parseFloat(getComputedStyle(node.parentElement).columnGap) || 0 : 0
   const margen = lado === 'fin' ? 'margin-inline-end' : 'margin-inline-start'
   return {
-    duration: duracion(PASO_PANEL),
+    duration: duracionPanel(PASO_PANEL),
     easing: circOut,
     css: (t) => `width:${t * ancho}px;min-width:0;${margen}:${(t - 1) * hueco}px;opacity:${t};overflow:hidden`,
   }

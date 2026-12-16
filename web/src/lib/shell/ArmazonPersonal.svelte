@@ -26,7 +26,7 @@
   import { sesion } from '#lib/estado/sesion.svelte.ts'
   import { fade, fly } from 'svelte/transition'
   import { circOut } from 'svelte/easing'
-  import { crecer, PASO_PANEL } from '#lib/shell/movimiento.ts'
+  import { crecer, duracionPanel, PASO_PANEL } from '#lib/shell/movimiento.ts'
   import { duracion } from '#lib/shell/arbol.ts'
   import Suplantacion from '#lib/shell/Suplantacion.svelte'
   import AlertasDialogo from '#lib/afectacion/AlertasDialogo.svelte'
@@ -247,9 +247,9 @@
 </nav>
 
 {#if menuAbierto}
-  <div class="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
-    <button class="absolute inset-0 bg-asfalto/45" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)} transition:fade={{ duration: duracion(200) }}></button>
-    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-papel shadow-2xl" transition:fly={{ x: '-100%', opacity: 1, duration: duracion(PASO_PANEL), easing: circOut }}>
+  <div class="movimiento-panel fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
+    <button class="absolute inset-0 bg-asfalto/45" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)} transition:fade={{ duration: duracionPanel(200) }}></button>
+    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-papel shadow-2xl" transition:fly={{ x: '-100%', opacity: 1, duration: duracionPanel(PASO_PANEL), easing: circOut }}>
       <div class="flex h-14 items-center justify-between px-4">
         <span class="font-semibold">Fuentes del Norte</span>
         <button class="grid size-10 place-items-center rounded-md hover:bg-realce" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}><Icono nombre="close" /></button>

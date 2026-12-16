@@ -15,7 +15,8 @@
   import { alternar } from '#lib/dominio/paneles/modos.ts'
   import { destinoDeItem, type NavItem } from '#lib/estado/menus.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
-  import { contieneActivo, duracion, esActivo } from './arbol.ts'
+  import { contieneActivo, esActivo } from './arbol.ts'
+  import { duracionPanel } from './movimiento.ts'
   import NavArbol from './NavArbol.svelte'
 
   let {
@@ -45,7 +46,7 @@
 
   const sangria = (n: number) => `${0.625 + n * 0.75}rem`
   const fila = 'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5'
-  const suave = 'transition-opacity mov-200 motion-reduce:transition-none'
+  const suave = 'transition-opacity mov-200'
   /** El texto de una fila: se desvanece en «solo íconos» y aparece con un fundido al volver. */
   const rotulo = $derived(`truncate ${suave} starting:opacity-0 ${etiquetas ? '' : 'opacity-0'}`)
   const pista = (texto: string) =>
@@ -95,10 +96,10 @@
           <Icono
             nombre="chevron-right"
             tam={18}
-            class="text-tinta-3 transition-[rotate,opacity] mov-200 motion-reduce:transition-none starting:opacity-0 {esta ? 'rotate-90' : ''} {etiquetas ? '' : 'opacity-0'}" />
+            class="text-tinta-3 transition-[rotate,opacity] mov-200 starting:opacity-0 {esta ? 'rotate-90' : ''} {etiquetas ? '' : 'opacity-0'}" />
         </button>
         {#if esta && etiquetas}
-          <div transition:slide={{ duration: duracion(200) }}>
+          <div transition:slide={{ duration: duracionPanel(200) }}>
             <NavArbol items={item.children} nivel={nivel + 1} {etiquetas} {alNavegar} />
           </div>
         {/if}

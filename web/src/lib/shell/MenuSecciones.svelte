@@ -13,7 +13,8 @@
   import { alternar } from '#lib/dominio/paneles/modos.ts'
   import type { NavMenu } from '#lib/estado/menus.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
-  import { contieneActivo, duracion } from './arbol.ts'
+  import { contieneActivo } from './arbol.ts'
+  import { duracionPanel } from './movimiento.ts'
   import NavArbol from './NavArbol.svelte'
 
   let {
@@ -68,7 +69,7 @@
       <section aria-label={menu.nombre}>
         <button
           type="button"
-          class="group relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all mov-200 ease-out motion-reduce:transition-none {titular
+          class="group relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all mov-200 ease-out {titular
             ? 'pt-3 text-xs font-medium text-tinta-3 hover:text-tinta-2'
             : 'text-sm text-tinta-2 hover:bg-realce hover:text-tinta'}"
           aria-expanded={abierta}
@@ -78,15 +79,15 @@
           <Icono
             nombre={abierta ? 'remove' : 'add'}
             tam={16}
-            class="absolute left-3 text-tinta-3 transition-opacity mov-200 motion-reduce:transition-none {etiquetas ? 'opacity-0' : ''}" />
-          <span class="flex-1 truncate transition-opacity mov-200 motion-reduce:transition-none {etiquetas ? '' : 'opacity-0'}">{menu.nombre}</span>
+            class="absolute left-3 text-tinta-3 transition-opacity mov-200 {etiquetas ? 'opacity-0' : ''}" />
+          <span class="flex-1 truncate transition-opacity mov-200 {etiquetas ? '' : 'opacity-0'}">{menu.nombre}</span>
           <Icono
             nombre="chevron-right"
             tam={titular ? 16 : 18}
-            class="text-tinta-3 transition-[rotate,opacity] mov-200 motion-reduce:transition-none {!etiquetas ? 'opacity-0' : abierta ? 'rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}" />
+            class="text-tinta-3 transition-[rotate,opacity] mov-200 {!etiquetas ? 'opacity-0' : abierta ? 'rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}" />
         </button>
         {#if abierta}
-          <div transition:slide={{ duration: duracion(220) }}>
+          <div transition:slide={{ duration: duracionPanel(220) }}>
             <NavArbol items={menu.items} {compacto} {etiquetas} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
           </div>
         {/if}

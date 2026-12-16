@@ -12,17 +12,17 @@
    * ancho al que va: de textos a íconos primero se pliega y luego cambia; de
    * íconos a textos primero cambia y luego se despliega. Los íconos no se
    * mueven: están en el mismo sitio en los dos modos. Al ocultarse o volver,
-   * el dibujo entero se desliza hacia su borde.
+   * el dibujo entero se desliza hacia su borde. Lo regula «Animaciones» de
+   * Apariencia (como en el frontend anterior), no la preferencia del sistema.
    */
   import { untrack, type Snippet } from 'svelte'
   import { fade, fly } from 'svelte/transition'
   import { modosDesde, type ModoPanel } from '#lib/dominio/paneles/modos.ts'
   import type { NavMenu } from '#lib/estado/menus.svelte.ts'
   import type { paneles } from '#lib/estado/paneles.svelte.ts'
-  import { duracion } from './arbol.ts'
   import GlifoPanel from './GlifoPanel.svelte'
   import MenuSecciones from './MenuSecciones.svelte'
-  import { PASO_PANEL, reacomodar } from './movimiento.ts'
+  import { duracionPanel, PASO_PANEL, reacomodar } from './movimiento.ts'
 
   let {
     panel,
@@ -63,7 +63,7 @@
       clearTimeout(espera)
       if (mini === compacto) return
       if (aCiegas || !barra) compacto = mini
-      else if (mini) espera = setTimeout(() => barra && void reacomodar(barra, () => (compacto = true)), duracion(PASO_PANEL))
+      else if (mini) espera = setTimeout(() => barra && void reacomodar(barra, () => (compacto = true)), duracionPanel(PASO_PANEL))
       else void reacomodar(barra, () => (compacto = false))
     })
   })
@@ -106,7 +106,7 @@
 
 <aside
   bind:this={barra}
-  class="sticky top-0 hidden h-dvh flex-none overflow-hidden bg-papel transition-[width] mov-300 ease-panel motion-reduce:transition-none lg:flex {deslizar ? 'justify-end' : ''} {ANCHO[panel.modo]} {panel.modo === 'cerrado' ? '' : izquierda ? 'border-r border-linea' : 'border-l border-linea'}"
+  class="movimiento-panel sticky top-0 hidden h-dvh flex-none overflow-hidden bg-papel transition-[width] mov-300 ease-panel lg:flex {deslizar ? 'justify-end' : ''} {ANCHO[panel.modo]} {panel.modo === 'cerrado' ? '' : izquierda ? 'border-r border-linea' : 'border-l border-linea'}"
   aria-label={titulo}
   inert={panel.modo === 'cerrado'}>
   <div class="flex h-full w-full flex-none flex-col {minimo}">
@@ -134,7 +134,7 @@
         {/each}
       </div>
     </div>
-    {#if compacto}<div class="mx-3 border-t border-linea" transition:fade={{ duration: duracion(150) }}></div>{/if}
+    {#if compacto}<div class="mx-3 border-t border-linea" transition:fade={{ duration: duracionPanel(150) }}></div>{/if}
     <nav class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-4" aria-label={nombre}>
       <div data-flip="menu" class={compacto ? 'pt-2' : ''}>
         {#if menus.length}
@@ -154,8 +154,8 @@
       style:top="{texto.y}px"
       style:left={izquierda ? `${texto.x}px` : undefined}
       style:right={izquierda ? undefined : `${texto.x}px`}
-      in:fly={{ x: izquierda ? -6 : 6, duration: duracion(140) }}
-      out:fade={{ duration: duracion(90) }}
+      in:fly={{ x: izquierda ? -6 : 6, duration: duracionPanel(140) }}
+      out:fade={{ duration: duracionPanel(90) }}
       aria-hidden="true">
       {texto.texto}
     </div>
