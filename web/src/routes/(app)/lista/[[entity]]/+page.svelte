@@ -79,6 +79,8 @@
   let ocupado = $state(false)
   let buscarCatalogo = $state('')
   let pedido = 0
+  /** Su propio número: `cargar()` mueve `pedido` y, si no, la preparación nunca terminaría. */
+  let preparacion = 0
   let espera: ReturnType<typeof setTimeout> | undefined
 
   // Selección para actuar sobre varios registros a la vez.
@@ -134,7 +136,7 @@
   })
 
   async function preparar(n: string) {
-    const mio = ++pedido
+    const mio = ++preparacion
     preparando = true
     error = ''
     entidad = null
@@ -152,7 +154,7 @@
         return
       }
       const config = await fetchConfiguracion(e.name)
-      if (mio !== pedido) return
+      if (mio !== preparacion) return
       entidad = e
       columnas = columnasDe(e, config?.collectionFieldConfig ?? [])
       opcionesLista = config?.listOptions ?? null
@@ -162,9 +164,9 @@
       vista = { ...v, tam: v.tam ?? opcionesLista?.pageSize ?? TAM_PAGINA, modo: v.modo ?? (opcionesLista?.filterMode === 'or' ? 'o' : 'y') }
       await cargar()
     } catch (e) {
-      if (mio === pedido) error = textoDeError(e)
+      if (mio === preparacion) error = textoDeError(e)
     } finally {
-      if (mio === pedido) preparando = false
+      if (mio === preparacion) preparando = false
     }
   }
 

@@ -9,7 +9,10 @@
   color: var(--tinta);
   font-size: calc(var(--celda) * 0.46);
   font-weight: 700;
-  transition: background-color 120ms, border-color 120ms, transform 120ms;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    transform 120ms;
   /* El respaldo: una franja arriba. */
   box-shadow: inset 0 3px 0 var(--respaldo, var(--linea));
 }
@@ -18,7 +21,7 @@
 }
 /* Clase B: una muesca en la esquina. */
 .clase-b::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 3px;
   bottom: 3px;
@@ -62,11 +65,19 @@ button.asiento:not(:disabled):active {
 .t-cortesia,
 .t-voucher {
   border-color: transparent;
-  background: repeating-linear-gradient(-45deg, var(--canal-estacion-suave) 0 5px, var(--papel) 5px 9px);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--canal-estacion-suave) 0 5px,
+    var(--papel) 5px 9px
+  );
   color: var(--canal-estacion);
 }
 .t-voucher {
-  background: repeating-linear-gradient(-45deg, var(--realce) 0 5px, var(--papel) 5px 9px);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--realce) 0 5px,
+    var(--papel) 5px 9px
+  );
   color: var(--tinta-2);
 }
 /* Apartado en la página: aún no es venta. */
@@ -92,7 +103,7 @@ button.asiento:not(:disabled):active {
  * es una señal pedida a propósito, como en el frontend anterior.
  */
 .parpadeo-recomendado {
-  animation: latido 2s ease-in-out infinite;
+  animation: latido 1s ease-in-out infinite;
 }
 @keyframes latido {
   0%,
