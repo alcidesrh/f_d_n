@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Tablero (la portada). Arriba, cómo se reparte lo vendido, con su propio
-   * día o rango. Debajo, con el periodo y la empresa (recordados), las cifras
+   * día o rango. Debajo, con el periodo y las empresas que se suman (recordados), las cifras
    * contra el periodo anterior como un letrero de andén, los paneles (demanda
    * por día y hora, rendimiento por ruta, la operación de hoy y el saldo de
    * las agencias) y lo que pide atención. Se actualiza sola cada 5 minutos
@@ -26,6 +26,7 @@
   import RendimientoRutas from '#lib/tablero/RendimientoRutas.svelte'
   import Videos from '#lib/tablero/Videos.svelte'
   import { fetchTablero } from '#lib/tablero/api.ts'
+  import { elegirEmpresas } from '#lib/dominio/tablero/dias.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Icono from '#lib/ui/Icono.svelte'
   import Segmentado from '#lib/ui/Segmentado.svelte'
@@ -54,17 +55,20 @@
     }),
   )
 
-  function leer(): { dias: DiasTablero; empresa: number | null } {
+  /** Lo recordado; la empresa única de antes (`empresa`) pasa a ser una lista. */
+  function leer(): { dias: DiasTablero; empresas: number[] } {
     try {
-      const p = JSON.parse(localStorage.getItem(clave('preferencias')) ?? '{}') as { dias?: number; empresa?: number | null }
-      return { dias: PERIODOS.some((x) => x.id === p.dias) ? (p.dias as DiasTablero) : 7, empresa: typeof p.empresa === 'number' ? p.empresa : null }
+      const p = JSON.parse(localStorage.getItem(clave('preferencias')) ?? '{}') as { dias?: number; empresa?: number | null; empresas?: unknown }
+      const empresas = Array.isArray(p.empresas) ? p.empresas.filter((x): x is number => Number.isInteger(x) && x > 0) : typeof p.empresa === 'number' ? [p.empresa] : []
+      return { dias: PERIODOS.some((x) => x.id === p.dias) ? (p.dias as DiasTablero) : 7, empresas }
     } catch {
-      return { dias: 7, empresa: null }
+      return { dias: 7, empresas: [] }
     }
   }
   const inicial = leer()
   let dias = $state<DiasTablero>(inicial.dias)
-  let empresa = $state<number | null>(inicial.empresa)
+  /** Vacía = todas las del alcance. */
+  let elegidas = $state<number[]>(inicial.empresas)
   let datos = $state<Tablero | null>(null)
   let cargando = $state(false)
   let error = $state('')
@@ -76,10 +80,13 @@
     cargando = true
     if (!silencioso) error = ''
     try {
-      const r = await fetchTablero(dias, empresa, silencioso)
+      const r = await fetchTablero(dias, elegidas, silencioso)
       if (n !== pedido) return
       datos = r
       error = ''
+      // Lo recordado puede traer empresas que ya no están: quedan las que sí.
+      const limpias = elegirEmpresas(elegidas, r.empresas.map((e) => e.id))
+      if (limpias.join() !== elegidas.join()) elegidas = limpias
     } catch (e) {
       if (n !== pedido) return
       if (e instanceof HttpError && e.status === 403) sinPermiso = true
@@ -90,7 +97,7 @@
   }
 
   $effect(() => {
-    const p = { dias, empresa }
+    const p = { dias, empresas: elegidas }
     try {
       localStorage.setItem(clave('preferencias'), JSON.stringify(p))
     } catch {
@@ -111,6 +118,15 @@
     clearInterval(temporizador)
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', alVolver)
   })
+
+  function marcar(id: number, si: boolean) {
+    if (!datos) return
+    const todas = datos.empresas.map((e) => e.id)
+    const base = elegidas.length ? elegidas : todas
+    if (!si && base.length === 1) return // al menos una
+    elegidas = elegirEmpresas(si ? [...base, id] : base.filter((x) => x !== id), todas)
+  }
+  const marcada = (id: number) => !elegidas.length || elegidas.includes(id)
 
   const saldos = $derived(permitido(enlace('agencia-saldos')))
   const actualizado = $derived(datos ? new Date(datos.generado).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guatemala' }) : '')
@@ -140,14 +156,13 @@
     <Distribucion clave={clave('distribucion')} />
 
     <h1 class="sr-only">Tablero</h1>
-    <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 pt-2" role="group" aria-label="Periodo y empresa de las cifras">
+    <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 pt-2" role="group" aria-label="Periodo y empresas de las cifras">
       <Segmentado opciones={PERIODOS} valor={dias} onelegir={(d) => (dias = d)} etiqueta="Periodo" />
       {#if datos && !datos.alcance.fija && datos.empresas.length > 1}
         <fieldset class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <legend class="sr-only">Empresa (una o todas)</legend>
-          <label class="inline-flex items-center gap-1.5"><input type="radio" name="tablero-empresa" class="size-4 accent-[var(--jade)]" checked={empresa === null} onchange={() => (empresa = null)} />Todas</label>
+          <legend class="sr-only">Empresas que se suman</legend>
           {#each datos.empresas as e (e.id)}
-            <label class="inline-flex items-center gap-1.5"><input type="radio" name="tablero-empresa" class="size-4 accent-[var(--jade)]" checked={empresa === e.id} onchange={() => (empresa = e.id)} />{e.nombre}</label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="size-4 accent-[var(--jade)]" checked={marcada(e.id)} onchange={(ev) => marcar(e.id, ev.currentTarget.checked)} />{e.nombre}</label>
           {/each}
         </fieldset>
       {/if}

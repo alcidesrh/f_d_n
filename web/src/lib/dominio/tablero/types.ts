@@ -116,7 +116,8 @@ export interface Alerta {
 }
 
 export interface Tablero {
-  alcance: { empresa: number | null; fija: boolean }
+  /** `elegidas`: las que se suman; null = todas. `empresa`: la única, si es una. */
+  alcance: { empresa: number | null; elegidas: number[] | null; fija: boolean }
   empresas: { id: number; nombre: string }[]
   moneda: string
   generado: string

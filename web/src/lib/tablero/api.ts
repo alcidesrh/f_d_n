@@ -2,10 +2,13 @@
 import { http } from '#lib/api/http.ts'
 import type { DiasTablero, DistribucionVentas, Tablero } from '#lib/dominio/tablero/types.ts'
 
-/** `silent`: la actualización automática no enciende la barra de carga. */
-export function fetchTablero(dias: DiasTablero, empresa: number | null, silent = false): Promise<Tablero> {
+/**
+ * Las cifras suman las empresas pedidas; sin ninguna, todas las del alcance.
+ * `silent`: la actualización automática no enciende la barra de carga.
+ */
+export function fetchTablero(dias: DiasTablero, empresas: number[], silent = false): Promise<Tablero> {
   const query = new URLSearchParams({ dias: String(dias) })
-  if (empresa !== null) query.set('empresa', String(empresa))
+  if (empresas.length) query.set('empresas', empresas.join(','))
   return http.get<Tablero>(`/tablero?${query}`, { silent })
 }
 
