@@ -11,8 +11,8 @@
   import { modosDesde, type ModoPanel } from '#lib/dominio/paneles/modos.ts'
   import type { NavMenu } from '#lib/estado/menus.svelte.ts'
   import type { paneles } from '#lib/estado/paneles.svelte.ts'
-  import Icono from '#lib/ui/Icono.svelte'
   import { duracion } from './arbol.ts'
+  import GlifoPanel from './GlifoPanel.svelte'
   import MenuSecciones from './MenuSecciones.svelte'
 
   let {
@@ -39,12 +39,17 @@
   const compacto = $derived(dibujo === 'mini')
   const ANCHO: Record<ModoPanel, string> = { abierto: 'w-60', mini: 'w-14', cerrado: 'w-0' }
 
-  const BOTONES: Record<ModoPanel, { texto: string; icono: (izq: boolean) => string }> = {
-    abierto: { texto: 'Con textos', icono: (i) => (i ? 'left-panel-open' : 'right-panel-open') },
-    mini: { texto: 'Solo íconos', icono: (i) => (i ? 'left-panel-close' : 'right-panel-close') },
-    cerrado: { texto: 'Ocultar', icono: (i) => (i ? 'keyboard-double-arrow-left' : 'keyboard-double-arrow-right') },
-  }
-  const opciones = $derived(panel.modo === 'cerrado' ? [] : modosDesde({ modo: panel.modo, previo: panel.previo }))
+  const TEXTOS: Record<ModoPanel, string> = { abierto: 'Con textos', mini: 'Solo íconos', cerrado: 'Ocultar' }
+  /**
+   * Las vistas del interruptor. Con textos: las tres, marcada la actual (la
+   * ventana más ancha junto al contenido). Solo íconos: a las que puede pasar.
+   */
+  const vistas = $derived.by(() => {
+    if (panel.modo === 'cerrado') return []
+    if (panel.modo === 'mini') return modosDesde({ modo: 'mini', previo: panel.previo })
+    const tres: ModoPanel[] = ['cerrado', 'mini', 'abierto']
+    return izquierda ? tres : [...tres].reverse()
+  })
 
   // El texto de un ícono en «solo íconos», fuera de la barra para que no lo recorte el desplazamiento.
   let texto = $state<{ texto: string; y: number; x: number } | null>(null)
@@ -65,15 +70,18 @@
   <div class="flex h-full flex-col {ANCHO[dibujo]}">
     <div class="flex flex-none {compacto ? 'flex-col items-center gap-1 py-2.5' : `h-14 items-center gap-1 ${izquierda ? 'pr-2' : 'flex-row-reverse pl-2'}`}">
       {#if marca}{@render marca(compacto)}{:else if !compacto}<span class="flex-1"></span>{/if}
-      <div class="flex {compacto ? 'flex-col' : ''} gap-0.5" role="group" aria-label="Cómo ver {nombre}">
-        {#each opciones as m (m)}
+      <div class="flex {compacto ? 'flex-col' : ''} gap-0.5" role="radiogroup" aria-label="Cómo ver {nombre}">
+        {#each vistas as m (m)}
+          {@const actual = m === panel.modo}
           <button
             type="button"
-            class="grid size-8 place-items-center rounded-md text-tinta-3 hover:bg-realce hover:text-tinta"
-            title="{BOTONES[m].texto}{m === 'cerrado' ? ` ${nombre}` : ''}"
-            aria-label="{BOTONES[m].texto}{m === 'cerrado' ? ` ${nombre}` : ''}"
-            onclick={() => panel.cambiar(m)}>
-            <Icono nombre={BOTONES[m].icono(izquierda)} tam={18} />
+            role="radio"
+            aria-checked={actual}
+            class="grid size-8 place-items-center rounded-md {actual ? 'cursor-default bg-jade-suave text-jade' : 'text-tinta-3 hover:bg-realce hover:text-tinta'}"
+            title="{TEXTOS[m]}{m === 'cerrado' ? ` ${nombre}` : ''}"
+            aria-label="{TEXTOS[m]}{m === 'cerrado' ? ` ${nombre}` : ''}"
+            onclick={() => !actual && panel.cambiar(m)}>
+            <GlifoPanel modo={m} lado={panel.lado} />
           </button>
         {/each}
       </div>

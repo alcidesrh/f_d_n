@@ -20,6 +20,7 @@
   import Cuenta from '#lib/shell/Cuenta.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
   import BarraLateral from '#lib/shell/BarraLateral.svelte'
+  import GlifoPanel from '#lib/shell/GlifoPanel.svelte'
   import MenuSecciones from '#lib/shell/MenuSecciones.svelte'
   import { paneles } from '#lib/estado/paneles.svelte.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
@@ -156,7 +157,7 @@
           aria-label="Mostrar el menú"
           transition:fade={{ duration: 150 }}
           onclick={() => paneles.izquierda.volver()}>
-          <Icono nombre="left-panel-open" />
+          <GlifoPanel modo="abierto" lado="izquierda" />
         </button>
       {/if}
       <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{titulo}</h1>
@@ -214,7 +215,7 @@
           aria-label="Mostrar la administración"
           transition:fade={{ duration: 150 }}
           onclick={() => paneles.derecha.volver()}>
-          <Icono nombre="right-panel-open" />
+          <GlifoPanel modo="abierto" lado="derecha" />
         </button>
       {/if}
     </header>
