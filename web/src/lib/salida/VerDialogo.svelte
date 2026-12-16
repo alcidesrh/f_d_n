@@ -8,6 +8,12 @@
   import { goto } from '$app/navigation'
   import { textoDeError } from '#lib/api/http.ts'
   import AnularDialogo from '#lib/boleto/AnularDialogo.svelte'
+  import { descargarBoletoPdf } from '#lib/boleto/pdf.ts'
+  import { reimprimirBoletos } from '#lib/boleto/reimprimir.ts'
+  import EnviarPorChat from '#lib/chat/EnviarPorChat.svelte'
+  import type { AccionBoleto } from '#lib/dominio/boleto/listado.ts'
+  import type { BoletoFila } from '#lib/dominio/boleto/types.ts'
+  import { avisos } from '#lib/estado/avisos.svelte.ts'
   import CancelarDialogo from '#lib/boleto/CancelarDialogo.svelte'
   import Croquis from '#lib/croquis/Croquis.svelte'
   import Leyenda from '#lib/croquis/Leyenda.svelte'
@@ -35,6 +41,7 @@
   let inspeccion = $state.raw<{ asiento: number; ancla: HTMLElement } | null>(null)
   let anular = $state<number[]>([])
   let cancelar = $state.raw<BoletoACancelar | null>(null)
+  let chatDe = $state<number | null>(null)
 
   const estado = $derived(estadoEnMapa(detalle?.ocupados ?? [], []))
   const conteos = $derived(conteosPorEstado(detalle?.croquis ?? [], estado))
@@ -69,6 +76,39 @@
     const href = enlace('venta', {}, { reasignar: String(boleto.id) })
     oncerrar()
     if (href) void goto(href)
+  }
+  /** Las acciones del detalle de un asiento; las que piden su propia pantalla se abren en Boletos. */
+  async function accionBoleto(a: AccionBoleto, b: BoletoFila) {
+    inspeccion = null
+    switch (a) {
+      case 'reasignar':
+        reasignar(b)
+        break
+      case 'anular':
+        anular = [b.id]
+        break
+      case 'cancelar':
+        cancelar = b
+        break
+      case 'chat':
+        chatDe = b.id
+        break
+      case 'factura':
+        try {
+          await reimprimirBoletos([b.id])
+        } catch (e) {
+          avisos.error(textoDeError(e) || 'No se pudo reimprimir.')
+        }
+        break
+      case 'pdf':
+        await descargarBoletoPdf(b.id)
+        break
+      default: {
+        const href = enlace('boletos', {}, { id: String(b.id) })
+        oncerrar()
+        if (href) void goto(href)
+      }
+    }
   }
   const verOcupado = (a: AsientoCroquis, ancla: HTMLElement) => a.id != null && (inspeccion = { asiento: a.id, ancla })
   const costo = $derived(detalle?.costoCombustible)
@@ -145,11 +185,10 @@
 {#if inspeccion}
   {#key inspeccion.asiento}
     <DetalleAsiento salidaId={id} asientoId={inspeccion.asiento} ancla={inspeccion.ancla}
-      onanular={(b) => ((inspeccion = null), (anular = [b.id]))}
-      onreasignar={reasignar}
-      oncancelar={(b) => ((inspeccion = null), (cancelar = b))}
+      onaccion={accionBoleto}
       oncerrar={() => (inspeccion = null)} />
   {/key}
 {/if}
 {#if anular.length}<AnularDialogo ids={anular} onlisto={() => void cargar()} oncerrar={() => (anular = [])} />{/if}
 {#if cancelar}<CancelarDialogo boleto={cancelar} onlisto={() => void cargar()} oncerrar={() => (cancelar = null)} />{/if}
+{#if chatDe !== null}<EnviarPorChat referencias={[{ tipo: 'BoletoAsiento', id: chatDe }]} oncerrar={() => (chatDe = null)} />{/if}

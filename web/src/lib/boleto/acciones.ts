@@ -21,6 +21,7 @@ export const ACCIONES: Accion[][] = [
     { accion: 'bitacora', etiqueta: 'Bitácora', icono: 'history', ayuda: 'Quién hizo qué con el boleto' },
   ],
   [
+    { accion: 'chat', etiqueta: 'Chat', icono: 'forum-outline', ayuda: 'Enviar el boleto por el chat' },
     { accion: 'correo', etiqueta: 'Correo', icono: 'mail-outline', ayuda: 'Enviar el boleto por correo' },
     { accion: 'chequear', etiqueta: 'Chequear', icono: 'how-to-reg-outline', ayuda: 'El pasajero se presentó a abordar' },
   ],

@@ -44,6 +44,9 @@
   import { guardarVista, vistaDe, type VistaListado } from '#lib/entidades/vistas.ts'
   import BitacoraDialogo from '#lib/bitacora/BitacoraDialogo.svelte'
   import AnularDialogo from '#lib/boleto/AnularDialogo.svelte'
+  import EnviarPorChat from '#lib/chat/EnviarPorChat.svelte'
+  import { chat } from '#lib/chat/estado.svelte.ts'
+  import { etiquetaDeFila } from '#lib/dominio/chat/modelo.ts'
   import { permisosBoleto } from '#lib/boleto/permisos.svelte.ts'
   import { reimprimirBoletos } from '#lib/boleto/reimprimir.ts'
   import { acceso } from '#lib/estado/acceso.svelte.ts'
@@ -84,6 +87,7 @@
   let borrandoVarios = $state(false)
   let anulando = $state.raw<number[] | null>(null)
   let imprimiendo = $state(false)
+  let compartiendo = $state(false)
   // Celda en edición (fila y campo) y la que se está guardando.
   let editando = $state.raw<{ fila: string; campo: string } | null>(null)
   let guardandoCelda = $state<string | null>(null)
@@ -99,7 +103,9 @@
   const esBoleto = $derived(entidad?.name === 'BoletoAsiento')
   /** Los usuarios se borran de a uno: cada cual muestra lo que depende de él. */
   const borraEnBloque = $derived(permisos.eliminar && entidad?.name !== 'Usuario')
-  const capacidades = $derived(capacidadesDelListado(opcionesLista, borraEnBloque || esBoleto))
+  /** El chat deja compartir registros de esta entidad a este usuario. */
+  const compartible = $derived(!!entidad && (chat.recursos ?? []).some((r) => r.tipo === entidad!.name))
+  const capacidades = $derived(capacidadesDelListado(opcionesLista, borraEnBloque || esBoleto || compartible))
   const densidad = $derived<Densidad>(vista.densidad ?? densidadDe(opcionesLista))
   const PADDING: Record<Densidad, string> = { compacta: 'py-1.5', normal: 'py-2.5', holgada: 'py-4' }
   const DENSIDADES: Array<{ valor: Densidad; texto: string }> = [
@@ -109,6 +115,8 @@
   ]
   const editaEnLinea = $derived(capacidades.editarEnLinea && permisos.editar && !seleccionando)
   const todosEnPagina = $derived(filas.length > 0 && filas.every((f) => elegidos.has(idDe(f))))
+  /** Las filas elegidas que están en esta página, para nombrar una sola al compartir. */
+  const filaElegida = $derived(elegidos.size === 1 ? filas.find((f) => elegidos.has(idDe(f))) : undefined)
   const numerosElegidos = $derived([...elegidos].map((id) => Number(id.split('/').pop())).filter((n) => Number.isInteger(n) && n > 0))
 
   const catalogos = $derived.by(() => {
@@ -149,6 +157,7 @@
       columnas = columnasDe(e, config?.collectionFieldConfig ?? [])
       opcionesLista = config?.listOptions ?? null
       if (e.name === 'BoletoAsiento') void permisosBoleto.cargar()
+      void chat.cargarRecursos().catch(() => {})
       const v = vistaDe(e.name)
       vista = { ...v, tam: v.tam ?? opcionesLista?.pageSize ?? TAM_PAGINA, modo: v.modo ?? (opcionesLista?.filterMode === 'or' ? 'o' : 'y') }
       await cargar()
@@ -510,6 +519,9 @@
             {#if elegidos.size}
               <button type="button" class="rounded-md px-2 py-1 text-anden/80 hover:bg-white/10 hover:text-anden" onclick={() => (elegidos = new Set())}>Quitar selección</button>
               <span class="flex-1"></span>
+              {#if compartible}
+                <button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 hover:bg-white/10" onclick={() => (compartiendo = true)}><Icono nombre="forum-outline" tam={18} />Enviar por chat</button>
+              {/if}
               {#if esBoleto}
                 <button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 hover:bg-white/10 disabled:opacity-50" disabled={imprimiendo} onclick={reimprimir}><Icono nombre="print-outline" tam={18} />{imprimiendo ? 'Imprimiendo…' : 'Reimprimir ticket'}</button>
                 {#if permisosBoleto.reasignar}<button type="button" class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 hover:bg-white/10" onclick={() => goto(`/venta?reasignar=${numerosElegidos.join(',')}`)}><Icono nombre="swap-horiz" tam={18} />Reasignar</button>{/if}
@@ -657,4 +669,12 @@
 
 {#if anulando}
   <AnularDialogo ids={anulando} oncerrar={() => (anulando = null)} onlisto={() => ((anulando = null), (elegidos = new Set()), cargar())} />
+{/if}
+
+{#if compartiendo && entidad}
+  <EnviarPorChat
+    referencias={numerosElegidos.map((id) => ({ tipo: entidad!.name, id }))}
+    etiqueta={filaElegida ? etiquetaDeFila(filaElegida, Number(numeroDe(filaElegida)), entidad.name) : undefined}
+    onenviado={() => ((seleccionando = false), (elegidos = new Set()))}
+    oncerrar={() => (compartiendo = false)} />
 {/if}

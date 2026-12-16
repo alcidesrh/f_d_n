@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agrupar, aplicarAviso, aplicarPresencia, coincide, etiquetaDia, extractoMensaje, iniciales, medidasReducidas, noLeidosAvisos, ordenarBandeja, ordenarContactos, segmentos, tamanoLegible, unir, vistoPor } from './modelo.ts'
+import { agrupar, aplicarAviso, aplicarPresencia, coincide, etiquetaDeFila, etiquetaDia, extractoMensaje, iniciales, medidasReducidas, noLeidosAvisos, ordenarBandeja, ordenarContactos, nombreDeTipo, segmentos, tamanoLegible, tituloDeEnvio, unir, vistoPor } from './modelo.ts'
 import type { Canal, Mensaje, Perfil } from './tipos.ts'
 
 const ana: Perfil = { id: 1, nombre: 'Ana López', ambito: 'administracion', lugar: null }
@@ -218,5 +218,23 @@ describe('noLeidosAvisos', () => {
     const canales = [canal(1, { noLeidos: 3 }), canal(2, { tipo: 'grupo', noLeidos: 2 }), canal(3, { tipo: 'sistema', noLeidos: 5 })]
     expect(noLeidosAvisos(canales)).toBe(5)
     expect(noLeidosAvisos(canales.slice(0, 2))).toBe(0)
+  })
+})
+
+describe('enviar registros por el chat', () => {
+  it('nombra el tipo como lo lee una persona', () => {
+    expect(nombreDeTipo('BoletoAsiento')).toBe('Boleto')
+    expect(nombreDeTipo('MovimientoCaja')).toBe('Movimiento Caja')
+  })
+  it('la etiqueta de una fila usa su nombre y aclara los códigos sueltos', () => {
+    expect(etiquetaDeFila({ nombre: ' Cobán ' }, 3, 'Estacion')).toBe('Cobán')
+    expect(etiquetaDeFila({ codigo: '41' }, 9, 'Bus')).toBe('Bus 41')
+    expect(etiquetaDeFila({}, 7, 'TipoBus')).toBe('Tipo Bus 7')
+  })
+  it('el título cuenta boletos o registros y el resumen corta en cuatro', () => {
+    const b = [1, 2, 3, 4, 5, 6].map((id) => ({ tipo: 'BoletoAsiento', id }))
+    expect(tituloDeEnvio(b)).toEqual({ titulo: 'Enviar 6 boletos por el chat', vista: 'Boleto 1, Boleto 2, Boleto 3, Boleto 4 y 2 más' })
+    expect(tituloDeEnvio([{ tipo: 'Bus', id: 4 }, { tipo: 'Salida', id: 2 }]).titulo).toBe('Enviar 2 registros por el chat')
+    expect(tituloDeEnvio([{ tipo: 'Bus', id: 4 }], 'Bus 41')).toEqual({ titulo: 'Enviar por el chat', vista: 'Bus 41' })
   })
 })

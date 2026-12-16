@@ -214,3 +214,27 @@ export function ordenarBandeja(canales: readonly Canal[], fijados: readonly numb
   }
   return [...canales].sort((a, b) => lugar(b) - lugar(a))
 }
+
+/** Nombre legible de un tipo de registro: `BoletoAsiento` es «Boleto», `MovimientoCaja` «Movimiento Caja». */
+export const nombreDeTipo = (tipo: string) => (tipo === 'BoletoAsiento' ? 'Boleto' : tipo.replace(/([a-z])([A-Z])/g, '$1 $2'))
+
+/** Etiqueta de una fila cualquiera de un catálogo, para mostrarla al compartirla. */
+export function etiquetaDeFila(fila: Record<string, unknown>, id: number, tipo: string): string {
+  for (const campo of ['label', 'nombre', 'name', 'titulo', 'codigo', 'matricula', 'username']) {
+    const v = fila[campo]
+    // Un código suelto («41») no dice qué es: «Bus 41».
+    if (typeof v === 'string' && v.trim()) return /^\d+$/.test(v.trim()) ? `${nombreDeTipo(tipo)} ${v.trim()}` : v.trim()
+  }
+  return `${nombreDeTipo(tipo)} ${id}`
+}
+
+/** Título y resumen del diálogo que envía registros por el chat. */
+export function tituloDeEnvio(refs: readonly { tipo: string; id: number }[], etiqueta?: string): { titulo: string; vista: string } {
+  const n = refs.length
+  const tipos = new Set(refs.map((r) => r.tipo))
+  const plural = tipos.size === 1 && tipos.has('BoletoAsiento') ? 'boletos' : 'registros'
+  const titulo = n === 1 ? 'Enviar por el chat' : `Enviar ${n} ${plural} por el chat`
+  const nombres = refs.slice(0, 4).map((r) => `${nombreDeTipo(r.tipo)} ${r.id}`)
+  const vista = etiqueta ?? (nombres.join(', ') + (n > 4 ? ` y ${n - 4} más` : ''))
+  return { titulo, vista }
+}

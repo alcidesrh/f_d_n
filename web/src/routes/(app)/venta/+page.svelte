@@ -7,6 +7,7 @@
    * conserva al cambiar de salida o de día: al cobrar sale una venta por
    * salida, cada una con su factura y su ticket.
    */
+  import EnviarPorChat from '#lib/chat/EnviarPorChat.svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
   import { onMount, tick, untrack } from 'svelte'
@@ -58,6 +59,7 @@
   let cobro = $state<{ cortesia: boolean } | null>(null)
   let ultimas: OpcionesCobro | null = null
   let dialogo = $state<DialogoBoleto | null>(null)
+  let chatDe = $state<number | null>(null)
   /** La bitácora de un boleto; también se abre desde Consultar, encima de él. */
   let bitacoraDe = $state<number | null>(null)
   let inspeccion = $state.raw<{ salida: number; asiento: number; ancla: HTMLElement } | null>(null)
@@ -177,6 +179,9 @@
         break
       case 'pdf':
         await descargarBoletoPdf(b.id)
+        break
+      case 'chat':
+        chatDe = b.id
         break
     }
   }
@@ -517,3 +522,4 @@
   .troquel::after { right: -0.65rem; clip-path: inset(0 50% 0 0); }
   .boleto { overflow-x: clip; }
 </style>
+{#if chatDe !== null}<EnviarPorChat referencias={[{ tipo: 'BoletoAsiento', id: chatDe }]} oncerrar={() => (chatDe = null)} />{/if}

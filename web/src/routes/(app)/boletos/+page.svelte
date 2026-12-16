@@ -36,6 +36,7 @@
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
   import { enlace } from '#lib/pantallas.ts'
+  import EnviarPorChat from '#lib/chat/EnviarPorChat.svelte'
   import Boton from '#lib/ui/Boton.svelte'
   import Icono from '#lib/ui/Icono.svelte'
   import { control, seleccion as selectClase } from '#lib/ui/estilos.ts'
@@ -101,6 +102,7 @@
     | { tipo: 'cancelar' | 'revertir' | 'chequear' | 'correo'; boleto: BoletoFila }
     | { tipo: 'lote'; accion: AccionLote; boletos: BoletoFila[] }
     | { tipo: 'anular'; ids: number[] }
+    | { tipo: 'chat'; ids: number[] }
   let dialogo = $state<Dialogo | null>(null)
   /** La bitácora se abre también desde Consultar, encima. */
   let bitacoraDe = $state<number | null>(null)
@@ -279,6 +281,7 @@
         dialogo = { tipo: 'anular', ids }
         break
       case 'chat':
+        dialogo = { tipo: 'chat', ids }
         break
       default:
         dialogo = boletos.length > 1 ? { tipo: 'lote', accion, boletos } : { tipo: accion, boleto: boletos[0]! }
@@ -662,6 +665,8 @@
   <LoteDialogo accion={dialogo.accion} boletos={dialogo.boletos} onlisto={alTerminar} oncerrar={cerrarDialogo} />
 {:else if dialogo?.tipo === 'anular'}
   <AnularDialogo ids={dialogo.ids} onlisto={alTerminar} oncerrar={cerrarDialogo} />
+{:else if dialogo?.tipo === 'chat'}
+  <EnviarPorChat referencias={dialogo.ids.map((id) => ({ tipo: 'BoletoAsiento', id }))} oncerrar={cerrarDialogo} />
 {/if}
 {#if bitacoraDe !== null}
   <BitacoraDialogo tipo="boleto" id={bitacoraDe} oncerrar={() => (bitacoraDe = null)} />

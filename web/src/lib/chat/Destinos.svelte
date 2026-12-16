@@ -2,7 +2,7 @@
   /**
    * Elegir a quién va algo (reenviar un mensaje, compartir un registro):
    * conversaciones de la bandeja y personas, con una búsqueda que sirve para
-   * las dos. Lo elegido queda arriba y se quita con un toque.
+   * las dos. Con `conNota`, una nota opcional acompaña lo que se envía.
    */
   import { textoDeError } from '#lib/api/http.ts'
   import { coincide } from '#lib/dominio/chat/modelo.ts'
@@ -19,6 +19,7 @@
     descripcion,
     accion,
     vista,
+    conNota = false,
     onenviar,
     oncerrar,
   }: {
@@ -28,13 +29,16 @@
     accion: string
     /** Lo que se va a enviar, en pocas palabras. */
     vista?: string
-    onenviar: (d: Destinos) => Promise<void>
+    /** Ofrecer una nota que va con lo enviado. */
+    conNota?: boolean
+    onenviar: (d: Destinos, nota: string) => Promise<void>
     oncerrar: () => void
   } = $props()
 
   let buscar = $state('')
   let usuarios = $state<number[]>([])
   let canales = $state<number[]>([])
+  let nota = $state('')
   let enviando = $state(false)
   let error = $state('')
 
@@ -54,7 +58,7 @@
     enviando = true
     error = ''
     try {
-      await onenviar({ usuarios, canales })
+      await onenviar({ usuarios, canales }, nota.trim())
     } catch (e) {
       error = textoDeError(e)
     } finally {
@@ -97,6 +101,10 @@
         <p class="px-2 py-3 text-sm text-tinta-3">{chat.contactos ? 'Nadie coincide con la búsqueda.' : 'Cargando…'}</p>
       {/each}
     </div>
+    {#if conNota}
+      <label class="sr-only" for="destinos-nota">Nota</label>
+      <textarea id="destinos-nota" class="{control} min-h-16 resize-y py-2" rows="2" maxlength="4000" placeholder="Nota (opcional)" bind:value={nota}></textarea>
+    {/if}
   </div>
   {#snippet pie()}
     <Boton variante="quieto" disabled={enviando} onclick={oncerrar}>Volver</Boton>
