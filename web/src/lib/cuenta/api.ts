@@ -16,6 +16,8 @@ export interface Cuenta {
   estacion: string | null
   agencia: string | null
   roles: string[]
+  /** La apariencia guardada en la cuenta, tal como se guardó (`null` si nunca). */
+  apariencia: Record<string, unknown> | null
 }
 
 export type DatosCuenta = Pick<Cuenta, 'nombre' | 'apellido' | 'email' | 'telefono' | 'nit' | 'direccion'>

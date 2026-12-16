@@ -5,6 +5,7 @@
    * menús: quien vende en una agencia solo vende, consulta sus ventas y
    * registra depósitos.
    */
+  import { apariencia } from '#lib/estado/apariencia.svelte.ts'
   import { page } from '$app/state'
   import { onMount } from 'svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
@@ -37,6 +38,7 @@
   onMount(() => {
     void ventaAgencia.cargarContexto()
     void chat.iniciar().then(() => push.alEntrar())
+    void apariencia.sincronizar()
     const alVolver = () => document.visibilityState === 'visible' && void ventaAgencia.cargarContexto()
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)

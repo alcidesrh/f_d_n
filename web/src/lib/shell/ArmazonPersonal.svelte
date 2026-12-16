@@ -4,6 +4,7 @@
    * backend), una cabecera de una línea con la estación de trabajo, la
    * búsqueda de pantallas y la cuenta; en el teléfono, una barra abajo.
    */
+  import { apariencia } from '#lib/estado/apariencia.svelte.ts'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { onMount } from 'svelte'
@@ -55,6 +56,7 @@
   onMount(() => {
     void menus.cargar()
     void chat.iniciar().then(() => push.alEntrar())
+    void apariencia.sincronizar()
     void correo.iniciar()
     metadata.iniciar()
     void iniciarActividad()

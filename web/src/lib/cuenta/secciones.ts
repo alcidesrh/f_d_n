@@ -3,7 +3,7 @@ export const SECCIONES = [
   { id: 'perfil', titulo: 'Perfil', icono: 'person-outline', descripcion: 'Su foto y sus datos de contacto.' },
   { id: 'seguridad', titulo: 'Seguridad', icono: 'lock-outline', descripcion: 'La contraseña con la que entra.' },
   { id: 'notificaciones', titulo: 'Notificaciones', icono: 'notifications-outline', descripcion: 'Los reportes y avisos que recibe.' },
-  { id: 'apariencia', titulo: 'Apariencia', icono: 'contrast', descripcion: 'Claro u oscuro. Se guarda en este equipo.' },
+  { id: 'apariencia', titulo: 'Apariencia', icono: 'contrast', descripcion: 'Claro u oscuro, el mismo en todos sus equipos.' },
 ] as const
 
 export type SeccionId = (typeof SECCIONES)[number]['id']

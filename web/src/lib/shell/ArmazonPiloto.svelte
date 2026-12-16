@@ -4,6 +4,7 @@
    * cabecera corta y cuatro pestañas abajo. El piloto solo lee sus avisos,
    * reporta una afectación del bus, ve sus salidas y escribe por el chat.
    */
+  import { apariencia } from '#lib/estado/apariencia.svelte.ts'
   import { page } from '$app/state'
   import { onMount } from 'svelte'
   import AvisoEntrante from '#lib/chat/AvisoEntrante.svelte'
@@ -66,6 +67,7 @@
   }
 
   onMount(() => {
+    void apariencia.sincronizar()
     void chat.iniciar().then(async () => {
       if (esAppNativa()) await asegurarPush()
       else await push.revisar().catch(() => undefined)
