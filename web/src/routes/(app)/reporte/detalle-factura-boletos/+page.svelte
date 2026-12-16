@@ -15,12 +15,16 @@
   import { fetchArchivo, fetchOpciones, fetchResumen } from '#lib/reporte/api.ts'
   import { entregarReporte } from '#lib/reporte/entregar.ts'
   import { VistaPrevia } from '#lib/reporte/vista.svelte.ts'
+  import { page } from '$app/state'
+  import ReporteAlChat from '#lib/reporte/ReporteAlChat.svelte'
   import Boton from '#lib/ui/Boton.svelte'
   import Campo from '#lib/ui/Campo.svelte'
   import Interruptor from '#lib/ui/Interruptor.svelte'
   import { control } from '#lib/ui/estilos.ts'
 
   const ID = 'detalle-factura-boletos'
+  /** Llegó desde una conversación del chat para adjuntarlo allí. */
+  const desdeChat = $derived(page.url.searchParams.has('chat'))
   let opciones = $state.raw<OpcionesReporte | null>(null)
   let filtro = $state<FiltroDetalle>({ desde: null, hasta: null, estacion: null, empresa: null, autorizacion: '', referencia: '', soloTarjetas: false, soloReferencias: false })
   // Los textos se aplican al dejar de escribir.
@@ -88,6 +92,7 @@
 
   {#snippet acciones()}
     <Boton icono="table-chart-outline" ocupado={generando === 'xlsx'} disabled={!query || !!generando} onclick={() => generar('xlsx')}>Descargar Excel</Boton>
-    <Boton variante="principal" icono="picture-as-pdf-outline" ocupado={generando === 'pdf'} disabled={!query || !!generando} onclick={() => generar('pdf')}>Generar PDF</Boton>
+    <ReporteAlChat titulo="Detalle de factura de boletos" nombre={`detalle_factura_boletos_${compacto(filtro.desde ?? '')}_${compacto(filtro.hasta || filtro.desde || '')}.pdf`} archivo={() => fetchArchivo(ID, query!, 'pdf')} deshabilitado={!query} />
+    <Boton variante={desdeChat ? 'normal' : 'principal'} icono="picture-as-pdf-outline" ocupado={generando === 'pdf'} disabled={!query || !!generando} onclick={() => generar('pdf')}>Generar PDF</Boton>
   {/snippet}
 </MarcoReporte>

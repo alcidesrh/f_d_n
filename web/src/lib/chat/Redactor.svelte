@@ -13,6 +13,10 @@
   import type { Archivo, Mensaje, Registro } from '#lib/dominio/chat/tipos.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
+  import { DropdownMenu } from 'bits-ui'
+  import { goto } from '$app/navigation'
+  import { acceso } from '#lib/estado/acceso.svelte.ts'
+  import { REPORTES_ADJUNTABLES } from '#lib/reporte/adjuntables.ts'
   import AdjuntarRegistros from './AdjuntarRegistros.svelte'
   import { subirArchivo, urlArchivo, type Envio } from './api.ts'
   import { ACEPTA, prepararArchivo } from './archivo.ts'
@@ -231,6 +235,21 @@
     <button type="button" class="grid size-10 flex-none place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Compartir registros del sistema" title="Registros del sistema" onclick={() => (eligiendo = true)}>
       <Icono nombre="dataset-linked-outline" />
     </button>
+    {#if !editando && REPORTES_ADJUNTABLES.some((r) => acceso.puede(r.capacidad))}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger class="grid size-10 flex-none place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Adjuntar un reporte" title="Un reporte"><Icono nombre="summarize-outline" /></DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content side="top" align="start" sideOffset={6} class="z-50 w-64 rounded-lg border border-linea bg-papel p-1.5 shadow-xl">
+            <p class="px-3 pt-1 pb-1.5 text-xs text-tinta-3">Se genera y vuelves aquí para enviarlo</p>
+            {#each REPORTES_ADJUNTABLES.filter((r) => acceso.puede(r.capacidad)) as r (r.ruta)}
+              <DropdownMenu.Item class="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-tinta-2 outline-none data-highlighted:bg-realce data-highlighted:text-tinta" onSelect={() => void goto(`${r.ruta}?chat=${canal}`)}>
+                <Icono nombre={r.icono} tam={19} />{r.nombre}
+              </DropdownMenu.Item>
+            {/each}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    {/if}
     <input bind:this={selector} type="file" multiple accept={ACEPTA} class="hidden" onchange={(e) => (e.currentTarget.files && void agregar(e.currentTarget.files), (e.currentTarget.value = ''))} />
     <label class="sr-only" for="redactor-{canal}">Mensaje</label>
     <textarea

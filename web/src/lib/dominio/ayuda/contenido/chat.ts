@@ -69,12 +69,13 @@ export const guiasChat: Guia[] = [
       'Pulse el clip para adjuntar: una foto o un archivo desde su equipo.',
       'También puede pegar una imagen o soltar el archivo sobre la conversación.',
       'Para adjuntar un registro del sistema (un boleto, una salida, un bus), use «Adjuntar registros»: busque, marque y envíe.',
+      'Para mandar un reporte (cuadre de venta, facturas o voucher), use «Adjuntar un reporte»: se genera con sus filtros y vuelve aquí para enviarlo.',
     ],
     ojo: [
       'Los archivos tienen un límite de 10 MB. Las fotos se reducen antes de subir.',
       'El registro se muestra con su estado actual, según lo que pueda ver quien lo abre.',
     ],
-    palabras: ['foto', 'archivo', 'adjunto', 'imagen', 'documento', 'compartir boleto'],
+    palabras: ['foto', 'archivo', 'adjunto', 'imagen', 'documento', 'compartir boleto', 'reporte', 'cuadre'],
   },
   {
     id: 'enviar-registro-por-chat',

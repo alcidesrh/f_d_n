@@ -15,9 +15,13 @@
   import { fetchArchivo, fetchOpciones, fetchResumen } from '#lib/reporte/api.ts'
   import { entregarReporte } from '#lib/reporte/entregar.ts'
   import { VistaPrevia } from '#lib/reporte/vista.svelte.ts'
+  import { page } from '$app/state'
+  import ReporteAlChat from '#lib/reporte/ReporteAlChat.svelte'
   import Boton from '#lib/ui/Boton.svelte'
 
   const ID = 'cuadre-voucher'
+  /** Llegó desde una conversación del chat para adjuntarlo allí. */
+  const desdeChat = $derived(page.url.searchParams.has('chat'))
   let opciones = $state.raw<OpcionesReporte | null>(null)
   let filtro = $state<FiltroVoucher>({ desde: null, hasta: null, estacion: null, empresa: null })
   let fallo = $state<string | null>(null)
@@ -62,6 +66,7 @@
   {/snippet}
 
   {#snippet acciones()}
-    <Boton variante="principal" icono="picture-as-pdf-outline" ocupado={generando} disabled={!query} onclick={generar}>Generar PDF</Boton>
+    <ReporteAlChat titulo="Cuadre de voucher" nombre={`cuadre_voucher_${compacto(filtro.desde ?? '')}.pdf`} archivo={() => fetchArchivo(ID, query!, 'pdf')} deshabilitado={!query} />
+    <Boton variante={desdeChat ? 'normal' : 'principal'} icono="picture-as-pdf-outline" ocupado={generando} disabled={!query} onclick={generar}>Generar PDF</Boton>
   {/snippet}
 </MarcoReporte>
