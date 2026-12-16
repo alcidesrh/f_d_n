@@ -4,7 +4,8 @@
    * en acordeón: entran cerradas (salvo la de la pantalla actual), abrir una
    * cierra la otra, y la abierta pasa al rótulo pequeño sobre sus opciones.
    * La sección abierta la guarda quien llama (`seccion`), para que no se
-   * pierda al pasar de modo.
+   * pierda al pasar de modo. En «solo íconos» la cabecera de cada sección
+   * es un + o un −, en el mismo botón: el texto se desvanece (`etiquetas`).
    */
   import { page } from '$app/state'
   import { untrack } from 'svelte'
@@ -19,6 +20,7 @@
     menus,
     seccion = $bindable(null),
     compacto = false,
+    etiquetas = true,
     lado = 'izquierda',
     alNavegar,
     mostrarTexto,
@@ -27,6 +29,8 @@
     menus: NavMenu[]
     seccion?: number | null
     compacto?: boolean
+    /** Si se ven los textos; al pasar a «solo íconos» se apagan antes de que cambie la estructura. */
+    etiquetas?: boolean
     lado?: 'izquierda' | 'derecha'
     alNavegar?: () => void
     mostrarTexto?: (el: HTMLElement, texto: string) => void
@@ -55,40 +59,35 @@
 </script>
 
 {#if menus.length === 1}
-  <NavArbol items={menus[0]!.items} {compacto} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
+  <NavArbol items={menus[0]!.items} {compacto} {etiquetas} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
 {:else}
   <div class="flex flex-col gap-px">
     {#each menus as menu (menu.id)}
       {@const abierta = seccion === menu.id}
+      {@const titular = abierta && etiquetas}
       <section aria-label={menu.nombre}>
-        {#if compacto}
-          <button
-            type="button"
-            class="mt-1 flex h-8 w-full items-center justify-center rounded-md text-tinta-3 hover:bg-realce hover:text-tinta {abierta ? 'text-tinta-2' : ''}"
-            aria-expanded={abierta}
-            aria-label={menu.nombre}
-            onclick={() => (seccion = alternar(seccion, menu.id))}
-            {...pista(menu.nombre)}>
-            <Icono nombre={abierta ? 'remove' : 'add'} tam={16} />
-          </button>
-        {:else}
-          <button
-            type="button"
-            class="group flex w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all mov-200 ease-out motion-reduce:transition-none {abierta
-              ? 'pt-4 pb-1 text-xs font-medium text-tinta-3 hover:text-tinta-2'
-              : 'py-2 text-sm text-tinta-2 hover:bg-realce hover:text-tinta'}"
-            aria-expanded={abierta}
-            onclick={() => (seccion = alternar(seccion, menu.id))}>
-            <span class="flex-1 truncate">{menu.nombre}</span>
-            <Icono
-              nombre="chevron-right"
-              tam={abierta ? 16 : 18}
-              class="text-tinta-3 transition-transform mov-200 motion-reduce:transition-none {abierta ? 'rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}" />
-          </button>
-        {/if}
+        <button
+          type="button"
+          class="group relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left transition-all mov-200 ease-out motion-reduce:transition-none {titular
+            ? 'pt-3 text-xs font-medium text-tinta-3 hover:text-tinta-2'
+            : 'text-sm text-tinta-2 hover:bg-realce hover:text-tinta'}"
+          aria-expanded={abierta}
+          aria-label={compacto ? menu.nombre : undefined}
+          onclick={() => (seccion = alternar(seccion, menu.id))}
+          {...pista(menu.nombre)}>
+          <Icono
+            nombre={abierta ? 'remove' : 'add'}
+            tam={16}
+            class="absolute left-3 text-tinta-3 transition-opacity mov-200 motion-reduce:transition-none {etiquetas ? 'opacity-0' : ''}" />
+          <span class="flex-1 truncate transition-opacity mov-200 motion-reduce:transition-none {etiquetas ? '' : 'opacity-0'}">{menu.nombre}</span>
+          <Icono
+            nombre="chevron-right"
+            tam={titular ? 16 : 18}
+            class="text-tinta-3 transition-[rotate,opacity] mov-200 motion-reduce:transition-none {!etiquetas ? 'opacity-0' : abierta ? 'rotate-90 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}" />
+        </button>
         {#if abierta}
           <div transition:slide={{ duration: duracion(220) }}>
-            <NavArbol items={menu.items} {compacto} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
+            <NavArbol items={menu.items} {compacto} {etiquetas} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
           </div>
         {/if}
       </section>

@@ -4,7 +4,9 @@
    * cerrados (salvo el de la pantalla actual) y abrir uno cierra su hermano.
    * Las hojas navegan; la activa lleva la marca jade. En «solo íconos»
    * (`compacto`) se ven los íconos: el texto lo muestra la barra al pasar
-   * (`mostrarTexto`) y un grupo abre sus hijos en un panel al lado.
+   * (`mostrarTexto`) y un grupo abre sus hijos en un panel al lado. Los
+   * íconos están en el mismo sitio en los dos modos y los textos se
+   * desvanecen (`etiquetas`), así el paso entre modos no da saltos.
    */
   import { page } from '$app/state'
   import { Popover } from 'bits-ui'
@@ -20,6 +22,7 @@
     items,
     nivel = 0,
     compacto = false,
+    etiquetas = true,
     lado = 'izquierda',
     alNavegar,
     mostrarTexto,
@@ -28,6 +31,8 @@
     items: NavItem[]
     nivel?: number
     compacto?: boolean
+    /** Si se ven los textos; al pasar a «solo íconos» se apagan antes de que cambie la estructura. */
+    etiquetas?: boolean
     lado?: 'izquierda' | 'derecha'
     alNavegar?: () => void
     mostrarTexto?: (el: HTMLElement, texto: string) => void
@@ -39,7 +44,10 @@
   let flotante = $state<number | null>(null)
 
   const sangria = (n: number) => `${0.625 + n * 0.75}rem`
-  const fila = 'relative flex h-9 w-full items-center gap-2.5 rounded-md'
+  const fila = 'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5'
+  const suave = 'transition-opacity mov-200 motion-reduce:transition-none'
+  /** El texto de una fila: se desvanece en «solo íconos» y aparece con un fundido al volver. */
+  const rotulo = $derived(`truncate ${suave} starting:opacity-0 ${etiquetas ? '' : 'opacity-0'}`)
   const pista = (texto: string) =>
     compacto && mostrarTexto
       ? {
@@ -61,11 +69,11 @@
         {@const dentro = contieneActivo(item.children, ruta)}
         <Popover.Root open={flotante === item.id} onOpenChange={(v) => (flotante = v ? item.id : null)}>
           <Popover.Trigger
-            class="{fila} justify-center {dentro || flotante === item.id ? 'bg-jade-suave text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
+            class="{fila} {dentro || flotante === item.id ? 'bg-jade-suave text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
             aria-label={item.label}
             {...pista(item.label)}>
             <Icono nombre={item.icon ?? 'folder-outline'} tam={19} class={dentro ? 'text-jade' : ''} />
-            <span class="absolute right-1 bottom-1 size-1 rounded-full bg-tinta-3" aria-hidden="true"></span>
+            <span class="absolute bottom-1 left-[2.125rem] size-1 rounded-full bg-tinta-3 {suave} starting:opacity-0" aria-hidden="true"></span>
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content side={lado === 'izquierda' ? 'right' : 'left'} align="start" sideOffset={10} collisionPadding={12} class="z-50 w-60 rounded-lg border border-linea-2 bg-papel p-2 shadow-xl">
@@ -78,17 +86,20 @@
         {@const esta = abierto === item.id}
         <button
           type="button"
-          class="{fila} px-2.5 text-left text-tinta-2 hover:bg-realce hover:text-tinta"
+          class="{fila} text-left text-tinta-2 hover:bg-realce hover:text-tinta"
           style:padding-left={sangria(nivel)}
           aria-expanded={esta}
           onclick={() => (abierto = alternar(abierto, item.id))}>
-          {#if item.icon}<Icono nombre={item.icon} tam={19} />{:else}<span class="size-[19px]"></span>{/if}
-          <span class="flex-1 truncate">{item.label}</span>
-          <Icono nombre="chevron-right" tam={18} class="text-tinta-3 transition-transform mov-200 motion-reduce:transition-none {esta ? 'rotate-90' : ''}" />
+          <Icono nombre={icono} tam={19} class="flex-none {item.icon ? '' : `${suave} ${etiquetas ? 'opacity-0' : ''}`}" />
+          <span class="flex-1 {rotulo}">{item.label}</span>
+          <Icono
+            nombre="chevron-right"
+            tam={18}
+            class="text-tinta-3 transition-[rotate,opacity] mov-200 motion-reduce:transition-none starting:opacity-0 {esta ? 'rotate-90' : ''} {etiquetas ? '' : 'opacity-0'}" />
         </button>
-        {#if esta}
+        {#if esta && etiquetas}
           <div transition:slide={{ duration: duracion(200) }}>
-            <NavArbol items={item.children} nivel={nivel + 1} {alNavegar} />
+            <NavArbol items={item.children} nivel={nivel + 1} {etiquetas} {alNavegar} />
           </div>
         {/if}
       {:else if href}
@@ -98,20 +109,25 @@
           onclick={alNavegar}
           aria-current={actual ? 'page' : undefined}
           aria-label={compacto ? item.label : undefined}
-          class="{fila} {compacto ? 'justify-center' : 'px-2.5'} {actual ? 'bg-jade-suave font-medium text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
-          style:padding-left={compacto ? undefined : sangria(nivel)}
+          class="{fila} {actual ? 'bg-jade-suave font-medium text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
+          style:padding-left={sangria(nivel)}
           {...pista(item.label)}>
-          {#if actual}<span class="absolute top-1.5 bottom-1.5 {lado === 'derecha' && compacto ? 'right-0' : 'left-0'} w-[3px] rounded-full bg-jade"></span>{/if}
-          {#if compacto || item.icon}<Icono nombre={compacto ? icono : item.icon!} tam={19} class={actual ? 'text-jade' : ''} />{:else}<span class="size-[19px]"></span>{/if}
-          {#if !compacto}<span class="truncate">{item.label}</span>{/if}
+          {#if actual}<span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full bg-jade"></span>{/if}
+          {#if item.icon}
+            <Icono nombre={item.icon} tam={19} class="flex-none {actual ? 'text-jade' : ''}" />
+          {:else}
+            <!-- Sin ícono propio: con textos, un hueco; en «solo íconos», uno genérico. -->
+            <Icono nombre={icono} tam={19} class="flex-none {suave} {actual ? 'text-jade' : ''} {etiquetas ? 'opacity-0' : ''}" />
+          {/if}
+          <span class={rotulo}>{item.label}</span>
         </a>
       {:else}
         <span
-          class="{fila} {compacto ? 'justify-center' : 'px-2.5'} text-tinta-3"
-          style:padding-left={compacto ? undefined : sangria(nivel)}
+          class="{fila} text-tinta-3"
+          style:padding-left={sangria(nivel)}
           title="Esta opción del menú necesita datos que el menú no guarda.">
-          {#if item.icon || compacto}<Icono nombre={icono} tam={19} />{/if}
-          {#if !compacto}<span class="truncate">{item.label}</span>{:else}<span class="sr-only">{item.label}</span>{/if}
+          <Icono nombre={icono} tam={19} class="flex-none {item.icon ? '' : `${suave} ${etiquetas ? 'opacity-0' : ''}`}" />
+          <span class={rotulo}>{item.label}</span>
         </span>
       {/if}
     </li>

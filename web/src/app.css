@@ -11,6 +11,8 @@
  * Los colores de canal (estación, página, agencia) son información, no adorno.
  */
 @theme {
+  /* El paso de las barras laterales (como circ.out): rápido al empezar, suave al llegar. */
+  --ease-panel: cubic-bezier(0.075, 0.82, 0.165, 1);
   /* Rasgos que se eligen en Mi cuenta → Apariencia: leen los parámetros
      `--ap-*` (de fábrica en :root, abajo; lo elegido en el `style` de <html>,
      ver lib/dominio/apariencia/ajustes.ts). */

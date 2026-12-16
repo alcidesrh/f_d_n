@@ -24,7 +24,9 @@
   import MenuSecciones from '#lib/shell/MenuSecciones.svelte'
   import { paneles } from '#lib/estado/paneles.svelte.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
-  import { fade } from 'svelte/transition'
+  import { fade, fly } from 'svelte/transition'
+  import { circOut } from 'svelte/easing'
+  import { crecer, PASO_PANEL } from '#lib/shell/movimiento.ts'
   import { duracion } from '#lib/shell/arbol.ts'
   import Suplantacion from '#lib/shell/Suplantacion.svelte'
   import AlertasDialogo from '#lib/afectacion/AlertasDialogo.svelte'
@@ -135,9 +137,9 @@
 
 <div class="flex min-h-dvh">
   <BarraLateral panel={paneles.izquierda} menus={izquierda} titulo="Menú principal" nombre="el menú">
-    {#snippet marca(compacto: boolean)}
-      <a href="/" class="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight {compacto ? 'justify-center' : 'h-14 flex-1 px-4'}" aria-label={compacto ? 'Fuentes del Norte, inicio' : undefined} title={compacto ? 'Fuentes del Norte' : undefined}>
-        <img src="/favicon.svg" alt="" class="size-7 flex-none" />{#if !compacto}<span class="truncate">Fuentes del Norte</span>{/if}
+    {#snippet marca(compacto: boolean, textos: boolean)}
+      <a href="/" class="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight {compacto ? 'justify-center' : 'h-14 px-4'}" aria-label={compacto ? 'Fuentes del Norte, inicio' : undefined} title={compacto ? 'Fuentes del Norte' : undefined}>
+        <img src="/favicon.svg" alt="" class="size-7 flex-none" data-flip="marca" />{#if !compacto}<span class="truncate transition-opacity mov-150 {textos ? '' : 'opacity-0'}">Fuentes del Norte</span>{/if}
       </a>
     {/snippet}
     {#snippet vacio()}
@@ -156,7 +158,7 @@
           class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
           title="Mostrar el menú"
           aria-label="Mostrar el menú"
-          transition:fade={{ duration: duracion(150) }}
+          transition:crecer
           onclick={() => paneles.izquierda.volver()}>
           <GlifoPanel modo="abierto" lado="izquierda" />
         </button>
@@ -214,7 +216,7 @@
           class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
           title="Mostrar la administración"
           aria-label="Mostrar la administración"
-          transition:fade={{ duration: duracion(150) }}
+          transition:crecer={{ lado: 'inicio' }}
           onclick={() => paneles.derecha.volver()}>
           <GlifoPanel modo="abierto" lado="derecha" />
         </button>
@@ -246,8 +248,8 @@
 
 {#if menuAbierto}
   <div class="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
-    <button class="absolute inset-0 bg-asfalto/45" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}></button>
-    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-papel shadow-2xl animate-[deslizar_200ms_cubic-bezier(.2,.8,.2,1)]">
+    <button class="absolute inset-0 bg-asfalto/45" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)} transition:fade={{ duration: duracion(200) }}></button>
+    <div class="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-papel shadow-2xl" transition:fly={{ x: '-100%', opacity: 1, duration: duracion(PASO_PANEL), easing: circOut }}>
       <div class="flex h-14 items-center justify-between px-4">
         <span class="font-semibold">Fuentes del Norte</span>
         <button class="grid size-10 place-items-center rounded-md hover:bg-realce" aria-label="Cerrar el menú" onclick={() => (menuAbierto = false)}><Icono nombre="close" /></button>
@@ -270,8 +272,5 @@
   @keyframes -global-carga {
     from { transform: translateX(-100%); }
     to { transform: translateX(300%); }
-  }
-  @keyframes -global-deslizar {
-    from { transform: translateX(-100%); }
   }
 </style>
