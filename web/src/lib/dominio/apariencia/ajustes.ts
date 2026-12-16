@@ -104,12 +104,12 @@ export type Tono = keyof typeof TONOS
 
 /**
  * El fondo de una zona (área central, barras laterales, cabecera). Los dos
- * primeros siguen a los grises de la app; los tintes son el 50 de Tailwind
- * en claro y su 950 mezclado con el papel en oscuro.
+ * primeros siguen a los grises de la app; los tintes son el 100 de Tailwind
+ * en claro (el 50 apenas se distingue del blanco de las tarjetas) y su 950 mezclado con el papel en oscuro.
  */
 const tinte = (etiqueta: string, f: Familia): Par & { etiqueta: string } => ({
   etiqueta,
-  claro: PALETA[f][50],
+  claro: PALETA[f][100],
   oscuro: `color-mix(in oklch, ${PALETA[f][950]} 35%, var(--papel))`,
 })
 export const FONDOS = {

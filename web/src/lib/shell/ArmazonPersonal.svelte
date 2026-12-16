@@ -138,8 +138,8 @@
 <div class="flex min-h-dvh">
   <BarraLateral panel={paneles.izquierda} menus={izquierda} titulo="Menú principal" nombre="el menú">
     {#snippet marca(compacto: boolean, textos: boolean)}
-      <a href="/" class="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight {compacto ? 'justify-center' : 'h-14 px-4'}" aria-label={compacto ? 'Fuentes del Norte, inicio' : undefined} title={compacto ? 'Fuentes del Norte' : undefined}>
-        <img src="/favicon.svg" alt="" class="size-7 flex-none" data-flip="marca" />{#if !compacto}<span class="truncate transition-opacity mov-150 {textos ? '' : 'opacity-0'}">Fuentes del Norte</span>{/if}
+      <a href="/" class="flex min-w-0 items-center gap-2 font-semibold tracking-tight {compacto ? 'justify-center' : 'h-14 pr-2 pl-3.5'}" aria-label={compacto ? 'Fuentes del Norte, inicio' : undefined} title={compacto ? 'Fuentes del Norte' : undefined}>
+        <img src="/favicon.svg" alt="" class="size-7 flex-none" data-flip="marca" />{#if !compacto}<span class="flex min-w-0 flex-col text-sm leading-tight transition-opacity mov-150 {textos ? '' : 'opacity-0'}"><span class="truncate">Fuentes</span><span class="truncate">del Norte</span></span>{/if}
       </a>
     {/snippet}
     {#snippet vacio()}

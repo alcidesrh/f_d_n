@@ -103,7 +103,7 @@
             <p id="ap-{clave}" class="text-sm font-medium">{d.titulo}</p>
             <p class="text-sm text-tinta-2">{d.descripcion}</p>
           </div>
-          <div class="flex items-center @xl/seccion:justify-end">
+          <div class="flex items-center">
             {#if CON_MUESTRA.has(clave)}
               <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="ap-{clave}">
                 {#each opcionesDe(clave) as o, i (o.valor)}

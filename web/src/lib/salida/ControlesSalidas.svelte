@@ -56,7 +56,7 @@
       <button type="button" class={chip(salidas.sinFecha)} aria-pressed={salidas.sinFecha} onclick={() => (salidas.sinFecha = !salidas.sinFecha)}>Cualquier día</button>
     {/if}
 
-    {#if calendario || !salidas.sinFecha}<label class="flex items-center gap-2 text-sm text-tinta-2">
+    {#if calendario || !salidas.sinFecha}<label class="flex items-center gap-2 text-sm whitespace-nowrap text-tinta-2">
       A las
       <input type="time" step="300" class="{control} w-32" value={salidas.hora ?? ''} aria-label="Solo a esta hora" onchange={(e) => (salidas.hora = e.currentTarget.value || null)} />
       {#if salidas.hora}<button type="button" class="grid size-8 place-items-center rounded-md hover:bg-realce" aria-label="A cualquier hora" title="A cualquier hora" onclick={() => (salidas.hora = null)}><Icono nombre="close" tam={18} /></button>{/if}

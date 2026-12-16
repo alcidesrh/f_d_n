@@ -30,7 +30,7 @@ describe('el catálogo de la apariencia', () => {
     expect(variablesCss(deFabrica())).toEqual({})
     expect(variablesCss({ ...deFabrica(), esquinas: 0, barras: 'azul' })).toEqual({
       '--ap-esquinas': '0',
-      '--ap-barras-claro': PALETA.blue[50],
+      '--ap-barras-claro': PALETA.blue[100],
       '--ap-barras-oscuro': `color-mix(in oklch, ${PALETA.blue[950]} 35%, var(--papel))`,
     })
   })

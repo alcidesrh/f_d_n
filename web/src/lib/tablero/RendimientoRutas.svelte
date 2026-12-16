@@ -66,8 +66,8 @@
               <td class="w-44 px-3 py-2">
                 <div class="flex items-center gap-2"><BarraOcupacion valor={r.ocupacion} class="flex-1" /><Variacion v={variacion(r.ocupacion, r.ocupacionAnterior, { puntos: true })} class="text-xs" /></div>
               </td>
-              <td class="px-3 py-2 text-right tabular-nums" title={dinero(r.ingresos)}>{dinero(r.ingresos, true)}</td>
-              <td class="px-3 py-2 text-right tabular-nums" title={dinero(r.ingresoPorSalida)}>{dinero(r.ingresoPorSalida, true)}</td>
+              <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums" title={dinero(r.ingresos)}>{dinero(r.ingresos, true)}</td>
+              <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums" title={dinero(r.ingresoPorSalida)}>{dinero(r.ingresoPorSalida, true)}</td>
             </tr>
           {/each}
         </tbody>

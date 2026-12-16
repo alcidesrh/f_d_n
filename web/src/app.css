@@ -203,6 +203,16 @@
 }
 
 @layer base {
+  /*
+   * Un contenedor con desplazamiento propio es el bloque de referencia de lo
+   * que lleva en posición absoluta (los textos `sr-only` de las tablas, por
+   * ejemplo). Si no, esos elementos salen del contenedor y alargan la página
+   * por debajo del contenido. `:where` deja que cualquier `sticky`, `fixed` o
+   * `absolute` de las utilidades mande.
+   */
+  :where(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll, .overflow-x-scroll) {
+    position: relative;
+  }
   html {
     font-family: var(--font-sans);
     font-size: var(--ap-texto);
