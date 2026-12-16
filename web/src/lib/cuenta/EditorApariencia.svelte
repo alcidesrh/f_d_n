@@ -5,7 +5,8 @@
    * toda la app y se guarda en la cuenta. Las opciones con muestra se dibujan
    * con sus propios parámetros (`data-ap`), sin aplicarlas.
    */
-  import { AJUSTES, GRUPOS, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+  import { aceptaPersonalizado, AJUSTES, GRUPOS, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+  import { acentoPersonalizado, codificar, decodificar, fondoPersonalizado, leerOklch, texto as textoOklch } from '#lib/dominio/apariencia/personalizado.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { apariencia, type Modo } from '#lib/estado/apariencia.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
@@ -43,6 +44,28 @@
   const muestra = (clave: ClaveAjuste, valor: unknown) => estilo((AJUSTES[clave].css as (v: unknown) => Record<string, string>)(valor))
   const opcionesDe = (clave: ClaveAjuste) => AJUSTES[clave].opciones as readonly { valor: string | number; etiqueta: string }[]
   const elegir = (clave: ClaveAjuste, valor: string | number) => apariencia.cambiarAjuste(clave, valor as Ajustes[typeof clave])
+
+  /** El color personalizado que se está escribiendo, y de qué rasgo. */
+  let editando = $state<ClaveAjuste | null>(null)
+  let borrador = $state('')
+  const leido = $derived(leerOklch(borrador))
+  const ejemplo = (clave: ClaveAjuste) => (clave === 'acento' ? 'oklch(55% 0.16 250)' : 'oklch(96% 0.02 250)')
+
+  function abrirPersonalizado(clave: ClaveAjuste) {
+    if (editando === clave) return void (editando = null)
+    const propio = decodificar(apariencia.ajustes[clave])
+    borrador = propio ? textoOklch(propio) : ''
+    editando = clave
+  }
+
+  function aplicarPersonalizado(clave: ClaveAjuste) {
+    if (!leido) return
+    elegir(clave, codificar(leido))
+    editando = null
+  }
+
+  /** Lo escrito es del modo claro o del oscuro según su claridad; el otro se infiere. */
+  const deQueModo = (clave: ClaveAjuste, l: number) => (clave === 'acento' ? l < 0.65 : l >= 0.55)
 
   /** Todo como se entregó el frontend, con «Deshacer» por si fue sin querer. */
   function porDefecto() {
@@ -116,8 +139,9 @@
             <p id="ap-{clave}" class="text-sm font-medium">{d.titulo}</p>
             <p class="text-sm text-tinta-2">{d.descripcion}</p>
           </div>
-          <div class="flex items-center">
+          <div class="flex flex-col items-start gap-3">
             {#if CON_MUESTRA.has(clave)}
+              <div class="flex items-center">
               <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="ap-{clave}">
                 {#each opcionesDe(clave) as o, i (o.valor)}
                   {@const elegida = apariencia.ajustes[clave] === o.valor}
@@ -168,8 +192,33 @@
                     </button>
                   </div>
                 {/each}
+                {#if aceptaPersonalizado(clave)}
+                  {@const propio = decodificar(apariencia.ajustes[clave])}
+                  <div data-ap style={propio ? muestra(clave, apariencia.ajustes[clave] as string) : undefined}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!!propio}
+                      aria-label={clave === 'acento' ? 'Personalizado' : undefined}
+                      title={clave === 'acento' ? 'Personalizado: un color en oklch' : 'Un color en oklch'}
+                      tabindex={propio ? 0 : -1}
+                      class="flex flex-col items-center gap-1.5 rounded-md border p-1.5 text-xs {propio ? 'border-jade bg-jade-suave/60 text-tinta' : 'border-dashed border-linea-2 text-tinta-2 hover:bg-realce'}"
+                      onclick={() => abrirPersonalizado(clave)}>
+                      {#if clave === 'acento'}
+                        <span class="grid size-7 place-items-center rounded-full {propio ? '' : 'text-tinta-3'}" style={propio ? 'background: var(--jade)' : undefined}>{#if !propio}<Icono nombre="palette-outline" tam={18} />{/if}</span>
+                      {:else}
+                        <span class="flex h-9 w-14 items-center justify-center overflow-hidden rounded-sm" style={propio ? `background: var(--fondo-${clave}); box-shadow: inset 0 0 0 1px var(--linea)` : undefined}>{#if !propio}<Icono nombre="palette-outline" tam={20} />{/if}</span>
+                        <span class="px-1">Personalizado</span>
+                      {/if}
+                    </button>
+                  </div>
+                {/if}
               </div>
-              {#if clave === 'acento'}<span class="ml-3 text-sm text-tinta-2">{etiquetaElegida(clave)}</span>{/if}
+              {#if clave === 'acento'}<span class="ml-3 text-sm text-tinta-2">{etiquetaElegida(clave) ?? 'Personalizado'}</span>{/if}
+              </div>
+              {#if editando === clave}
+                {@render editorPersonalizado(clave)}
+              {/if}
             {:else}
               <Segmentado opciones={opcionesDe(clave).map((o) => ({ id: o.valor, nombre: o.etiqueta }))} valor={apariencia.ajustes[clave]} onelegir={(v) => elegir(clave, v)} etiqueta={d.titulo} class="max-w-full overflow-x-auto" />
             {/if}
@@ -183,3 +232,55 @@
     <Boton variante="quieto" tam="sm" icono="restart-alt" disabled={apariencia.porDefecto} onclick={porDefecto}>Valores por defecto</Boton>
   </div>
 </div>
+
+{#snippet editorPersonalizado(clave: ClaveAjuste)}
+  {@const par = leido ? (clave === 'acento' ? (({ claro, noche }) => ({ claro, oscuro: noche }))(acentoPersonalizado(leido)) : fondoPersonalizado(leido)) : null}
+  <form
+    class="flex w-full max-w-md flex-col gap-3 rounded-md border border-linea bg-papel p-3"
+    onsubmit={(e) => {
+      e.preventDefault()
+      aplicarPersonalizado(clave)
+    }}>
+    <label class="flex flex-col gap-1 text-sm">
+      <span class="font-medium">Color en oklch</span>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input
+        class="h-9 rounded-md border border-linea-2 bg-papel px-3 font-mono text-sm text-tinta placeholder:text-tinta-3"
+        placeholder={ejemplo(clave)}
+        spellcheck="false"
+        autocomplete="off"
+        autofocus
+        aria-invalid={!!borrador.trim() && !leido}
+        aria-describedby="ap-propio-{clave}"
+        bind:value={borrador}
+        onkeydown={(e) => e.key === 'Escape' && (editando = null)} />
+    </label>
+    <p id="ap-propio-{clave}" class="text-sm {borrador.trim() && !leido ? 'text-rojo' : 'text-tinta-2'}">
+      {#if borrador.trim() && !leido}
+        Escríbalo como {ejemplo(clave)}: claridad, croma y matiz.
+      {:else if leido}
+        Es el color del modo {deQueModo(clave, leido.l) ? 'claro' : 'oscuro'}; el del modo {deQueModo(clave, leido.l) ? 'oscuro' : 'claro'} lo infiero del mismo matiz.
+      {:else}
+        Claridad (0 a 100%), croma (0 a 0.4) y matiz (0 a 360). El del otro modo lo infiero.
+      {/if}
+    </p>
+    {#if par}
+      <div class="flex gap-2" aria-label="Cómo queda" role="group">
+        {#each [{ modo: 'Claro', color: par.claro, papel: '#ffffff', tinta: 'oklch(0.25 0.01 250)' }, { modo: 'Oscuro', color: par.oscuro, papel: 'oklch(0.24 0.01 250)', tinta: 'oklch(0.93 0.01 250)' }] as m (m.modo)}
+          <div class="flex flex-1 items-center gap-2 rounded-md p-2 text-xs" style="background: {m.papel}; color: {m.tinta}; box-shadow: inset 0 0 0 1px var(--linea)">
+            {#if clave === 'acento'}
+              <span class="inline-flex h-7 items-center rounded-md px-2.5 font-medium" style="background: {m.color}; color: {m.modo === 'Claro' ? '#ffffff' : (acentoPersonalizado(leido!).sobreNoche)}">Vender</span>
+            {:else}
+              <span class="h-7 w-10 rounded-sm" style="background: {m.color}; box-shadow: inset 0 0 0 1px color-mix(in oklch, {m.tinta} 20%, transparent)"></span>
+            {/if}
+            <span class="flex flex-col"><span class="font-medium">{m.modo}</span><span class="font-mono opacity-70">{m.color}</span></span>
+          </div>
+        {/each}
+      </div>
+    {/if}
+    <div class="flex justify-end gap-2">
+      <Boton variante="quieto" tam="sm" onclick={() => (editando = null)}>Cancelar</Boton>
+      <Boton variante="principal" tam="sm" type="submit" disabled={!leido}>Usar este color</Boton>
+    </div>
+  </form>
+{/snippet}

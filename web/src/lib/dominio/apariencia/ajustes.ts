@@ -18,6 +18,10 @@
  */
 
 import { PALETA, type Familia } from './paleta.ts'
+import { acentoPersonalizado, decodificar, esPersonalizado, fondoPersonalizado } from './personalizado.ts'
+
+/** Un color que la persona escribió en oklch, como se guarda (`oklch-620-150-250`). */
+export type Personalizado = `oklch-${number}-${number}-${number}`
 
 /** Matiz (0 a 360) y cuánto color, como factor del de fábrica. */
 interface Tinte {
@@ -82,6 +86,13 @@ export const ACENTOS = {
 } satisfies Record<string, ColorAcento>
 export type Acento = keyof typeof ACENTOS
 
+/** Los cinco colores del acento elegido, del catálogo o personalizado. */
+function colorAcento(v: Acento | Personalizado): ColorAcento {
+  if (v in ACENTOS) return ACENTOS[v as Acento]
+  const color = decodificar(v)
+  return color ? { etiqueta: 'Personalizado', ...acentoPersonalizado(color) } : ACENTOS.jade
+}
+
 /**
  * El tono de los grises: fondos, bordes y textos. Pizarra es el de fábrica;
  * los demás siguen a los grises de Tailwind (matiz y color de su 800).
@@ -133,6 +144,13 @@ export const FONDOS = {
 } satisfies Record<string, Par & { etiqueta: string }>
 export type ColorFondo = keyof typeof FONDOS
 
+/** El fondo de zona elegido, del catálogo o personalizado. */
+function colorFondo(v: ColorFondo | Personalizado): Par {
+  if (v in FONDOS) return FONDOS[v as ColorFondo]
+  const color = decodificar(v)
+  return color ? fondoPersonalizado(color) : FONDOS.gris
+}
+
 export type Contraste = 'normal' | 'alto'
 export type Fondo = 'liso' | 'tenue' | 'gris'
 export type Fuente = 'atkinson' | 'sistema'
@@ -145,13 +163,13 @@ const FUENTES: Record<Fuente, string> = {
 
 /** Lo elegido: una opción de cada rasgo. */
 export interface Ajustes {
-  acento: Acento
+  acento: Acento | Personalizado
   tono: Tono
   contraste: Contraste
   fondo: Fondo
-  centro: ColorFondo
-  barras: ColorFondo
-  cabecera: ColorFondo
+  centro: ColorFondo | Personalizado
+  barras: ColorFondo | Personalizado
+  cabecera: ColorFondo | Personalizado
   esquinas: number
   densidad: number
   sombras: number
@@ -176,6 +194,8 @@ export interface DefinicionAjuste<V> {
   descripcion: string
   opciones: readonly Opcion<V>[]
   fabrica: V
+  /** Si acepta además un valor libre (un color personalizado). */
+  libre?: (valor: unknown) => boolean
   /** Los parámetros CSS de una opción. */
   css: (valor: V) => Record<`--ap-${string}`, string>
 }
@@ -184,13 +204,17 @@ const opciones = <V extends string>(catalogo: Record<V, { etiqueta: string }>): 
   (Object.keys(catalogo) as V[]).map((valor) => ({ valor, etiqueta: catalogo[valor].etiqueta }))
 
 /** Un rasgo de fondo de zona: `--ap-<zona>-claro` y `--ap-<zona>-oscuro`. */
-function zona(nombre: string, titulo: string, descripcion: string, fabrica: ColorFondo): DefinicionAjuste<ColorFondo> {
+function zona(nombre: string, titulo: string, descripcion: string, fabrica: ColorFondo): DefinicionAjuste<ColorFondo | Personalizado> {
   return {
     titulo,
     descripcion,
     opciones: opciones(FONDOS),
     fabrica,
-    css: (v) => ({ [`--ap-${nombre}-claro`]: FONDOS[v].claro, [`--ap-${nombre}-oscuro`]: FONDOS[v].oscuro }),
+    libre: esPersonalizado,
+    css: (v) => {
+      const par = colorFondo(v)
+      return { [`--ap-${nombre}-claro`]: par.claro, [`--ap-${nombre}-oscuro`]: par.oscuro }
+    },
   }
 }
 
@@ -200,13 +224,17 @@ export const AJUSTES: { [K in ClaveAjuste]: DefinicionAjuste<Ajustes[K]> } = {
     descripcion: 'Botones, enlaces, lo elegido y el foco.',
     opciones: opciones(ACENTOS),
     fabrica: 'jade',
-    css: (v) => ({
-      '--ap-acento': ACENTOS[v].claro,
-      '--ap-acento-suave': ACENTOS[v].suave,
-      '--ap-acento-noche': ACENTOS[v].noche,
-      '--ap-acento-noche-suave': ACENTOS[v].nocheSuave,
-      '--ap-sobre-acento-noche': ACENTOS[v].sobreNoche,
-    }),
+    libre: esPersonalizado,
+    css: (v) => {
+      const a = colorAcento(v)
+      return {
+        '--ap-acento': a.claro,
+        '--ap-acento-suave': a.suave,
+        '--ap-acento-noche': a.noche,
+        '--ap-acento-noche-suave': a.nocheSuave,
+        '--ap-sobre-acento-noche': a.sobreNoche,
+      }
+    },
   },
   tono: {
     titulo: 'Tono',
@@ -376,8 +404,14 @@ export function deFabrica(): Ajustes {
   return Object.fromEntries(CLAVES.map((c) => [c, AJUSTES[c].fabrica])) as unknown as Ajustes
 }
 
-export const esOpcion = <K extends ClaveAjuste>(clave: K, valor: unknown): valor is Ajustes[K] =>
-  AJUSTES[clave].opciones.some((o) => o.valor === valor)
+/** Si el valor vale para el rasgo: una de sus opciones o, donde se acepta, un color personalizado. */
+export const esOpcion = <K extends ClaveAjuste>(clave: K, valor: unknown): valor is Ajustes[K] => {
+  const d = AJUSTES[clave] as DefinicionAjuste<unknown>
+  return d.opciones.some((o) => o.valor === valor) || (d.libre?.(valor) ?? false)
+}
+
+/** Los rasgos que aceptan un color personalizado. */
+export const aceptaPersonalizado = (clave: ClaveAjuste): boolean => !!(AJUSTES[clave] as DefinicionAjuste<unknown>).libre
 
 /** Lo guardado como `Ajustes`: de cada clave, lo que sea una opción vigente; lo demás, de `base`. */
 export function normalizar(entrada: unknown, base: Ajustes = deFabrica()): Ajustes {

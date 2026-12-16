@@ -14,7 +14,7 @@
 import { request } from '#lib/api/http.ts'
 import { fetchCuenta } from '#lib/cuenta/api.ts'
 import { conModo, modoDeLaCuenta, type Modo } from '#lib/dominio/apariencia/cuenta.ts'
-import { AJUSTES, ajustesDeLaCuenta, conAjustes, deFabrica, iguales, NOMBRES_CSS, normalizar, variablesCss, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+import { AJUSTES, ajustesDeLaCuenta, esOpcion, conAjustes, deFabrica, iguales, NOMBRES_CSS, normalizar, variablesCss, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
 import { enHex } from '#lib/ui/colores.ts'
 import { antesDeCerrarSesion, sesion } from './sesion.svelte.ts'
 
@@ -63,7 +63,7 @@ class Apariencia {
 
   /** Cambia un rasgo: se ve al instante y se guarda (aquí ya, en la cuenta al rato). */
   cambiarAjuste<K extends ClaveAjuste>(clave: K, valor: Ajustes[K]) {
-    if (!AJUSTES[clave].opciones.some((o) => o.valor === valor) || this.ajustes[clave] === valor) return
+    if (!esOpcion(clave, valor) || this.ajustes[clave] === valor) return
     this.#rasgos({ ...this.ajustes, [clave]: valor })
     this.#pendiente()
   }

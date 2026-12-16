@@ -113,6 +113,7 @@ export const guiasEmpezar: Guia[] = [
       'Toque su nombre de usuario (arriba a la derecha) → «Mi cuenta» → «Apariencia».',
       'Elija el modo (claro, oscuro o como el equipo) y, si lo desea, en «Color» el acento, el tono de los grises, el contraste y el fondo de la página.',
       'En «Forma» cambian las esquinas, la densidad (el espacio dentro y entre botones, campos y tablas) y las sombras; en «Texto», el tamaño y la letra; en «Movimiento», las animaciones. Cada cambio se ve al instante.',
+      'En el color de acento y en los fondos, «Personalizado» toma un color en oklch, como oklch(55% 0.16 250). Si es oscuro, es el del modo claro; si es claro, el del oscuro. El del otro modo se calcula con el mismo matiz.',
       '«Valores por defecto» vuelve todo a como se entregó el sistema: el modo «Como el equipo» y cada ajuste de fábrica. El aviso que aparece trae «Deshacer» por si fue sin querer.',
     ],
     ojo: [
