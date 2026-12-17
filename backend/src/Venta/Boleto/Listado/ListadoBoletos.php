@@ -303,10 +303,12 @@ final class ListadoBoletos
         // Un id exacto o una salida concreta se buscan en cualquier fecha (enlaces del chat, "Consultar" de otro boleto).
         if ($f->id === null && $f->salida === null) {
             if ($f->diaSalida !== null) {
-                // El día de la salida, en cualquier fecha de venta.
-                $qb->andWhere("s.fecha >= :diaSalida AND s.fecha < :diaSalidaFin")
-                    ->setParameter("diaSalida", $f->diaSalida)
-                    ->setParameter("diaSalidaFin", $f->diaSalida->modify("+1 day"));
+                // El día de la salida, en cualquier fecha de venta; con su hora, solo las salidas a esa hora exacta.
+                $desde = $f->horaSalida ?? $f->diaSalida;
+                $fin = $f->horaSalida?->modify("+1 minute") ?? $f->diaSalida->modify("+1 day");
+                $qb->andWhere("s.fecha >= :salidaDesde AND s.fecha < :salidaFin")
+                    ->setParameter("salidaDesde", $desde)
+                    ->setParameter("salidaFin", $fin);
             } else {
                 // La salida y la venta, ambas en el rango: así entra por los índices de fecha (con OR leía las tablas enteras).
                 $qb->andWhere("s.fecha >= :desde AND s.fecha < :fin AND v.createdAt >= :desde AND v.createdAt < :fin")
@@ -320,7 +322,6 @@ final class ListadoBoletos
             "IDENTITY(b.reasignadoDe)" => $f->reasignadoDe,
             "s.id" => $f->salida,
             "r.id" => $f->ruta,
-            "IDENTITY(s.empresa)" => $f->empresa,
             "t.origen" => $f->origen,
             "t.destino" => $f->destino,
             "a.numero" => $f->numeroAsiento,
@@ -335,6 +336,10 @@ final class ListadoBoletos
                 $this->unir($qb, explode(".", $campo)[0]);
                 $qb->andWhere(sprintf("%s = :igual%d", $campo, $i))->setParameter("igual" . $i++, $valor);
             }
+        }
+
+        if ($f->empresas !== []) {
+            $qb->andWhere("IDENTITY(s.empresa) IN (:empresas)")->setParameter("empresas", $f->empresas);
         }
 
         $contiene = [

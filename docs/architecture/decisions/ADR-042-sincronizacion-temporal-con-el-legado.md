@@ -78,6 +78,8 @@ La página web vieja crea el boleto en el legado al pulsar «pagar», y una tare
 
 Con `SINCRONIZACION_SOLO_TRAER=1`, un FDN (de desarrollo) trae del legado de producción y nunca escribe allá: `ConexionLegado` rechaza toda escritura fuera de las tablas `sync_*` y del esquema, el interruptor deja `sync_config.activo = 0`, no se vigila el flush ni se exporta, y los endpoints del legado responden 503. Solo hacen falta los triggers en el legado, no el bundle.
 
+Desde el 2026-12 varias instancias leen el mismo legado, cada una con su cola, y solo la principal escribe allá: [ADR-084](ADR-084-varias-instancias-de-fdn-contra-el-legado.md).
+
 ## Consecuencias
 
 - Una venta aquí espera además al SQL Server del legado (una transacción corta por venta); una venta en el legado espera a FDN (unos milisegundos; tope de 8 s).
@@ -89,6 +91,6 @@ Con `SINCRONIZACION_SOLO_TRAER=1`, un FDN (de desarrollo) trae del legado de pro
 ## Cómo se quita
 
 1. Apagar la sincronización (indicador o `app:sincronizacion:interruptor apagar`).
-2. `app:sincronizacion:instalar-legado --desinstalar` (triggers y tablas `sync_*` del legado).
+2. `app:sincronizacion:instalar-legado --desinstalar`, desde la principal (triggers y tablas `sync_*` del legado, también `sync_instancia` y `sync_cola`, ADR-084).
 3. En el legado: quitar `SincronizacionFdnBundle` de `AppKernel` y su carpeta.
 4. Aquí: borrar `src/Sincronizacion/`, `config/packages/sincronizacion.yaml`, `config/routes/sincronizacion.yaml`, la línea de `security.yaml`, `Tarea::SINCRONIZAR_LEGADO` (y su `hora`/`frecuencia`/`mensaje` en `App\Programador\Tarea`), `IndicadorSincronizacion.vue` (y su línea en `AppHeader.vue`), `core/sincronizacion/` y los tests; una migración que borre las tablas `sync_*`. Con `src/Sincronizacion/` se va también el motor de importación (`Legado/Importacion`, ADR-056) y con él lo último que habla con el legado: los servicios `PDO $oldPdo` y `SondaLegado` de `config/services.yaml`, las variables `systemfdn_*`, la extensión `pdo_dblib` del `Dockerfile` y `App\Acceso\Legado`.

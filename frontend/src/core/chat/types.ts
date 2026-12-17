@@ -50,6 +50,8 @@ export interface Canal {
   fijado: boolean
   /** Puedo editar el grupo (nombre, modo, miembros). */
   administro: boolean
+  /** El grupo «Pilotos {empresa}» (ADR-085): lo mantiene el sistema, nadie sale de él. */
+  dePilotos?: boolean
   /** Puedo escribir (falso en los avisos del sistema y en un dirigido si no soy emisor). */
   puedeEscribir: boolean
   /** Grupos abiertos que son miembros de este. */

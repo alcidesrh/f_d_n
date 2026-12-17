@@ -56,9 +56,43 @@ class Agencia extends Base
     #[ORM\InverseJoinColumn(onDelete: "CASCADE")]
     private Collection $empresas;
 
+    /**
+     * Rutas en las que vende la agencia: las que ofrece la app de agencias
+     * (ADR-086). La eligen sus usuarios al entrar la primera vez y es una
+     * sola para toda la agencia. Se cambia por `/api/agencia-app/rutas`.
+     *
+     * @var Collection<int, Ruta>
+     */
+    #[ORM\ManyToMany(targetEntity: Ruta::class)]
+    #[ORM\JoinTable(name: "agencia_ruta")]
+    #[ORM\JoinColumn(onDelete: "CASCADE")]
+    #[ORM\InverseJoinColumn(onDelete: "CASCADE")]
+    #[ApiProperty(readable: false, writable: false)]
+    private Collection $rutas;
+
     public function __construct()
     {
         $this->empresas = new ArrayCollection();
+        $this->rutas = new ArrayCollection();
+    }
+
+    /** @return Collection<int, Ruta> */
+    public function getRutas(): Collection
+    {
+        return $this->rutas;
+    }
+
+    /** @param iterable<Ruta> $rutas */
+    public function setRutas(iterable $rutas): static
+    {
+        $this->rutas->clear();
+        foreach ($rutas as $ruta) {
+            if (!$this->rutas->contains($ruta)) {
+                $this->rutas->add($ruta);
+            }
+        }
+
+        return $this;
     }
 
     /** Saldo disponible en centavos de `moneda`. Solo lo cambia `SaldoAgencia`. */

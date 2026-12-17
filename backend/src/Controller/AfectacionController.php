@@ -87,6 +87,16 @@ final class AfectacionController extends AbstractController
         return $this->json($filas);
     }
 
+    /**
+     * Las alertas que interrumpen la sesión de este usuario hasta que se
+     * resuelven (ADR-085): `{ alertas: [{ id, tipo, prioridad, descripcion, partes, lugar, reportadaPor, creadaEn }] }`.
+     */
+    #[Route("/alertas", name: "alertas", methods: ["GET"])]
+    public function alertas(#[CurrentUser] Usuario $usuario): JsonResponse
+    {
+        return $this->json(["alertas" => $this->consulta->alertas($usuario)]);
+    }
+
     #[Route("/{id<\d+>}", name: "ver", methods: ["GET"])]
     public function ver(int $id, #[CurrentUser] Usuario $usuario): JsonResponse
     {

@@ -1,7 +1,4 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- El nombre y el paquete de la app los pone android/app/build.gradle (resValue): cambian con -PfdnApp=piloto (ADR-085). -->
 <resources>
-    <string name="app_name">Fuentes del Norte</string>
-    <string name="title_activity_main">Fuentes del Norte</string>
-    <string name="package_name">gt.fuentesdelnorte.personal</string>
-    <string name="custom_url_scheme">gt.fuentesdelnorte.personal</string>
 </resources>

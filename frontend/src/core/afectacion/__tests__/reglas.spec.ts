@@ -56,6 +56,8 @@ function afectacion(cambios: Partial<Afectacion> = {}): Afectacion {
     id: 1,
     tipo: { id: 1, codigo: 'impresora_averiada', nombre: 'Impresora averiada', prioridad: 'urgente', sujeto: 'estacion' },
     estado: 'pendiente',
+    prioridad: 'urgente',
+    partes: [],
     descripcion: 'No enciende',
     lugar: 'Estación Central',
     empresa: null,

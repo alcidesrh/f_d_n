@@ -90,10 +90,13 @@ final class ReglasAfectacion
     public static function aviso(Afectacion $a, bool $escalada, \DateTimeImmutable $ahora): string
     {
         $t = $a->getTipo();
-        $cabeza = sprintf("Afectación #%d · %s: %s en %s.", $a->getId(), $t->getPrioridad()->etiqueta(), $t->getNombre(), self::lugar($a));
+        $cabeza = sprintf("Afectación #%d · %s: %s en %s.", $a->getId(), $a->getPrioridad()->etiqueta(), $t->getNombre(), self::lugar($a));
         $quien = $a->getReportadaPor();
         $origen = $quien === null ? "La detectó el sistema." : sprintf("La reportó %s.", trim((string) $quien->getFullName()) ?: $quien->getUsername());
         $lineas = [$cabeza, "«" . $a->getDescripcion() . "»", $origen];
+        if ($a->getPartes() !== []) {
+            array_splice($lineas, 1, 0, ["Partes: " . implode(", ", $a->getPartes()) . "."]);
+        }
         if ($escalada) {
             $minutos = intdiv(max(0, $ahora->getTimestamp() - $a->getCreadaEn()->getTimestamp()), 60);
             array_unshift($lineas, sprintf("Sin resolver desde hace %s (aviso n.º %d).", self::lapso($minutos), $a->getAvisos() + 1));

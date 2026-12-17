@@ -3,7 +3,7 @@
  * paradas donde se puede subir/bajar y selección de asientos.
  */
 import type { AsientoCroquis, ClaseAsiento, EstadoAsiento, EstadoVenta } from "@/core/croquis/types";
-import type { AsientoOcupado, Importe, Parada, SalidaDetalle } from "./types";
+import type { AsientoOcupado, Importe, Parada, PlazaSalida, RutaVenta, SalidaDetalle } from "./types";
 
 /** Cómo se ve una venta o una reserva en el mapa. */
 export function estadoDeVenta(o: AsientoOcupado): EstadoVenta {
@@ -165,3 +165,24 @@ export function diasEntre(desde: string, hasta: string): number {
 
 /** Hora de una punta del viaje: "≈ 05:20 a. m." si es estimada, "—" si no se conoce. */
 export const horaViaje = (p: { hora: string | null; aprox: boolean }) => (p.hora ? `${p.aprox ? "≈ " : ""}${hora(p.hora)}` : "—");
+
+/** Sigla de una estación: su alias (GUA) o, sin él, las tres primeras letras del nombre. */
+export function sigla(estacion: { alias: string | null; nombre: string | null } | null | undefined): string {
+  const alias = estacion?.alias?.trim();
+  if (alias) return alias.toUpperCase();
+  const nombre = estacion?.nombre?.trim();
+  return nombre ? nombre.slice(0, 3).toUpperCase() : "?";
+}
+
+/** `GUA → FLO`. */
+export const siglasRuta = (ruta: Pick<RutaVenta, "origen" | "destino">) => `${sigla(ruta.origen)} → ${sigla(ruta.destino)}`;
+
+/** Asientos libres de cada clase en el tramo de la lista; sin `plazas`, vacío (no se sabe). */
+export function libresPorClase(plazas: readonly PlazaSalida[] | undefined): Partial<Record<ClaseAsiento, number>> {
+  const libres: Partial<Record<ClaseAsiento, number>> = {};
+  for (const p of plazas ?? []) libres[p.clase] = (libres[p.clase] ?? 0) + Math.max(0, p.capacidad - p.vendidos);
+  return libres;
+}
+
+/** El bus tiene más de una planta (de `plazas`); false si no se sabe. */
+export const dosPlantas = (plazas: readonly PlazaSalida[] | undefined) => new Set((plazas ?? []).map((p) => p.planta)).size > 1;

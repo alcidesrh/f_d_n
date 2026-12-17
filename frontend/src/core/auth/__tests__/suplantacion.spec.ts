@@ -59,7 +59,7 @@ describe('suplantación en la sesión', () => {
     })
     expect(s.user).toBe('cajero')
     expect(s.token).toBe('fdn_suplantado')
-    expect(s.original).toEqual({ user: 'admin', token: 'fdn_admin' })
+    expect(s.original).toEqual({ user: 'admin', token: 'fdn_admin', ruta: '/' })
     expect(s.suplantando).toBe(true)
     expect(recargas).toEqual(['/'])
   })
@@ -85,6 +85,19 @@ describe('suplantación en la sesión', () => {
     expect(s.token).toBe('fdn_admin')
     expect(s.original).toBeNull()
     expect(recargas).toEqual(['/', '/'])
+  })
+
+  it('al volver a la cuenta propia regresa a donde estaba al suplantar', async () => {
+    window.history.pushState({}, '', '/configuracion/usuarios?pagina=2')
+    respuesta = { username: 'cajero', token: 'fdn_suplantado' }
+    const s = useSessionStore()
+    await s.suplantar(7)
+    window.history.pushState({}, '', '/venta')
+    respuesta = { salida: true }
+    await s.terminarSuplantacion()
+    window.history.pushState({}, '', '/')
+
+    expect(recargas).toEqual(['/', '/configuracion/usuarios?pagina=2'])
   })
 
   it('un 401 suplantando vuelve a la cuenta propia en vez de ir al login', async () => {

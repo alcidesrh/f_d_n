@@ -49,6 +49,7 @@ enum Capacidad: string
 
     case AGENCIA_DEPOSITAR = 'agencia.depositar';
     case AGENCIA_ACREDITAR = 'agencia.acreditar';
+    case AGENCIA_LOGISTICA = 'agencia.logistica';
 
     case REPORTE_VENTAS = 'reporte.ventas';
     case REPORTE_ENCOMIENDAS = 'reporte.encomiendas';
@@ -96,6 +97,10 @@ enum Capacidad: string
 
     case MANUAL_EDITAR = 'manual.editar';
 
+    case PILOTO_APP = 'piloto.app';
+    case PILOTO_LOGISTICA = 'piloto.logistica';
+    case PILOTO_ADMINISTRACION = 'piloto.administracion';
+
     public function nombre(): string
     {
         return match ($this) {
@@ -125,6 +130,7 @@ enum Capacidad: string
             self::ENCOMIENDA_ESPECIALES => 'Administrar el catálogo de encomiendas especiales',
             self::AGENCIA_DEPOSITAR => 'Registrar depósitos y consultar saldos de agencias',
             self::AGENCIA_ACREDITAR => 'Acreditar o rechazar depósitos de agencias',
+            self::AGENCIA_LOGISTICA => 'Logística de agencias: ser el contacto de las agencias en el chat de su app',
             self::REPORTE_VENTAS => 'Reportes de venta y tablero de gestión',
             self::REPORTE_ENCOMIENDAS => 'Reportes de caja de encomiendas',
             self::PAGINA_ADMINISTRAR => 'Compras en línea y configuración de la página web',
@@ -158,6 +164,9 @@ enum Capacidad: string
             self::INVENTARIO_ARTICULOS => 'Mantener los artículos, los almacenes y sus mínimos',
             self::COMBUSTIBLE_PRECIOS => 'Registrar el precio del combustible del día (costo de las salidas)',
             self::MANUAL_EDITAR => 'Editar el manual de uso: temas, tutoriales y sus videos, imágenes y documentos',
+            self::PILOTO_APP => 'Usar la app del piloto: sus salidas, sus avisos, reportar afectaciones del bus y hablar con logística',
+            self::PILOTO_LOGISTICA => 'Logística de pilotos: atender sus afectaciones, escribirles y ser su contacto en el chat',
+            self::PILOTO_ADMINISTRACION => 'Administración de pilotos: recibir sus afectaciones urgentes y escribirles',
         };
     }
 
@@ -180,6 +189,7 @@ enum Capacidad: string
             'afectacion', 'inventario' => 'Logística',
             'combustible' => 'Flota',
             'manual' => 'Manual de uso',
+            'piloto' => 'Pilotos',
             default => 'Sistema',
         };
     }
@@ -208,6 +218,7 @@ enum Capacidad: string
             self::PAGO_VER, self::PAGO_REEMBOLSAR, self::PAGO_ENLACE,
             self::AFECTACION_REPORTAR_FLOTA, self::AFECTACION_FLOTA, self::AFECTACION_SUPERVISAR => [Dimension::EMPRESA],
             self::INVENTARIO_ARTICULOS => [Dimension::EMPRESA],
+            self::PILOTO_APP, self::PILOTO_LOGISTICA, self::PILOTO_ADMINISTRACION => [Dimension::EMPRESA],
             default => [],
         };
     }

@@ -1,0 +1,43 @@
+{
+  "name": "fdn-sitio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Página web pública de venta de boletos, rehecha (reemplaza a pagina/). Se compila con prerender por idioma.",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && node scripts/carpetas.mjs",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  },
+  "devDependencies": {
+    "@iconify-json/material-symbols": "^1.2.103",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@internationalized/date": "^3.12.4",
+    "@protomaps/basemaps": "^5.7.2",
+    "bits-ui": "^2.24.1",
+    "maplibre-gl": "^6.22.0",
+    "pmtiles": "^4.5.0"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  }
+}

@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace App\Sincronizacion;
 
 use App\Sincronizacion\Legado\ConexionLegado;
+use App\Sincronizacion\Legado\Instancias;
+use App\Sincronizacion\Legado\NoEsPrincipal;
 use App\Sincronizacion\Nuevo\ClientesLocales;
 use Doctrine\DBAL\Connection;
 
 /**
- * El interruptor de la sincronización (ADR-042). Vive en `sync_estado` y se
- * copia a `sync_config` del legado, que es lo que lee su bundle: un solo
- * interruptor para los dos sistemas.
+ * El interruptor de la sincronización (ADR-042). Vive en `sync_estado` y, en
+ * la principal, se copia a `sync_config` del legado, que es lo que lee su
+ * bundle: un solo interruptor para los dos sistemas.
  *
  * Al encenderlo, el legado tiene que responder (si no, el legado seguiría
- * vendiendo sin avisar). Al apagarlo se apaga aquí aunque el legado no
+ * vendiendo sin avisar) y esta instancia tiene que poder sincronizar
+ * (`Instancias::impedimento`). Al apagarlo se apaga aquí aunque el legado no
  * responda, y se avisa.
  *
- * En modo «solo traer» (`SINCRONIZACION_SOLO_TRAER`) el legado queda siempre
- * apagado: su bundle no llama aquí y aquí nada se escribe allá.
+ * En una instancia que no es la principal (ADR-084), sea «solo traer»
+ * (`SINCRONIZACION_SOLO_TRAER`) o no, el interruptor es solo de aquí: el del
+ * legado es el de la principal, y nada de aquí lo toca.
  *
  * Apagada, el legado no da los ids de los clientes de aquí: al encender se
  * llevan allá y toman el suyo (`ClientesLocales`).
@@ -32,6 +36,7 @@ class Interruptor
         private readonly Connection $db,
         private readonly ConexionLegado $legado,
         private readonly ClientesLocales $locales,
+        private readonly Instancias $instancias,
     ) {}
 
     /** Sin la tabla (base sin la migración, como la de las pruebas), apagada. */
@@ -89,17 +94,34 @@ class Interruptor
     public function cambiar(bool $activo, string $quien): ?string
     {
         $aviso = null;
-        try {
-            $this->legado->ejecutar(
-                "UPDATE sync_config SET activo = :activo, cambiado_en = GETDATE() WHERE id = 1",
-                ["activo" => $activo && !$this->legado->soloTraer],
-            );
-        } catch (\Throwable $e) {
-            $this->legado->cerrar();
-            if ($activo) {
-                throw new \RuntimeException("No se pudo encender en el legado: " . $e->getMessage(), 0, $e);
+        if ($activo) {
+            try {
+                $impedimento = $this->instancias->impedimento();
+            } catch (\Throwable $e) {
+                $this->legado->cerrar();
+
+                throw new \RuntimeException("No se pudo encender: el legado no respondió (" . $e->getMessage() . ").", 0, $e);
             }
-            $aviso = "Apagada aquí, pero el legado no respondió: sigue encendida allá hasta que responda (" . $e->getMessage() . ").";
+            if ($impedimento !== null) {
+                throw new \RuntimeException("No se puede encender: {$impedimento}");
+            }
+        }
+        if (!$this->legado->soloTraer) {
+            try {
+                $this->legado->ejecutar(
+                    "UPDATE sync_config SET activo = :activo, cambiado_en = GETDATE() WHERE id = 1",
+                    ["activo" => $activo],
+                );
+            } catch (NoEsPrincipal $e) {
+                // Apagar una instancia que no es la principal no toca el legado.
+                $aviso = "Apagada aquí; el interruptor del legado es el de la principal y no se tocó.";
+            } catch (\Throwable $e) {
+                $this->legado->cerrar();
+                if ($activo) {
+                    throw new \RuntimeException("No se pudo encender en el legado: " . $e->getMessage(), 0, $e);
+                }
+                $aviso = "Apagada aquí, pero el legado no respondió: sigue encendida allá hasta que responda (" . $e->getMessage() . ").";
+            }
         }
         $this->db->executeStatement(
             "UPDATE sync_estado SET activo = :activo, cambiado_en = NOW(), cambiado_por = :quien WHERE id = 1",

@@ -37,8 +37,12 @@ final class ConsultaTablero
         private readonly RegistroTareas $tareas,
     ) {}
 
-    public function tablero(Periodo $p, ?int $empresa): Tablero
+    /**
+     * @param int|list<int>|null $empresa una, varias (se suman) o null = todas
+     */
+    public function tablero(Periodo $p, int|array|null $empresa): Tablero
     {
+        $empresa = self::listaDeEmpresas($empresa);
         $m = $this->movimientos($p, $empresa);
 
         return new Tablero(
@@ -63,7 +67,7 @@ final class ConsultaTablero
      *
      * @return list<array{usuarioId: ?int, nombre: ?string, usuario: ?string, estado: string, boletos: int}>
      */
-    private function boletosHoy(Periodo $p, ?int $empresa): array
+    private function boletosHoy(Periodo $p, ?array $empresa): array
     {
         $filas = $this->db->fetchAllAssociative(
             sprintf(
@@ -83,6 +87,7 @@ final class ConsultaTablero
                 "hoy" => $p->hoy()->format("Y-m-d H:i:s"),
                 "manana" => $p->hoy()->modify("+1 day")->format("Y-m-d H:i:s"),
             ] + ($empresa !== null ? ["empresa" => $empresa] : []),
+            self::tipos($empresa),
         );
 
         return array_map(static fn(array $f) => [
@@ -177,7 +182,7 @@ final class ConsultaTablero
      *
      * @return array{ventas: list<array{actual: bool, canal: string, ingresos: int, boletos: int}>, incidencias: array{actual: array{anulados: int, montoAnulado: int, cortesias: int, valorCortesias: int}, anterior: array{anulados: int, montoAnulado: int, cortesias: int, valorCortesias: int}}, puntos: list<array{tipo: string, nombre: string, ingresos: int, boletos: int, anterior: int}>}
      */
-    private function movimientos(Periodo $p, ?int $empresa): array
+    private function movimientos(Periodo $p, ?array $empresa): array
     {
         $vivo = "b.estado NOT IN ('anulado', 'reasignado')";
         $sinCobro = self::SIN_COBRO;
@@ -217,6 +222,7 @@ final class ConsultaTablero
                 self::deEmpresa($empresa),
             ),
             $this->parametros($p, $empresa),
+            self::tipos($empresa),
         );
 
         $vacio = ["anulados" => 0, "montoAnulado" => 0, "cortesias" => 0, "valorCortesias" => 0];
@@ -259,7 +265,7 @@ final class ConsultaTablero
      *
      * @return list<SalidaTablero>
      */
-    private function salidas(Periodo $p, ?int $empresa): array
+    private function salidas(Periodo $p, ?array $empresa): array
     {
         $filas = $this->db->fetchAllAssociative(
             sprintf(
@@ -292,10 +298,10 @@ final class ConsultaTablero
                    ) bol ON bol.salida_id = s.id
                   WHERE s.fecha >= :desde AND s.fecha < :hasta %4\$s
                   ORDER BY s.fecha, s.id",
-                $empresa !== null ? "AND sp_s.empresa_id = :empresa" : "",
-                $empresa !== null ? "AND b_s.empresa_id = :empresa" : "",
+                $empresa !== null ? "AND sp_s.empresa_id IN (:empresa)" : "",
+                $empresa !== null ? "AND b_s.empresa_id IN (:empresa)" : "",
                 self::SIN_COBRO,
-                $empresa !== null ? "AND s.empresa_id = :empresa" : "",
+                $empresa !== null ? "AND s.empresa_id IN (:empresa)" : "",
             ),
             [
                 "desde" => $p->inicioLectura()->format("Y-m-d H:i:s"),
@@ -304,7 +310,7 @@ final class ConsultaTablero
                 "cancelado" => EstadoBoletoAsiento::CANCELADO->value,
                 "moneda" => self::MONEDA,
             ] + ($empresa !== null ? ["empresa" => $empresa] : []),
-            ["libres" => ArrayParameterType::STRING],
+            ["libres" => ArrayParameterType::STRING] + self::tipos($empresa),
         );
 
         return array_map(static fn(array $f) => new SalidaTablero(
@@ -332,7 +338,7 @@ final class ConsultaTablero
      *
      * @return list<array{id: int, fecha: string, ruta: string, estado: string, llegada: string}>
      */
-    private function sinCerrar(Periodo $p, ?int $empresa): array
+    private function sinCerrar(Periodo $p, ?array $empresa): array
     {
         $filas = $this->db->fetchAllAssociative(
             sprintf(
@@ -342,13 +348,13 @@ final class ConsultaTablero
                   WHERE s.estado IN (:abiertas) AND s.fecha < :limite %s
                     AND COALESCE((SELECT MAX(sp.hora) FROM salida_parada sp WHERE sp.salida_id = s.id), s.fecha + INTERVAL '1 day') < :limite
                   ORDER BY s.fecha",
-                $empresa !== null ? "AND s.empresa_id = :empresa" : "",
+                $empresa !== null ? "AND s.empresa_id IN (:empresa)" : "",
             ),
             [
                 "abiertas" => [EstadoSalida::PROGRAMADA->value, EstadoSalida::ABORDANDO->value, EstadoSalida::INICIADA->value],
                 "limite" => $p->ahora->modify(sprintf("-%d hours", Tablero::HORAS_SIN_CERRAR))->format("Y-m-d H:i:s"),
             ] + ($empresa !== null ? ["empresa" => $empresa] : []),
-            ["abiertas" => ArrayParameterType::STRING],
+            ["abiertas" => ArrayParameterType::STRING] + self::tipos($empresa),
         );
 
         return array_map(static fn(array $f) => [
@@ -367,7 +373,7 @@ final class ConsultaTablero
      *
      * @return list<array{id: int, nombre: string, saldo: int, moneda: string, ventas7: int}>
      */
-    private function agencias(Periodo $p, ?int $empresa): array
+    private function agencias(Periodo $p, ?array $empresa): array
     {
         $filas = $this->db->fetchAllAssociative(
             sprintf(
@@ -380,14 +386,15 @@ final class ConsultaTablero
                   WHERE a.activo AND a.moneda = :moneda %s
                   ORDER BY a.nombre",
                 $empresa !== null
-                    ? "AND (EXISTS (SELECT 1 FROM agencia_empresa ae WHERE ae.agencia_id = a.id AND ae.empresa_id = :empresa) OR EXISTS (SELECT 1 FROM boleto_venta v JOIN boleto_asiento b ON b.boleto_venta_id = v.id JOIN salida s ON s.id = b.salida_id
-                                                                 WHERE v.agencia_id = a.id AND s.empresa_id = :empresa AND v.created_at >= :mes))"
+                    ? "AND (EXISTS (SELECT 1 FROM agencia_empresa ae WHERE ae.agencia_id = a.id AND ae.empresa_id IN (:empresa)) OR EXISTS (SELECT 1 FROM boleto_venta v JOIN boleto_asiento b ON b.boleto_venta_id = v.id JOIN salida s ON s.id = b.salida_id
+                                                                 WHERE v.agencia_id = a.id AND s.empresa_id IN (:empresa) AND v.created_at >= :mes))"
                     : "",
             ),
             [
                 "semana" => $p->ahora->modify("-7 days")->format("Y-m-d H:i:s"),
                 "moneda" => self::MONEDA,
             ] + ($empresa !== null ? ["empresa" => $empresa, "mes" => $p->ahora->modify("-30 days")->format("Y-m-d H:i:s")] : []),
+            self::tipos($empresa),
         );
 
         return array_map(static fn(array $f) => [
@@ -400,7 +407,7 @@ final class ConsultaTablero
     }
 
     /** @return array{pendientes: int, conError: int, masAntigua: ?string} */
-    private function facturacion(?int $empresa): array
+    private function facturacion(?array $empresa): array
     {
         $f = $this->db->fetchAssociative(
             sprintf(
@@ -409,9 +416,10 @@ final class ConsultaTablero
                         MIN(v.created_at) AS mas_antigua
                    FROM boleto_venta v
                   WHERE v.estado = 'confirmada' AND v.estado_facturacion = 'pendiente' %s",
-                $empresa !== null ? "AND EXISTS (SELECT 1 FROM boleto_asiento b JOIN salida s ON s.id = b.salida_id WHERE b.boleto_venta_id = v.id AND s.empresa_id = :empresa)" : "",
+                $empresa !== null ? "AND EXISTS (SELECT 1 FROM boleto_asiento b JOIN salida s ON s.id = b.salida_id WHERE b.boleto_venta_id = v.id AND s.empresa_id IN (:empresa))" : "",
             ),
             $empresa !== null ? ["empresa" => $empresa] : [],
+            self::tipos($empresa),
         ) ?: [];
 
         return [
@@ -422,16 +430,17 @@ final class ConsultaTablero
     }
 
     /** @return array{pendientes: int, importe: int} */
-    private function depositos(?int $empresa): array
+    private function depositos(?array $empresa): array
     {
         $f = $this->db->fetchAssociative(
             sprintf(
                 "SELECT COUNT(*) AS pendientes, COALESCE(SUM(d.importe), 0) AS importe
                    FROM agencia_deposito d JOIN agencia a ON a.id = d.agencia_id
                   WHERE d.estado = :registrado %s",
-                $empresa !== null ? "AND EXISTS (SELECT 1 FROM agencia_empresa ae WHERE ae.agencia_id = a.id AND ae.empresa_id = :empresa)" : "",
+                $empresa !== null ? "AND EXISTS (SELECT 1 FROM agencia_empresa ae WHERE ae.agencia_id = a.id AND ae.empresa_id IN (:empresa))" : "",
             ),
             ["registrado" => EstadoDepositoAgencia::REGISTRADO->value] + ($empresa !== null ? ["empresa" => $empresa] : []),
+            self::tipos($empresa),
         ) ?: [];
 
         return ["pendientes" => (int) ($f["pendientes"] ?? 0), "importe" => (int) ($f["importe"] ?? 0)];
@@ -444,7 +453,7 @@ final class ConsultaTablero
      *
      * @return array{buses: int, vencidas: list<array{id: int, codigo: string, vence: string}>, porVencer: list<array{id: int, codigo: string, vence: string}>}
      */
-    private function flota(Periodo $p, ?int $empresa): array
+    private function flota(Periodo $p, ?array $empresa): array
     {
         $filas = $this->db->fetchAllAssociative(
             sprintf(
@@ -452,12 +461,13 @@ final class ConsultaTablero
                    FROM bus b
                   WHERE EXISTS (SELECT 1 FROM salida s WHERE s.bus_id = b.id AND s.estado <> 'cancelada' AND s.fecha >= :desde AND s.fecha < :hasta %s)
                   ORDER BY b.fechavencimientotarjetaoperaciones NULLS LAST, 2",
-                $empresa !== null ? "AND s.empresa_id = :empresa" : "",
+                $empresa !== null ? "AND s.empresa_id IN (:empresa)" : "",
             ),
             [
                 "desde" => $p->hoy()->modify("-30 days")->format("Y-m-d H:i:s"),
                 "hasta" => $p->hoy()->modify("+8 days")->format("Y-m-d H:i:s"),
             ] + ($empresa !== null ? ["empresa" => $empresa] : []),
+            self::tipos($empresa),
         );
 
         $hoy = $p->hoy()->format("Y-m-d");
@@ -486,13 +496,46 @@ final class ConsultaTablero
         return "(({$columna} >= :inicio AND {$columna} <= :ahora) OR ({$columna} >= :inicioAnterior AND {$columna} <= :finAnterior))";
     }
 
-    private static function deEmpresa(?int $empresa): string
+    /**
+     * Una empresa o varias como lista; null = todas. Una lista vacía no
+     * significa «todas»: el alcance lo decide quien llama.
+     *
+     * @param int|list<int>|null $empresa
+     *
+     * @return list<int>|null
+     */
+    public static function listaDeEmpresas(int|array|null $empresa): ?array
     {
-        return $empresa !== null ? "AND s.empresa_id = :empresa" : "";
+        if ($empresa === null) {
+            return null;
+        }
+        $ids = array_values(array_unique(array_map("intval", is_int($empresa) ? [$empresa] : $empresa)));
+        sort($ids);
+        if ($ids === []) {
+            throw new \InvalidArgumentException("Sin empresas: para todas, null.");
+        }
+
+        return $ids;
     }
 
-    /** @return array<string, string|int> */
-    private function parametros(Periodo $p, ?int $empresa): array
+    /**
+     * @param list<int>|null $empresa
+     *
+     * @return array<string, ArrayParameterType>
+     */
+    private static function tipos(?array $empresa): array
+    {
+        return $empresa !== null ? ["empresa" => ArrayParameterType::INTEGER] : [];
+    }
+
+    /** @param list<int>|null $empresa */
+    private static function deEmpresa(?array $empresa): string
+    {
+        return $empresa !== null ? "AND s.empresa_id IN (:empresa)" : "";
+    }
+
+    /** @return array<string, string|int|list<int>> */
+    private function parametros(Periodo $p, ?array $empresa): array
     {
         return [
             "inicio" => $p->inicio->format("Y-m-d H:i:s"),

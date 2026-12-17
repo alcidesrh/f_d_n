@@ -47,6 +47,11 @@ e2e-token: ## Imprime un token Bearer de la cuenta de pruebas (uso: curl -H "Aut
 		-d "{\"username\":\"$$E2E_ADMIN_USER\",\"password\":\"$$E2E_ADMIN_PASSWORD\"}" \
 		| grep -o '"token":"[^"]*"' | head -n 1 | cut -d '"' -f 4
 
+# Otro FDN (la laptop) con los datos de la VPS y su propia cola del legado (ADR-084).
+copia-vps: ## En la laptop: reemplaza la base de aquí por una copia de la de la VPS y la deja como instancia «solo traer» (uso: make copia-vps si=1)
+	@test "$(si)" = 1 || { echo "Reemplaza la base de aquí por la de la VPS. Para seguir: make copia-vps si=1" >&2; exit 1; }
+	@scripts/copia-vps.sh
+
 ## —— Docker 🐳 ————————————————————————————————————————————————————————————————
 up: ## Start the docker hub (PHP,caddy,MySQL,redis,adminer,elasticsearch)
 	$(DOCKER_COMP) up --detach
@@ -79,6 +84,10 @@ dev:
 # Producción en la VPS con dominio propio: Caddy saca el certificado de Let's Encrypt para SERVER_NAME.
 # Secretos y variables en .env.prod.local (fuera de git; plantilla en .env.prod.dist).
 PROD_COMP = $(DOCKER_COMP) --env-file .env.prod.local -f compose.yaml -f compose.prod.yaml
+# Consola de Symfony en un contenedor de un solo uso, con /app/var nuevo: compila la caché con el código
+# recién bajado. El `backend` que corre todavía tiene la del código anterior (el código va montado y en prod
+# Symfony no recompila solo), y con ella un servicio cuyo constructor cambió revienta.
+PROD_CONSOLA = $(PROD_COMP) run --rm --no-deps -T backend bin/console
 
 prod-env:
 	@test -f .env.prod.local || { echo "Falta .env.prod.local (copia .env.prod.dist y llénalo)" >&2; exit 1; }
@@ -91,26 +100,28 @@ prod-build: prod-env ## Construye las imágenes de producción y levanta el stac
 
 # El código va montado desde este checkout (compose.prod.yaml), no dentro de la imagen:
 # un cambio de PHP es un reinicio y uno del frontend, un build en el host.
-.PHONY: deploy reiniciar front pagina vendor imagen migraciones
+.PHONY: deploy reiniciar front pagina web vendor imagen migraciones
 PROD_PHP = backend worker worker-pesadas programador
 
 # `set -e`: si un paso falla (pull, build, migración), el deploy se detiene antes de los siguientes y no reinicia PHP con código viejo.
-deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, vendor, migraciones, front, página, imagen y reinicio de PHP (`desde=<commit>` retoma uno detenido)
+deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, vendor, migraciones, front, página, frontend nuevo (web), imagen y reinicio de PHP (`desde=<commit>` retoma uno detenido)
 	@set -e; antes=$(or $(desde),$$(git rev-parse HEAD)); git pull --ff-only || { echo "Deploy detenido: git pull --ff-only falló (¿cambios locales sin commit?). No se reinició nada." >&2; exit 1; }; \
 	cambio() { git diff --quiet "$$antes" HEAD -- "$$@" || return 0; return 1; }; \
 	if cambio backend/composer.lock; then $(MAKE) -s vendor; fi; \
 	if cambio backend/migrations; then $(MAKE) -s migraciones desde=$$antes || { echo "Deploy detenido antes de compilar y reiniciar. Resuelto, retoma con: make deploy desde=$$antes" >&2; exit 1; }; fi; \
 	if cambio frontend; then $(MAKE) -s front; fi; \
-	if cambio pagina frontend/src; then $(MAKE) -s pagina; fi; \
+	if cambio sitio; then $(MAKE) -s pagina; fi; \
+	if cambio web; then $(MAKE) -s web; fi; \
 	if cambio backend/Dockerfile frontend/Dockerfile; then $(MAKE) -s imagen; else $(MAKE) -s reiniciar; fi
 
-# Corren antes de reiniciar PHP y solo si todas las pendientes llegaron después de `desde`: una base
-# rehecha con SchemaTool (`doctrine:schema:create`) no tiene las versiones anotadas y migrate intentaría
+# Corren antes de reiniciar PHP, en un contenedor aparte (PROD_CONSOLA), y solo si todas las pendientes
+# llegaron después de `desde`: una base rehecha con SchemaTool (`doctrine:schema:create`) no tiene las
+# versiones anotadas y migrate intentaría
 # todas desde la primera. --all-or-nothing: en PostgreSQL, si una falla no queda ninguna aplicada.
 migraciones: prod-env ## Producción: aplica las migraciones pendientes que llegaron después de `desde=<commit>` (lo llama `make deploy`)
 	@test -n "$(desde)" || { echo "Uso: make migraciones desde=<commit>" >&2; exit 1; }
 	@nuevas=" $$(git diff --name-only --diff-filter=A $(desde) HEAD -- backend/migrations | sed -n 's/.*\(Version[0-9]\{14\}\)\.php$$/\1/p' | tr '\n' ' ')"; \
-	estado=$$($(PROD_COMP) exec -T backend bin/console doctrine:migrations:up-to-date --list-migrations --no-ansi 2>&1); \
+	estado=$$($(PROD_CONSOLA) doctrine:migrations:up-to-date --list-migrations --no-ansi 2>&1); \
 	case "$$estado" in \
 		*Out-of-date!*) ;; \
 		*Up-to-date!*|*"previously executed"*) echo "Sin migraciones pendientes."; exit 0;; \
@@ -120,7 +131,7 @@ migraciones: prod-env ## Producción: aplica las migraciones pendientes que lleg
 	ajenas=; for v in $$pendientes; do case "$$nuevas" in *" $$v "*) ;; *) ajenas="$$ajenas $$v";; esac; done; \
 	if [ -n "$$ajenas" ]; then echo "No migro: hay pendientes que no llegaron después de $(desde):$$ajenas. Revisa doctrine:migrations:status (¿base rehecha sin anotar las versiones?)." >&2; exit 1; fi; \
 	echo "Migraciones:" $$pendientes; \
-	$(PROD_COMP) exec -T backend bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
+	$(PROD_CONSOLA) doctrine:migrations:migrate --no-interaction --all-or-nothing
 
 reiniciar: prod-env ## Producción: reinicia los contenedores de PHP para que tomen el código (unos segundos)
 	$(PROD_COMP) up -d --no-build --force-recreate $(PROD_PHP)
@@ -133,8 +144,11 @@ front: ## Instala las dependencias del frontend (bun.lock, sin cambiarlo) y comp
 # Un PAGINA_BACKEND del entorno tiene prioridad; sin .env.prod.local queda el valor del script.
 PROD_DOMINIO = $(patsubst https://%,%,$(firstword $(shell sed -n 's/^SERVER_NAME=//p' .env.prod.local 2>/dev/null | tr ",\"'" '   ')))
 
-pagina: ## Compila la página web pública en backend/public/pagina
-	cd pagina && $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
+pagina: ## Compila la página web pública (sitio/) en backend/public/pagina
+	cd sitio && npm ci --no-audit --no-fund && SITIO_SALIDA=$(CURDIR)/backend/public/pagina $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
+
+web: ## Compila el frontend nuevo (web/) en backend/public/web; lo sirve Caddy en fdn3.duckdns.org. `npm ci`: instala lo del package-lock sin cambiarlo, así el próximo `git pull --ff-only` de deploy no se detiene
+	cd web && npm ci && npm run build
 
 vendor: prod-env ## Instala las dependencias de PHP en backend/vendor (tras cambiar composer.lock)
 	$(DOCKER) run --rm -v $(CURDIR)/backend:/app -w /app composer:2 install --no-interaction --no-progress --no-scripts --ignore-platform-reqs

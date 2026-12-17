@@ -24,11 +24,25 @@ const salida = (id: number, extra: Partial<SalidaResumen> = {}): SalidaResumen =
   ...extra,
 })
 
-const montar = (salidas: SalidaResumen[], salidaId: number | null = null) =>
-  mount(SalidasLista, { props: { salidas, cargando: false, salidaId }, global: { plugins: [PrimeVue] }, attachTo: document.body })
+const montar = (salidas: SalidaResumen[], salidaId: number | null = null, extra: Record<string, unknown> = {}) =>
+  mount(SalidasLista, { props: { salidas, cargando: false, salidaId, ...extra }, global: { plugins: [PrimeVue] }, attachTo: document.body })
+
+/** Bus de dos plantas: 10 A abajo, 30 B arriba (con 2 y 10 vendidos). */
+const plazas: SalidaResumen['plazas'] = [
+  { clase: 'A', planta: 1, capacidad: 10, vendidos: 2 },
+  { clase: 'B', planta: 2, capacidad: 30, vendidos: 10 },
+]
+
+/** Las tarjetas (el móvil): la lista con un ancho de contenedor por debajo de `cardsBelow`. */
+function montarTarjetas(salidas: SalidaResumen[], extra: Record<string, unknown> = {}) {
+  const ancho = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 360 } as DOMRect)
+  const w = montar(salidas, null, extra)
+  ancho.mockRestore()
+  return w
+}
 
 describe('SalidasLista', () => {
-  it('pinta una fila por salida con ruta, bus, precios y asientos', () => {
+  it('pinta una fila por salida con ruta, bus, precios y libres', () => {
     const w = montar([salida(1), salida(2, { bus: null, vendidos: null })])
     const filas = w.findAll('.dg-brow')
     expect(filas).toHaveLength(2)
@@ -36,8 +50,8 @@ describe('SalidasLista', () => {
     expect(filas[0]!.find('.precios').text()).toBe('A Q 100B Q 125.50')
     expect(filas[0]!.find('.asientos__total').exists()).toBe(false)
     expect(filas[0]!.text()).toContain('B-07')
-    expect(filas[0]!.find('.asientos__libres').text()).toBe('28')
-    expect(filas[1]!.find('.asientos__libres').text()).toBe('40')
+    // Sin `plazas` no se sabe cuántos libres hay por clase.
+    expect(filas[0]!.find('.libres-clase').text()).toBe('——')
     w.unmount()
   })
 
@@ -98,6 +112,59 @@ describe('SalidasLista', () => {
     expect(cancelada!.classes()).toEqual(expect.arrayContaining(['is-cancelada', 'is-no-vendible']))
     expect(sinBus!.classes()).toContain('is-no-vendible')
     expect(normal!.classes()).not.toContain('is-no-vendible')
+    w.unmount()
+  })
+
+  it('en la tabla, junto al precio de cada clase, sus libres (sin vendidos ni plantas)', () => {
+    const w = montar([salida(1, { plazas, vendidos: 12 })])
+    const fila = w.find('.dg-brow')
+    expect(fila.find('.libres-clase').findAll('span').map((l) => l.text())).toEqual(['8', '20'])
+    expect(fila.find('.asientos__vendidos').exists()).toBe(false)
+    expect(fila.text()).not.toContain('PB')
+    w.unmount()
+  })
+
+  const viaje: SalidaResumen['viaje'] = {
+    sube: { id: 76, nombre: 'Coatepeque', hora: '2026-10-10T09:50:00-06:00', aprox: true },
+    baja: { id: 74, nombre: 'Flores', hora: '2026-10-10T18:20:00-06:00', aprox: true },
+    intermedias: 3,
+    inicio: { id: 1, nombre: 'Guatemala', hora: '2026-10-10T08:00:00-06:00', aprox: false },
+    fin: { id: 2, nombre: 'Flores', hora: '2026-10-10T18:20:00-06:00', aprox: true },
+    trayecto: null,
+  }
+
+  it('en móvil, con bus de dos plantas, la clase A va arriba y la B junto al viaje; sin siglas; con el menú de acciones', async () => {
+    const w = montarTarjetas([salida(1, { plazas, viaje })], { conAcciones: true })
+    await w.vm.$nextTick()
+    const tarjeta = w.find('.tarjeta')
+    const [linea1, linea2] = tarjeta.findAll('.tarjeta__linea')
+    expect(linea1!.find('.tarjeta__hora').text()).toContain('09:50')
+    expect(linea1!.find('.tarjeta__empresa').text()).toBe('Fuente Del Norte')
+    expect(linea1!.findAll('.clase').map((c) => c.attributes('aria-label'))).toEqual(['Clase A: 8 libres, Q 100'])
+    expect(linea2!.find('.tarjeta__viaje').text()).toBe('Coatepeque → Flores')
+    expect(linea2!.findAll('.clase').map((c) => c.attributes('aria-label'))).toEqual(['Clase B: 20 libres, Q 125.50'])
+    expect(tarjeta.text()).not.toContain('GUA')
+    await tarjeta.find('.tarjeta__acciones button').trigger('click')
+    expect(w.emitted('acciones')?.[0]?.[1]).toMatchObject({ id: 1 })
+    expect(w.emitted('elegir')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('en móvil, con bus de una planta, las dos clases van arriba', async () => {
+    const unaPlanta = plazas!.map((p) => ({ ...p, planta: 1 }))
+    const w = montarTarjetas([salida(1, { plazas: unaPlanta, viaje })])
+    await w.vm.$nextTick()
+    const [linea1, linea2] = w.find('.tarjeta').findAll('.tarjeta__linea')
+    expect(linea1!.findAll('.clase')).toHaveLength(2)
+    expect(linea2!.find('.clase').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('en móvil sin permiso de gestión no hay segunda columna', async () => {
+    const w = montarTarjetas([salida(1)])
+    await w.vm.$nextTick()
+    expect(w.find('.tarjeta').exists()).toBe(true)
+    expect(w.find('.tarjeta__acciones').exists()).toBe(false)
     w.unmount()
   })
 

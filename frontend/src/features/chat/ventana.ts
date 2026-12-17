@@ -9,6 +9,8 @@ import { computed, ref } from 'vue'
 import type { LocationQuery, RouteParams } from 'vue-router'
 import type { Referencia } from '@/core/chat/types'
 import { MOVIL, type Caja, type ModoVentana } from '@/core/chat/ventana'
+import { esAppAgencia } from '@/core/agencia/app'
+import { esAppPiloto } from '@/core/piloto/app'
 
 export type Seccion = 'chat' | 'correo'
 
@@ -20,6 +22,7 @@ export type Seccion = 'chat' | 'correo'
  */
 const consultaMovil = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(`(width < ${MOVIL}px)`) : null
 const movil = ref(consultaMovil?.matches ?? false)
+const appPiloto = esAppPiloto() || esAppAgencia()
 consultaMovil?.addEventListener('change', (e) => (movil.value = e.matches))
 
 export const useVentanaChat = defineStore(
@@ -50,7 +53,8 @@ export const useVentanaChat = defineStore(
     /** El redactor está abierto (con o sin borrador creado: nace al escribir). */
     const redactando = ref(false)
 
-    const esVentana = computed(() => !movil.value && modo.value !== 'centro')
+    // En los APK de pilotos y de agencias (ADR-085, ADR-086) el chat es siempre su página: no hay shell que lleve la ventana.
+    const esVentana = computed(() => !movil.value && !appPiloto && modo.value !== 'centro')
     /** La conversación se está leyendo (marca leído lo que llega). */
     const aLaVista = computed(() => !esVentana.value || (abierta.value && !minimizada.value))
 

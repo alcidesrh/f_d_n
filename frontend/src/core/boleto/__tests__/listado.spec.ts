@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aQuery, alternarOrden, buscarSalidas, disponibilidad, documentoTexto, filtroInicial, filtrosActivos, paginaInicial, porCercania } from '../listado'
+import { aQuery, alternarOrden, buscarSalidas, disponibilidad, disponibilidadVarios, documentoTexto, filtroInicial, filtrosActivos, paginaInicial, porCercania } from '../listado'
 import type { BoletoFila, PuedeBoleto } from '../types'
 
 const TODO: PuedeBoleto = { cancelar: true, anular: true, reasignar: true, chequear: true }
@@ -45,8 +45,10 @@ describe('listado de boletos', () => {
     expect(aQuery({ ...f, estados: [...f.estados] }, paginaInicial())).toBe('desde=2026-10-01&hasta=2026-10-31&id=7&estado=emitido%2Cchequeado&origen=7&destino=9&pagina=1&porPagina=15&orden=creada&dir=desc')
   })
 
-  it('manda la empresa y solo los boletos propios cuando se eligen', () => {
-    expect(aQuery({ ...filtroInicial(), empresa: 3, mios: true }, paginaInicial())).toContain('empresa=3&mios=1&')
+  it('manda las empresas y solo los boletos propios cuando se eligen', () => {
+    expect(aQuery({ ...filtroInicial(), empresas: [3], mios: true }, paginaInicial())).toContain('empresa=3&mios=1&')
+    expect(aQuery({ ...filtroInicial(), empresas: [3, 5] }, paginaInicial())).toContain('empresa=3%2C5&')
+    expect(aQuery(filtroInicial(), paginaInicial())).not.toContain('empresa')
     expect(aQuery({ ...filtroInicial(), mios: false }, paginaInicial())).not.toContain('mios')
   })
 
@@ -54,6 +56,11 @@ describe('listado de boletos', () => {
     expect(aQuery({ ...filtroInicial(), fecha: '2026-10-09' }, paginaInicial())).toContain('fecha=2026-10-09&')
     expect(aQuery(filtroInicial(), paginaInicial())).not.toContain('fecha')
     expect(filtrosActivos({ ...filtroInicial(), fecha: '2026-10-09' })).toBe(0)
+  })
+
+  it('la hora de la salida va con su día', () => {
+    expect(aQuery({ ...filtroInicial(), fecha: '2026-10-09', hora: '06:30' }, paginaInicial())).toContain('fecha=2026-10-09&hora=06%3A30&')
+    expect(aQuery({ ...filtroInicial(), hora: null }, paginaInicial())).not.toContain('hora')
   })
 
   it('manda el asiento y los canales cuando se eligen', () => {
@@ -66,7 +73,8 @@ describe('listado de boletos', () => {
   it('cuenta los filtros aplicados sin el rango', () => {
     expect(filtrosActivos(filtroInicial('2026-10-01', '2026-10-31'))).toBe(0)
     expect(filtrosActivos({ ...filtroInicial(), estados: ['anulado'], asiento: 0, origen: 4 })).toBe(3)
-    expect(filtrosActivos({ ...filtroInicial(), mios: true, empresa: 2 })).toBe(2)
+    expect(filtrosActivos({ ...filtroInicial(), mios: true, empresas: [2, 4] })).toBe(2)
+    expect(filtrosActivos({ ...filtroInicial(), empresas: [] })).toBe(0)
     expect(filtrosActivos({ ...filtroInicial(), asiento: 3, canales: ['agencia', 'web'] })).toBe(2)
   })
 
@@ -149,6 +157,46 @@ describe('acciones del panel', () => {
       habilitada: false,
       motivo: 'Elija un boleto de la lista',
     })
+  })
+})
+
+describe('acciones sobre varios boletos', () => {
+  const emitido = (id: number, cambios: Partial<BoletoFila> = {}) => boleto({ id, ...cambios })
+
+  it('con uno solo, lo mismo que con el elegido', () => {
+    const b = emitido(1, { acciones: { ...LIBRES, chequear: 'Ya se chequeó' } })
+    const v = disponibilidadVarios([b], TODO)
+    const d = disponibilidad(b, TODO)
+    expect(v.chequear).toEqual({ ...d.chequear, admiten: [] })
+    expect(v.cancelar).toEqual({ ...d.cancelar, admiten: [1] })
+    expect(disponibilidadVarios([], TODO).consultar.habilitada).toBe(false)
+  })
+
+  it('cada acción va a los que la admiten y dice a cuántos', () => {
+    const a = disponibilidadVarios([emitido(1), emitido(2, { acciones: { ...LIBRES, cancelar: 'El boleto ya está cancelado' } }), emitido(3)], TODO)
+    expect(a.cancelar).toMatchObject({ habilitada: true, admiten: [1, 3], motivo: 'Se aplica a 2 de 3: el otro no lo admite' })
+    expect(a.consultar).toMatchObject({ habilitada: true, admiten: [1, 2, 3], motivo: null })
+  })
+
+  it('si ninguno la admite, no se puede y dice por qué', () => {
+    const a = disponibilidadVarios([emitido(1, { estado: 'anulado' }), emitido(2, { estado: 'anulado' })], TODO)
+    expect(a.pdf).toMatchObject({ habilitada: false, admiten: [], motivo: 'Ninguno de los 2 lo admite: El boleto está anulado' })
+  })
+
+  it('sin permiso no se muestra', () => {
+    expect(disponibilidadVarios([emitido(1), emitido(2)], { ...TODO, cancelar: false }).cancelar.visible).toBe(false)
+  })
+
+  it('reasignar va con todos juntos: misma venta y todos reasignables', () => {
+    expect(disponibilidadVarios([emitido(1), emitido(2)], TODO).reasignar).toMatchObject({ habilitada: true, admiten: [1, 2] })
+    expect(disponibilidadVarios([emitido(1), emitido(2, { ventaId: 99 })], TODO).reasignar).toMatchObject({ habilitada: false, motivo: 'Se reasignan juntos solo boletos de una misma venta' })
+    expect(disponibilidadVarios([emitido(1), emitido(2, { acciones: { ...LIBRES, reasignar: 'Ya salió' } })], TODO).reasignar).toMatchObject({ habilitada: false, motivo: 'Uno de los 2 no lo admite: Ya salió' })
+  })
+
+  it('dice cuántos piden una autorización (ADR-040)', () => {
+    const fuera = { fueraDeHora: true, acciones: { ...LIBRES, anular: 'La salida ya pasó su hora' } }
+    expect(disponibilidadVarios([emitido(1, fuera), emitido(2)], TODO).anular).toMatchObject({ habilitada: true, conAutorizacion: true, motivo: 'Uno requiere una autorización.' })
+    expect(disponibilidadVarios([emitido(1, fuera), emitido(2, fuera)], TODO).anular).toMatchObject({ conAutorizacion: true, motivo: 'Requiere una autorización.' })
   })
 })
 

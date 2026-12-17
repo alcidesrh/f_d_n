@@ -2,16 +2,24 @@
   Boletos (el "Boletos" del legado): arriba, los filtros (se aplican al
   cambiar; el id y el asiento, con retardo): el calendario de salidas sin la
   grilla y sin días: su fecha es el día de las salidas cuyos boletos se ven
-  (hoy, al abrir), y su hora acota el buscador de la salida (por ruta, parada,
-  bus o id; borrarla la suelta). La ruta fijada en la leyenda acota el
-  buscador y filtra los boletos. Luego el id, el asiento y la clase; debajo,
-  «Mis boletos» (los que vendió el usuario), «Reasignado», «Anulados», el
-  canal y la empresa. Debajo, el panel de acciones sobre el boleto elegido y la
-  lista paginada en el servidor. Se elige un boleto con un clic (o Enter) y el panel
-  ofrece Consultar, Cancelar, Revertir, Anular, Chequear, Reasignar, Correo, Imp.
-  factura, Bitácora y Chat; cada acción explica por qué no se puede si no se
-  puede. Columnas ordenables, redimensionables y ocultables (se recuerdan en
-  el navegador). `?id=` abre ese boleto (enlaces del chat).
+  (sin fecha, cualquier día), y con ella su hora (en el mismo selector, de
+  cinco en cinco minutos, que se aplica con «Aceptar») solo las de esa hora.
+  La ruta fijada en la leyenda también acota los boletos, y sus horarios
+  eligen una salida. Luego el id, el asiento y la clase; debajo, casillas: «Mis
+  boletos» (los que vendió el usuario), «Reasignado», «Anulados», el canal
+  y, en la misma fila, las empresas (casillas, «Todas» por defecto). Debajo,
+  el panel de acciones y la lista paginada en el servidor. Se elige un boleto
+  con un clic (o Enter); con «Seleccionar varios», casillas que se conservan
+  al cambiar de página o de filtros. El panel (botones de ícono; el nombre,
+  en el tooltip) ofrece Consultar, Cancelar, Revertir, Anular, Chequear,
+  Reasignar, Correo, Imp. factura, PDF, Bitácora y Chat; cada acción explica
+  por qué no se puede si no se puede y, con varios, se aplica a los que la
+  admiten: Consultar y Bitácora los muestran de a uno («‹ 2 de 5 ›»),
+  Cancelar, Revertir, Chequear y Correo los procesan en cola
+  (`LoteBoletosDialog`), Anular, Imp. factura, PDF y Chat los toman juntos, y
+  Reasignar, solo los de una misma venta. Columnas ordenables,
+  redimensionables y ocultables (se recuerdan en el navegador). `?id=` abre
+  ese boleto (enlaces del chat).
   Contenido angosto: tarjetas.
 -->
 <template>
@@ -22,8 +30,8 @@
         ><template #icon><icon name="filter-alt-off-outline" class="mr-1" /></template
       ></Button>
     </div>
-    <!-- Filtros: el calendario sin días (la fecha, vacía al entrar, es el día de las salidas cuyos boletos se ven; la hora y las rutas de la leyenda acotan el buscador de la salida). -->
-    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="false" :empresas="false" :dias="false" extra-en-linea vaciable>
+    <!-- Filtros: el calendario sin días (la fecha y la hora van en un solo selector, que se aplica con «Aceptar»; vacío al entrar, son los boletos de cualquier día; la ruta de la leyenda y sus horarios acotan las salidas y los boletos). -->
+    <CalendarioSalidas v-model:sin-fecha="sinFecha" :grilla="false" :empresas="false" :dias="false" extra-en-linea vaciable fecha-y-hora :reestablecer="false">
       <!-- Id, asiento y clase, en el lugar del buscador de salida. -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3" role="group" aria-label="Id, asiento y clase">
         <label class="filtro-campo">
@@ -45,23 +53,30 @@
           <button v-for="s in horarios" :key="s.id" type="button" class="chip" :class="{ 'chip-on': borrador.salida === s.id }" :aria-pressed="borrador.salida === s.id" v-tooltip.top="`Salida #${s.id}`" @click="elegirHorario(s.id)">{{ etiquetaHorario(s) }}</button>
         </div>
       </template>
-      <!-- Filas de abajo: el canal, los del usuario, los reasignados y la empresa (como los demás chips, sin colores). -->
+      <!-- Fila de abajo: los del usuario, los reasignados, los anulados, el canal y, tras un trazo, las empresas (casillas, «Todas» por defecto). -->
       <template #abajo>
-        <div class="flex w-full flex-col gap-3">
-          <div class="chips" role="group" aria-label="Mis boletos, estado y canal de venta">
-            <button type="button" class="chip" :class="{ 'chip-on': borrador.mios }" :aria-pressed="borrador.mios" v-tooltip.top="'Solo los que vendió usted'" @click="borrador.mios = !borrador.mios">Mis boletos</button>
-            <button type="button" class="chip" :class="{ 'chip-on': soloReasignados }" :aria-pressed="soloReasignados" v-tooltip.top="'Solo los reasignados'" @click="borrador.estados = soloReasignados ? [] : ['reasignado']">Reasignado</button>
-            <button type="button" class="chip" :class="{ 'chip-on': soloAnulados }" :aria-pressed="soloAnulados" v-tooltip.top="'Solo los anulados'" @click="borrador.estados = soloAnulados ? [] : ['anulado']">Anulados</button>
-            <button v-for="c in CANALES" :key="c.valor" type="button" class="chip" :class="{ 'chip-on': borrador.canales.includes(c.valor) }" :aria-pressed="borrador.canales.includes(c.valor)" @click="alternarCanal(c.valor)">{{ c.etiqueta }}</button>
-          </div>
-          <div v-if="(calendario.opciones?.empresas.length ?? 0) > 1" class="chips" role="group" aria-label="Empresa">
-            <button v-for="e in empresasFiltro" :key="e.id" type="button" class="chip" :class="{ 'chip-on': calendario.empresa === e.id }" :aria-pressed="calendario.empresa === e.id" @click="calendario.empresa = calendario.empresa === e.id ? null : e.id">{{ e.nombre }}</button>
-          </div>
+        <div class="flex w-full flex-wrap items-center gap-x-5 gap-y-2" role="group" aria-label="Mis boletos, estado, canal de venta y empresas">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm" v-tooltip.top="'Solo los que vendió usted'"><Checkbox v-model="borrador.mios" binary /> Mis boletos</label>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm" v-tooltip.top="'Solo los reasignados'"><Checkbox :model-value="estadoMarcado('reasignado')" binary @update:model-value="alternarEstado('reasignado')" /> Reasignado</label>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm" v-tooltip.top="'Solo los anulados'"><Checkbox :model-value="estadoMarcado('anulado')" binary @update:model-value="alternarEstado('anulado')" /> Anulados</label>
+          <label v-for="c in CANALES" :key="c.valor" class="inline-flex cursor-pointer items-center gap-1.5 text-sm"><Checkbox :model-value="borrador.canales.includes(c.valor)" binary @update:model-value="alternarCanal(c.valor)" /> {{ c.etiqueta }}</label>
+          <template v-if="(calendario.opciones?.empresas.length ?? 0) > 1">
+            <span class="filtros-separador" aria-hidden="true" />
+            <EmpresasCasillas v-model="calendario.empresaIds" :empresas="empresasFiltro" />
+          </template>
         </div>
       </template>
     </CalendarioSalidas>
-    <!-- Acciones sobre el boleto elegido (izquierda) y columnas (derecha) -->
-    <div class="acciones" role="toolbar" aria-label="Acciones del boleto elegido">
+    <!-- Selección de varios y acciones sobre lo elegido (izquierda), columnas (derecha) -->
+    <div class="acciones" role="toolbar" aria-label="Acciones de los boletos elegidos">
+      <!-- «Seleccionar varios»: casillas en la lista que se conservan al cambiar de página o de filtros; con ellas, el número de marcados y quitarlos todos (en el teléfono no cabe: la ✕ termina y los quita). -->
+      <div class="varios" role="group" aria-label="Selección de varios boletos">
+        <Button :severity="varios ? 'primary' : 'secondary'" :outlined="!varios" size="small" :aria-pressed="varios" :aria-label="varios ? 'Terminar la selección de varios' : 'Seleccionar varios'" v-tooltip.bottom="varios ? `Terminar la selección de varios\n${marcados.size === 1 ? '1 boleto marcado' : `${marcados.size} boletos marcados`}` : 'Seleccionar varios\nTambién de otras páginas: cada acción se aplica a los que la admiten'" @click="alternarVarios">
+          <icon :name="varios ? 'close' : 'library-add-check-outline'" />
+          <span v-if="varios" class="tabular-nums">{{ marcados.size }}</span>
+        </Button>
+        <Button v-if="varios && marcados.size" severity="secondary" text size="small" class="!hidden @xl:!inline-flex" aria-label="Quitar la selección" v-tooltip.bottom="'Quitar la selección'" @click="quitarMarcas"><template #icon><icon name="deselect" /></template></Button>
+      </div>
       <div class="acciones-izq">
         <!-- Teléfono: las acciones en un desplegable; desde 36rem, botones. -->
         <AccionesSelect class="@xl:!hidden" :acciones="accionesMenu" @ejecutar="ejecutar($event as AccionBoleto)" />
@@ -69,10 +84,10 @@
           <template v-for="(grupo, gi) in botones" :key="gi">
             <span v-if="gi > 0" class="acciones-separador" aria-hidden="true" />
             <template v-for="a in grupo" :key="a.accion">
-            <span v-if="estadoAcciones[a.accion].visible" v-tooltip.bottom="estadoAcciones[a.accion].motivo ?? a.ayuda">
+            <!-- Solo el ícono: el nombre de la acción, y debajo su ayuda o por qué no se puede, en el tooltip. -->
+            <span v-if="estadoAcciones[a.accion].visible" v-tooltip.bottom="ayudaDe(a)">
               <Button :severity="a.severidad ?? 'secondary'" :outlined="a.severidad === undefined" size="small" :disabled="!estadoAcciones[a.accion].habilitada || ocupado === a.accion" :loading="ocupado === a.accion" :aria-label="a.etiqueta" @click="ejecutar(a.accion)">
                 <icon :name="a.icono" />
-                <span class="hidden @xl:inline">{{ a.etiqueta }}</span>
                 <!-- Se intenta y, sin una autorización aprobada, se ofrece pedirla (ADR-040). -->
                 <icon v-if="estadoAcciones[a.accion].conAutorizacion" name="lock-outline" size=".85rem" class="opacity-70" />
               </Button>
@@ -88,11 +103,7 @@
 
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
-    <div v-if="datos" class="flex justify-end">
-      <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :mas-de="datos.totalExacto === false" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
-    </div>
-
-    <DataGrid :columns="columnasGrid" :rows="datos?.items ?? []" :row-key="(r) => String((r as BoletoFila).id)" :loading="cargando" :selected-keys="seleccion" density="compact" :card-fields="4" max-height="calc(100dvh - 14rem)" row-clickable resizable hideable :row-class="claseFila" @row-click="elegir($event as BoletoFila)" @sort="ordenar" @resize="redimensionar" @hide="ocultar">
+    <DataGrid :columns="columnasGrid" :rows="datos?.items ?? []" :row-key="(r) => String((r as BoletoFila).id)" :loading="cargando" :selected-keys="seleccion" density="compact" :card-fields="4" max-height="calc(100dvh - 14rem)" row-clickable :selectable="varios" resizable hideable :row-class="claseFila" @row-click="elegir($event as BoletoFila)" @toggle-row="(r, si) => marcar(r as BoletoFila, si)" @toggle-page="marcarPagina" @sort="ordenar" @resize="redimensionar" @hide="ocultar">
       <!-- El asiento se titula con su ícono solo (el nombre queda en el tooltip y en «Columnas»). -->
       <template #header="{ column }">
         <span v-if="column.key === 'asiento'" class="inline-flex" role="img" aria-label="Asiento" v-tooltip.top="'Asiento'"><icon name="airline-seat-recline-normal" /></span>
@@ -107,7 +118,9 @@
       <template #card="{ row }">
         <div class="tarjeta">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold">#{{ f(row).id }} · asiento {{ f(row).asiento }}</span>
+            <span class="flex items-center gap-2 font-semibold"
+              ><Checkbox v-if="varios" :model-value="marcados.has(f(row).id)" binary readonly :tabindex="-1" aria-hidden="true" class="pointer-events-none" />#{{ f(row).id }} · asiento {{ f(row).asiento }}</span
+            >
             <span class="estado" :class="`estado--${f(row).estado}`" :title="etiquetaEstado(f(row).estado).etiqueta">{{ inicialEstado(f(row).estado) }}</span>
           </div>
           <div class="truncate text-sm">{{ f(row).sube }} → {{ f(row).baja }}</div>
@@ -124,18 +137,24 @@
       </template>
     </DataGrid>
 
-    <div v-if="datos" class="flex justify-end">
+    <div v-if="datos" class="flex justify-center">
       <PaginadorLista :rows="pagina.porPagina" :first="(pagina.pagina - 1) * pagina.porPagina" :total-records="datos.total" :mas-de="datos.totalExacto === false" :rows-per-page-options="opciones?.porPagina ?? [10, 15, 25, 50, 100]" @page="paginar" />
     </div>
 
-    <ConsultarBoletoDialog :visible="dialogo === 'consultar'" :id="consultarId" @update:visible="cerrar" @ver="(id) => (consultarId = id)" @bitacora="bitacoraId = consultarId" />
-    <CancelarBoletoDialog :visible="dialogo === 'cancelar'" :boleto="elegido" @update:visible="cerrar" @listo="cargar" />
-    <RevertirBoletoDialog :visible="dialogo === 'revertir'" :boleto="elegido" @update:visible="cerrar" @listo="cargar" />
-    <ChequearBoletoDialog :visible="dialogo === 'chequear'" :boleto="elegido" @update:visible="cerrar" @listo="cargar" />
-    <CorreoBoletoDialog :visible="dialogo === 'correo'" :boleto="elegido" @update:visible="cerrar" />
-    <AnularBoletosDialog :visible="dialogo === 'anular'" :ids="elegido ? [elegido.id] : []" @update:visible="cerrar" @listo="cargar" />
-    <BitacoraDialog v-if="bitacoraId !== null" :visible="true" tipo="boleto" :id="bitacoraId" @update:visible="(v: boolean) => !v && (bitacoraId = null)" />
-    <EnviarPorChatDialog :visible="dialogo === 'chat'" :referencias="elegido ? [{ tipo: 'BoletoAsiento', id: elegido.id }] : []" @update:visible="cerrar" />
+    <!-- Con varios, Consultar y Bitácora pasan de uno a otro; Cancelar, Revertir, Chequear y Correo van en cola. -->
+    <ConsultarBoletoDialog :visible="dialogo === 'consultar'" :id="consultarId" @update:visible="cerrar" @ver="(id) => (consultarId = id)" @bitacora="bitacoraId = consultarId">
+      <template v-if="colaConsulta && colaConsulta.ids.length > 1" #pie><NavegadorCola :posicion="colaConsulta.i" :total="colaConsulta.ids.length" @mover="(d) => (consultarId = moverCola(colaConsulta!, d))" /></template>
+    </ConsultarBoletoDialog>
+    <CancelarBoletoDialog :visible="dialogo === 'cancelar'" :boleto="enDialogo" @update:visible="cerrar" @listo="alTerminar" />
+    <RevertirBoletoDialog :visible="dialogo === 'revertir'" :boleto="enDialogo" @update:visible="cerrar" @listo="alTerminar" />
+    <ChequearBoletoDialog :visible="dialogo === 'chequear'" :boleto="enDialogo" @update:visible="cerrar" @listo="alTerminar" />
+    <CorreoBoletoDialog :visible="dialogo === 'correo'" :boleto="enDialogo" @update:visible="cerrar" />
+    <LoteBoletosDialog :visible="dialogo === 'lote'" :accion="lote?.accion ?? 'cancelar'" :boletos="lote?.boletos ?? []" @update:visible="cerrar" @listo="alTerminar" />
+    <AnularBoletosDialog :visible="dialogo === 'anular'" :ids="paraDialogo" @update:visible="cerrar" @listo="alTerminar" />
+    <BitacoraDialog v-if="bitacoraId !== null" :visible="true" tipo="boleto" :id="bitacoraId" @update:visible="(v: boolean) => !v && cerrarBitacora()">
+      <template v-if="colaBitacora && colaBitacora.ids.length > 1" #pie><NavegadorCola :posicion="colaBitacora.i" :total="colaBitacora.ids.length" @mover="(d) => (bitacoraId = moverCola(colaBitacora!, d))" /></template>
+    </BitacoraDialog>
+    <EnviarPorChatDialog :visible="dialogo === 'chat'" :referencias="paraDialogo.map((id) => ({ tipo: 'BoletoAsiento', id }))" @update:visible="cerrar" />
   </div>
 </template>
 
@@ -144,7 +163,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRaw,
 import { useRoute, useRouter } from "vue-router";
 import { claveDeUsuario } from "@/core/auth/alcanceSesion";
 import { fetchBoletosListado, fetchOpcionesBoletos } from "@/core/boleto/api";
-import { CANALES, aQuery, alternarOrden, disponibilidad, documentoTexto, etiquetaEstado, filtroInicial, paginaInicial, type AccionBoleto, type FiltroBoletos, type Pagina } from "@/core/boleto/listado";
+import { CANALES, aQuery, alternarOrden, disponibilidadVarios, documentoTexto, etiquetaEstado, filtroInicial, paginaInicial, type AccionBoleto, type FiltroBoletos, type Pagina } from "@/core/boleto/listado";
+import type { AccionLote } from "@/core/boleto/lote";
 import type { CanalVenta, EstadoBoleto, TipoDocumento } from "@/core/boleto/types";
 import type { BoletoFila, OpcionesBoletos, OrdenBoletos, PaginaBoletos } from "@/core/boleto/types";
 import { HttpError } from "@/core/http";
@@ -158,15 +178,19 @@ import { descargarBoletoPdf } from "@/shared/boleto/pdf";
 import EnviarPorChatDialog from "@/shared/chat/EnviarPorChatDialog.vue";
 import { anunciarEnPantalla } from "@/shared/chat/integracion";
 import DataGrid from "@/shared/data-grid/DataGrid.vue";
+import EmpresasCasillas from "@/shared/empresa/EmpresasCasillas.vue";
 import GridText from "@/shared/data-grid/GridText.vue";
 import CalendarioSalidas from "@/shared/salida-calendario/CalendarioSalidas.vue";
 import { useCalendarioSalidasStore } from "@/shared/salida-calendario/store";
+import { ESTADOS_CALENDARIO } from "@/core/salida/calendario";
 import type { GridColumn } from "@/shared/data-grid/types";
 import CancelarBoletoDialog from "@/shared/boleto/CancelarBoletoDialog.vue";
 import RevertirBoletoDialog from "./RevertirBoletoDialog.vue";
 import ChequearBoletoDialog from "./ChequearBoletoDialog.vue";
 import ConsultarBoletoDialog from "./ConsultarBoletoDialog.vue";
 import CorreoBoletoDialog from "./CorreoBoletoDialog.vue";
+import LoteBoletosDialog from "./LoteBoletosDialog.vue";
+import NavegadorCola from "./NavegadorCola.vue";
 
 interface Columna extends GridColumn {
   /** Orden del backend al hacer clic en el título. */
@@ -231,6 +255,8 @@ const GRUPOS_BOTONES: AccionBoleto[][] = [
   ["reasignar", "anular", "cancelar", "revertir"],
 ];
 const botones = GRUPOS_BOTONES.map((grupo) => grupo.map((accion) => BOTONES.find((b) => b.accion === accion)!));
+/** El tooltip de cada botón: el nombre de la acción y, debajo, por qué no se puede (o a cuántos se aplica) o su ayuda. */
+const ayudaDe = (a: (typeof BOTONES)[number]) => `${a.etiqueta}\n${estadoAcciones.value[a.accion].motivo ?? a.ayuda}`;
 /** Las mismas acciones para el desplegable del teléfono. */
 const accionesMenu = computed(() =>
   botones.flat().filter((a) => estadoAcciones.value[a.accion].visible).map((a) => ({
@@ -246,7 +272,12 @@ const accionesMenu = computed(() =>
 
 /** `.v2`: columnas renombradas y otras ocultas por defecto; lo guardado antes no aplica. */
 const PREFERENCIAS = "boletos.columnas.v2";
-type Dialogo = "consultar" | "cancelar" | "revertir" | "chequear" | "correo" | "anular" | "chat";
+type Dialogo = "consultar" | "cancelar" | "revertir" | "chequear" | "correo" | "anular" | "chat" | "lote";
+/** Los boletos que un diálogo muestra de a uno (Consultar, Bitácora), y cuál se ve. */
+interface Cola {
+  ids: number[];
+  i: number;
+}
 
 const route = useRoute();
 const router = useRouter();
@@ -259,7 +290,18 @@ const borrador = reactive<FiltroBoletos>(filtroInicial());
 const aplicado = ref<FiltroBoletos>(filtroInicial());
 const pagina = ref<Pagina>(paginaInicial());
 const elegido = ref<BoletoFila | null>(null);
+/** «Seleccionar varios»: casillas en la lista; los marcados (con sus datos) se conservan al cambiar de página o de filtros. */
+const varios = ref(false);
+const marcados = shallowRef<ReadonlyMap<number, BoletoFila>>(new Map());
 const dialogo = ref<Dialogo | null>(null);
+/** El boleto del diálogo de una acción sobre uno solo (Cancelar, Revertir, Chequear, Correo). */
+const enDialogo = shallowRef<BoletoFila | null>(null);
+/** Los ids que toman juntos Anular y Chat. */
+const paraDialogo = ref<number[]>([]);
+/** Cancelar, Revertir, Chequear o Correo sobre varios: la cola. */
+const lote = shallowRef<{ accion: AccionLote; boletos: BoletoFila[] } | null>(null);
+const colaConsulta = ref<Cola | null>(null);
+const colaBitacora = ref<Cola | null>(null);
 const consultarId = ref<number | null>(null);
 const bitacoraId = ref<number | null>(null);
 const ocupado = ref<AccionBoleto | null>(null);
@@ -310,16 +352,21 @@ function ocultar(key: string) {
 
 // —— Filtros ——
 const borradorModificado = computed(() => borrador.id !== null || borrador.asiento !== null || borrador.clase !== null || borrador.salida !== null || borrador.ruta !== null || borrador.canales.length > 0 || borrador.mios || borrador.estados.length > 0);
-const soloReasignados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "reasignado");
-const soloAnulados = computed(() => borrador.estados.length === 1 && borrador.estados[0] === "anulado");
+/** Los estados son casillas: cada uno suma o quita del filtro (vacío = todos). */
+const estadoMarcado = (e: EstadoBoleto) => borrador.estados.includes(e);
+function alternarEstado(e: EstadoBoleto) {
+  borrador.estados = estadoMarcado(e) ? borrador.estados.filter((x) => x !== e) : [...borrador.estados, e];
+}
 
 // La empresa sale de los controles del calendario (también acota las salidas del buscador).
 const calendario = useCalendarioSalidasStore();
+// El filtro de estados es de «Salidas» (comparte el store): aquí, el buscador de salidas vuelve a los de siempre.
+calendario.estados = [...ESTADOS_CALENDARIO];
 /** Al entrar, sin fecha: los boletos de cualquier día, los últimos creados primero. */
 const sinFecha = ref(true);
 watch(
-  () => calendario.empresa,
-  (e) => (borrador.empresa = e),
+  () => calendario.empresaIds,
+  (e) => (borrador.empresas = [...e]),
   { immediate: true },
 );
 // La ruta fijada en la leyenda filtra los boletos; sus horarios (los chips de abajo) filtran por salida.
@@ -386,7 +433,7 @@ function limpiar() {
 const ESPERA_TEXTO = 500;
 let espera: ReturnType<typeof setTimeout> | undefined;
 watch(
-  () => [borrador.salida, borrador.clase, borrador.empresa, borrador.canales.join(","), borrador.mios, borrador.estados.join(",")],
+  () => [borrador.salida, borrador.clase, borrador.empresas.join(","), borrador.canales.join(","), borrador.mios, borrador.estados.join(",")],
   () => {
     clearTimeout(espera);
     aplicar();
@@ -399,12 +446,11 @@ watch(
     espera = setTimeout(aplicar, ESPERA_TEXTO);
   },
 );
-// Otro día: la lista vuelve a la primera página y la salida elegida, si era de otro día, se suelta.
+// Otro día u otra hora: la lista vuelve a la primera página y la salida elegida se suelta (los horarios son del día y la hora vistos).
 watch(
-  () => [calendario.fecha, sinFecha.value],
+  () => [calendario.fecha, calendario.hora, sinFecha.value],
   () => {
     pagina.value = { ...pagina.value, pagina: 1 };
-    // Los horarios son del día visto: al cambiarlo, la salida elegida se suelta.
     borrador.salida = null;
   },
 );
@@ -415,8 +461,8 @@ function paginar(e: { page: number; rows: number }) {
 }
 
 // —— Datos ——
-/** La fecha del calendario es el día de las salidas (sus boletos en cualquier fecha de venta); sin ella, cualquier día. */
-const consulta = computed(() => aQuery({ ...aplicado.value, fecha: sinFecha.value ? null : calendario.fecha }, pagina.value));
+/** La fecha del calendario es el día de las salidas (sus boletos en cualquier fecha de venta), y con su hora, solo esa; sin fecha, cualquier día. */
+const consulta = computed(() => aQuery({ ...aplicado.value, fecha: sinFecha.value ? null : calendario.fecha, hora: sinFecha.value ? null : calendario.hora }, pagina.value));
 let pedido = 0;
 async function cargar() {
   const n = ++pedido;
@@ -426,8 +472,9 @@ async function cargar() {
     const r = await fetchBoletosListado(consulta.value);
     if (n !== pedido) return;
     datos.value = r;
-    // El elegido se refresca con sus datos nuevos (o se suelta si ya no está).
+    // El elegido se refresca con sus datos nuevos (o se suelta si ya no está); los marcados que vienen en la página, también (los demás siguen marcados).
     elegido.value = elegido.value ? (r.items.find((b) => b.id === elegido.value!.id) ?? null) : null;
+    if (r.items.some((b) => marcados.value.has(b.id))) marcados.value = new Map([...marcados.value].map(([id, b]) => [id, r.items.find((x) => x.id === id) ?? b]));
   } catch (e) {
     if (n === pedido) error.value = e instanceof HttpError && e.status === 403 ? "No tiene permiso para ver los boletos (boleto.ver)." : e instanceof Error ? e.message : String(e);
   } finally {
@@ -437,33 +484,87 @@ async function cargar() {
 watch(consulta, cargar);
 
 // —— Selección y acciones ——
-const seleccion = computed(() => new Set(elegido.value ? [String(elegido.value.id)] : []));
+/** A lo que se aplican las acciones: los marcados (con «Seleccionar varios») o el elegido. */
+const objetivo = computed<BoletoFila[]>(() => (varios.value ? [...marcados.value.values()] : elegido.value ? [elegido.value] : []));
+const seleccion = computed(() => new Set(objetivo.value.map((b) => String(b.id))));
 const claseFila = (r: unknown) => ({ "fila-liberada": ["anulado", "reasignado", "cancelado", "pospuesto"].includes((r as BoletoFila).estado) });
-const estadoAcciones = computed(() => disponibilidad(elegido.value, opciones.value?.puede ?? { cancelar: false, anular: false, reasignar: false, chequear: false }));
+const estadoAcciones = computed(() => disponibilidadVarios(objetivo.value, opciones.value?.puede ?? { cancelar: false, anular: false, reasignar: false, chequear: false }));
 
+/** Un clic elige el boleto (otra vez, lo suelta); con «Seleccionar varios», lo marca o lo desmarca. */
 function elegir(b: BoletoFila) {
-  elegido.value = elegido.value?.id === b.id ? null : b;
+  if (varios.value) marcar(b, !marcados.value.has(b.id));
+  else elegido.value = elegido.value?.id === b.id ? null : b;
+}
+function marcar(b: BoletoFila, si: boolean) {
+  const m = new Map(marcados.value);
+  if (si) m.set(b.id, b);
+  else m.delete(b.id);
+  marcados.value = m;
+}
+/** La casilla de la cabecera: marca o desmarca los de esta página (los de otras siguen como estaban). */
+function marcarPagina(si: boolean) {
+  const m = new Map(marcados.value);
+  for (const b of datos.value?.items ?? []) {
+    if (si) m.set(b.id, b);
+    else m.delete(b.id);
+  }
+  marcados.value = m;
+}
+const quitarMarcas = () => (marcados.value = new Map());
+/** Al entrar, el elegido queda marcado; al salir, si quedó uno solo, ese es el elegido. */
+function alternarVarios() {
+  if (varios.value) {
+    elegido.value = marcados.value.size === 1 ? [...marcados.value.values()][0]! : null;
+    quitarMarcas();
+  } else {
+    marcados.value = new Map(elegido.value ? [[elegido.value.id, elegido.value]] : []);
+    elegido.value = null;
+  }
+  varios.value = !varios.value;
 }
 
+/** Tras operar: la lista otra vez y los marcados de otras páginas, cada uno por su id (los de esta llegan con la lista). */
+async function alTerminar() {
+  await cargar();
+  const fuera = [...marcados.value.keys()].filter((id) => !datos.value?.items.some((b) => b.id === id));
+  if (!fuera.length) return;
+  const filas = await Promise.all(fuera.map((id) => fetchBoletosListado(aQuery({ ...filtroInicial(), id }, paginaInicial())).then((r) => r.items.find((b) => b.id === id) ?? null, () => null)));
+  marcados.value = new Map([...marcados.value].map(([id, b]) => [id, filas.find((x) => x?.id === id) ?? b]));
+}
+
+/** Pasa al anterior o al siguiente de una cola y devuelve su id. */
+function moverCola(cola: Cola, delta: number): number {
+  cola.i = Math.min(cola.ids.length - 1, Math.max(0, cola.i + delta));
+  return cola.ids[cola.i]!;
+}
+
+/** Cada acción va sobre los elegidos que la admiten (los demás se omiten, y se avisa). */
 async function ejecutar(accion: AccionBoleto) {
-  const b = elegido.value;
-  if (!b || !estadoAcciones.value[accion].habilitada) return;
+  const estado = estadoAcciones.value[accion];
+  if (!estado.habilitada) return;
+  const boletos = objetivo.value.filter((b) => estado.admiten.includes(b.id));
+  const ids = boletos.map((b) => b.id);
+  if (!ids.length) return;
+  const omitidos = objetivo.value.length - ids.length;
+  if (omitidos) notify.info(omitidos === 1 ? "Un boleto no lo admite y se omite." : `${omitidos} boletos no lo admiten y se omiten.`);
   switch (accion) {
     case "consultar":
-      consultarId.value = b.id;
+      colaConsulta.value = { ids, i: 0 };
+      consultarId.value = ids[0]!;
       dialogo.value = "consultar";
       break;
     case "bitacora":
-      bitacoraId.value = b.id;
+      colaBitacora.value = { ids, i: 0 };
+      bitacoraId.value = ids[0]!;
       break;
     case "reasignar":
-      await router.push({ name: "venta", query: { reasignar: String(b.id) } });
+      await router.push({ name: "venta", query: { reasignar: ids.join(",") } });
       break;
     case "factura":
       ocupado.value = "factura";
       try {
         const { reimprimirBoletos } = await import("@/shared/boleto/reimprimir");
-        await reimprimirBoletos([b.id]);
+        await reimprimirBoletos(ids);
       } catch (e) {
         notify.error(e instanceof Error ? e.message : "No se pudo reimprimir.");
       } finally {
@@ -471,23 +572,40 @@ async function ejecutar(accion: AccionBoleto) {
       }
       break;
     case "pdf":
+      // Uno tras otro: cada PDF es un archivo (cada fallo se avisa solo).
       ocupado.value = "pdf";
-      await descargarBoletoPdf(b.id);
+      for (const id of ids) await descargarBoletoPdf(id);
       ocupado.value = null;
       break;
-    default:
+    case "anular":
+    case "chat":
+      paraDialogo.value = ids;
       dialogo.value = accion;
+      break;
+    default:
+      if (boletos.length > 1) {
+        lote.value = { accion, boletos };
+        dialogo.value = "lote";
+      } else {
+        enDialogo.value = boletos[0]!;
+        dialogo.value = accion;
+      }
   }
 }
 
 function cerrar(visible: boolean) {
   if (visible) return;
   dialogo.value = null;
+  colaConsulta.value = null;
   if (route.query.id) void router.replace({ query: { ...route.query, id: undefined } });
 }
+function cerrarBitacora() {
+  bitacoraId.value = null;
+  colaBitacora.value = null;
+}
 
-// Con el chat encima, el boleto elegido se ofrece para adjuntar.
-anunciarEnPantalla(() => (elegido.value ? [{ tipo: "BoletoAsiento", id: elegido.value.id, etiqueta: `Boleto ${elegido.value.id} · asiento ${elegido.value.asiento} · ${elegido.value.sube} → ${elegido.value.baja}` }] : []));
+// Con el chat encima, los boletos elegidos se ofrecen para adjuntar.
+anunciarEnPantalla(() => objetivo.value.map((b) => ({ tipo: "BoletoAsiento", id: b.id, etiqueta: `Boleto ${b.id} · asiento ${b.asiento} · ${b.sube} → ${b.baja}` })));
 
 // —— Celdas ——
 /** Columnas con valor corto (alias, username) y el completo en el tooltip; null = se muestra `texto`. */
@@ -533,7 +651,7 @@ function texto(b: BoletoFila, key: string): string {
 function desdeRuta() {
   const id = Number(route.query.id);
   if (!Number.isInteger(id) || id <= 0) return false;
-  Object.assign(borrador, { ...filtroInicial(), empresa: calendario.empresa, id });
+  Object.assign(borrador, { ...filtroInicial(), empresas: [...calendario.empresaIds], id });
   calendario.fijada = null;
   aplicado.value = structuredClone(toRaw(borrador));
   consultarId.value = id;
@@ -619,6 +737,26 @@ onMounted(async () => {
 }
 .acciones-botones :deep(.p-button) {
   gap: 0.375rem;
+}
+.varios {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+.varios :deep(.p-button) {
+  gap: 0.375rem;
+}
+/* Antes de las empresas, el mismo trazo que separa los grupos de acciones. */
+.filtros-separador {
+  align-self: stretch;
+  width: 1px;
+  background: var(--p-surface-300);
+}
+/* Los títulos de las columnas, más marcados (el ordenado o filtrado conserva su color). */
+:deep(.dg-head .dg-cell:not(.is-sorted, .is-filtered)) {
+  color: var(--p-surface-700);
+  font-weight: 600;
 }
 /* Estado: inicial en un círculo del color del estado (fondo 100, letra 700), igual que en la venta. */
 .estado {

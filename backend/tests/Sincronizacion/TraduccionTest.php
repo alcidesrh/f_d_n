@@ -48,6 +48,17 @@ final class TraduccionTest extends TestCase
         $this->assertNull(Traduccion::tipoPagoBoleto(CanalVenta::ESTACION, null));
         // La página cobra con tarjeta: tarjeta de crédito, como la página vieja.
         $this->assertSame(Traduccion::TIPO_PAGO_TARJETA_CREDITO, Traduccion::tipoPagoBoleto(CanalVenta::WEB, null));
+        // La agencia cobra de su saldo: allá todo voucher de agencia va en efectivo.
+        $this->assertSame(Traduccion::TIPO_PAGO_EFECTIVO, Traduccion::tipoPagoBoleto(CanalVenta::AGENCIA, null));
+    }
+
+    public function testImportesDelLegadoEnCentavos(): void
+    {
+        $this->assertSame(185000, Traduccion::centavos("1850.00"));
+        $this->assertSame(50, Traduccion::centavos(".50"));
+        $this->assertSame(-1999, Traduccion::centavos("-19.99"));
+        $this->assertSame(0, Traduccion::centavos(null));
+        $this->assertSame("1850.00", Traduccion::quetzales(Traduccion::centavos("1850.00")));
     }
 
     public function testEncomienda(): void

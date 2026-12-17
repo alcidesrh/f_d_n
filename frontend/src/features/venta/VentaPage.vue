@@ -64,9 +64,7 @@
               </label>
             </div>
 
-            <div v-if="store.empresas.length > 1" class="chips" role="group" aria-label="Empresa">
-              <button v-for="e in store.empresas" :key="e.id" type="button" class="chip" :class="{ 'chip-on': store.empresaIds.includes(e.id) }" :aria-pressed="store.empresaIds.includes(e.id)" @click="alternarEmpresa(e.id)">{{ e.nombre }}</button>
-            </div>
+            <EmpresasCasillas v-if="store.empresas.length > 1" v-model="store.empresaIds" :empresas="store.empresas" />
             <div class="relative">
               <SalidasLista :salidas="salidasMostradas" :cargando="store.cargandoSalidas" :salida-id="store.salidaId" :puede-crear-tarifa="puedeCrearTarifa" :con-acciones="conAcciones" :etiqueta-dia="etiquetaDia" @dia="moverDia" @elegir="elegirSalida" @crear-tarifa="crearTarifa" @acciones="abrirAcciones" />
               <!-- Flota en el borde entre la cabecera de la tabla y las salidas. -->
@@ -227,6 +225,7 @@ import BusMapLegend, { type ItemLeyenda } from "@/shared/bus-map/BusMapLegend.vu
 import { conteosPorEstado } from "@/core/venta/modelo";
 import type { SalidaResumen } from "@/core/venta/types";
 import ClienteBuscador from "@/shared/cliente/ClienteBuscador.vue";
+import EmpresasCasillas from "@/shared/empresa/EmpresasCasillas.vue";
 import CobroDialog from "./CobroDialog.vue";
 import FacturacionFallidaDialog from "@/shared/facturacion/FacturacionFallidaDialog.vue";
 import SalidasLista from "./SalidasLista.vue";
@@ -310,10 +309,6 @@ function alMostrarCroquis() {
   bajarAlCroquis = false;
   const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   void nextTick(() => croquis.value?.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" }));
-}
-
-function alternarEmpresa(id: number) {
-  store.empresaIds = store.empresaIds.includes(id) ? store.empresaIds.filter((x) => x !== id) : [...store.empresaIds, id];
 }
 
 /** Hoy solo se ven las salidas que aún no han salido; cualquier otro día (o un rango), todas. */
@@ -565,34 +560,6 @@ const consecuenciaFallo = computed(() => {
 
 .filtro {
   position: relative;
-}
-/* Chips de empresa: las mismas medidas que en Boletos (features/boleto/BoletosPage.vue). */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-.chip {
-  border: 1px solid var(--p-surface-300);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--p-text-color);
-  padding: 0.125rem 0.625rem;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-/* Con el dedo, el área táctil mínima (docs/frontend/responsive.md). */
-@media (pointer: coarse) {
-  .chip {
-    min-height: var(--tap-min);
-  }
-}
-.chip-on {
-  border-color: var(--p-primary-color);
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
 }
 /* Móvil: menos aire vertical (paneles, etiquetas e inputs) sin achicar la letra. */
 @media (width < 48rem) {

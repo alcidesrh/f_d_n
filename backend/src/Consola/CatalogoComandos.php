@@ -154,9 +154,14 @@ final class CatalogoComandos
                 new ParametroComando('dia', 'Día', 'fecha', 'Por defecto, hoy.'),
                 new ParametroComando('--reparar', 'Reparar lo que no necesita decisión'),
             ], fijos: ['-v' => true]),
-            new ComandoAdministrable('app:sincronizacion:instalar-legado', $t, 'Legado', 'Instalar o quitar en el legado', 'Crea (o quita) en el SQL Server del legado las tablas sync_* y sus triggers, y copia la URL y la clave de FDN a su sync_config. Se puede repetir, mejor en horas de poca venta.', Riesgo::PELIGROSO, [
+            new ComandoAdministrable('app:sincronizacion:instalar-legado', $t, 'Legado', 'Instalar o quitar en el legado', 'Crea (o quita) en el SQL Server del legado las tablas sync_* y sus triggers, y copia la URL y la clave de FDN a su sync_config. Solo desde la principal, que queda registrada como tal (ADR-084). Se puede repetir.', Riesgo::PELIGROSO, [
                 new ParametroComando('--desinstalar', 'Quitar en vez de instalar'),
                 new ParametroComando('--si-falla', 'Si FDN no responde, el legado…', 'opcion', 'Solo cambia este ajuste (no instala).', opciones: ['permitir', 'bloquear']),
+                new ParametroComando('--tomar-principal', 'Pasar a ser la principal aunque el legado tenga otra'),
+            ]),
+            new ComandoAdministrable('app:sincronizacion:instancia', $t, 'Legado', 'Instancias de FDN', 'Las instancias de FDN que leen el legado, cada una con su cola (ADR-084): «lista» las muestra; «alta» empieza a leer desde esta (solo traer); «baja» deja de anotarle cambios a una y borra su cola.', Riesgo::CAMBIA, [
+                new ParametroComando('accion', 'lista | alta | baja', 'opcion', opciones: ['lista', 'alta', 'baja']),
+                new ParametroComando('nombre', 'Instancia', 'texto', 'Para baja; por defecto, esta.'),
             ]),
             new ComandoAdministrable('app:sincronizacion:borrar-precompras', $t, 'Legado', 'Borrar precompras anuladas', 'Borra aquí las precompras de la página vieja que el legado anuló. Sin «aplicar» solo cuenta.', Riesgo::PELIGROSO, [
                 new ParametroComando('--aplicar', 'Borrar (sin esto solo cuenta)'),

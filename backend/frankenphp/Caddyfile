@@ -166,6 +166,36 @@
 	}
 }
 
+# Frontend nuevo (web/, Svelte; `make web` lo compila en backend/public/web). Su dominio lo pone WEB_HOSTS
+# (compose); sin valor el bloque queda en un nombre que nadie usa. La API, GraphQL, Mercure y el mapa van al
+# backend en el mismo origen; /videos sale del frontend actual (frontend/public/videos); lo demás es la SPA
+# (index.html de respaldo, como el adaptador de web/).
+{$WEB_HOSTS:http://web-nueva.invalid} {
+	import comun
+
+	encode zstd br gzip
+
+	import mapas
+
+	@api path /api* /graphql* /schema.graphql /bundles* /contexts* /docs* /_profiler* /_wdt* /.well-known/mercure*
+	handle @api {
+		root * /app/public
+		vulcain
+		php_server
+	}
+
+	@videos path /videos/*
+	handle @videos {
+		reverse_proxy http://{$FRONTEND_UPSTREAM:frontend:9000}
+	}
+
+	handle {
+		root * /app/public/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+
 ganaderia.duckdns.org {
 	reverse_proxy ganaderia-web:80
 }

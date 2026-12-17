@@ -101,7 +101,16 @@ class VigilanteCambios implements ResetInterface
             $de = $e->getReasignadoDe();
             $dto = BoletoParaLegado::de($e, Uuid::v4()->toRfc4122(), $de === null ? null : self::legacyId($db, $de));
             if ($dto === null) {
-                // La salida se creó aquí: el legado no la tiene ni puede venderla.
+                // La salida se creó aquí: el legado no la tiene ni puede venderla. Pero lo de
+                // una agencia se cobra allá (ADR-087): sin boleto allá no habría cobro.
+                if ($e->getSalida()?->getLegacyId() === null && $e->getBoletoVenta()?->getCanal() === CanalVenta::AGENCIA) {
+                    throw new VentaRechazada(
+                        "Esta salida no está en el sistema anterior, donde se cobra el saldo de las agencias: la agencia no puede venderla por ahora.",
+                        "salida_sin_legado",
+                        409,
+                    );
+                }
+
                 continue;
             }
             $nuevos[] = [$e, $dto];
@@ -185,9 +194,11 @@ class VigilanteCambios implements ResetInterface
             $liberados[] = $legado;
         }
         $id = (int) $b->getId();
-        $this->despues[] = function () use ($db, $id, $legado, $estado, $b) {
+        // Si se anula con voucher de agencia, allá se devuelve lo mismo que aquí: su precio.
+        $reintegro = $b->getPrecio() === null ? null : (int) $b->getPrecio()->getAmount();
+        $this->despues[] = function () use ($db, $id, $legado, $estado, $b, $reintegro) {
             try {
-                $this->escritor->cambiarEstado($legado, $estado, null, "Cambio en FDN: " . $b->getEstado()->etiqueta() . ".");
+                $this->escritor->cambiarEstado($legado, $estado, null, "Cambio en FDN: " . $b->getEstado()->etiqueta() . ".", $reintegro);
             } catch (\Throwable $e) {
                 $this->logger->warning("Sincronización: el boleto {id} queda para el ciclo: {error}", ["id" => $id, "error" => $e->getMessage()]);
                 $this->encolar($db, "boleto", $id);

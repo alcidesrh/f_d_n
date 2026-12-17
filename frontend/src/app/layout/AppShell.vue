@@ -30,6 +30,7 @@
 
     <EstacionTrabajoDialog v-if="session.user" />
     <SolicitarAutorizacionDialog v-if="session.user" />
+    <AlertasAfectacionDialog v-if="session.user" />
     <SuplantacionAviso />
   </div>
 </template>
@@ -44,12 +45,16 @@ import { useAccesoStore } from '@/core/acceso/store'
 import { useUserMenusStore } from '@/core/navigation/userMenus'
 import { syncVueRoutes } from '@/app/routeSync'
 import { useChatStore } from '@/core/chat/store'
+import { activarPush, revisarPush } from '@/core/chat/push'
+import { esAppNativa } from '@/core/chat/pushNativo'
 import { useCorreoStore } from '@/core/correo/store'
 import { useCuentaStore } from '@/core/cuenta/store'
 import { useAutorizacionesStore } from '@/core/autorizacion/store'
+import { useAlertasAfectacionStore } from '@/core/afectacion/alertas'
 import { useMetadataStore } from '@/core/metadata/sincronizacion'
 import { detenerActividad, iniciarActividad } from '@/core/actividad/captura'
 import EstacionTrabajoDialog from '@/features/acceso/EstacionTrabajoDialog.vue'
+import AlertasAfectacionDialog from '@/features/afectacion/AlertasAfectacionDialog.vue'
 import ChatAviso from '@/features/chat/ChatAviso.vue'
 import { useVentanaChat } from '@/features/chat/ventana'
 import SolicitarAutorizacionDialog from '@/shared/autorizacion/SolicitarAutorizacionDialog.vue'
@@ -74,6 +79,9 @@ const cuenta = useCuentaStore()
 const metadata = useMetadataStore()
 const ventana = useVentanaChat()
 const autorizaciones = useAutorizacionesStore()
+const alertas = useAlertasAfectacionStore()
+/** Quien atiende afectaciones (o a los pilotos) recibe sus alertas (ADR-085). */
+const ATIENDE_AFECTACIONES = ['piloto.logistica', 'piloto.administracion', 'afectacion.flota', 'afectacion.informatica', 'afectacion.insumos', 'afectacion.instalaciones', 'afectacion.supervisar']
 
 // La ventana del chat (conversación, redactor, correo…) se baja al abrirla.
 const ChatVentana = defineAsyncComponent(() => import('@/features/chat/ChatVentana.vue'))
@@ -111,6 +119,16 @@ const dejarDeEscuchar = acceso.suscribir(() => {
 const alVolver = () => document.visibilityState === 'visible' && session.user && void acceso.cargar()
 document.addEventListener('visibilitychange', alVolver)
 
+/**
+ * En la app del teléfono (no en el navegador) las notificaciones se piden al entrar,
+ * una vez, como en las de pilotos y agencias; en el navegador siguen en Mi cuenta.
+ */
+async function asegurarPush() {
+  if (!esAppNativa()) return
+  const estado = await revisarPush().catch(() => 'no-disponible' as const)
+  if (estado === 'apagadas') await activarPush().catch(() => undefined)
+}
+
 // Accesos, menús y chat del usuario: se cargan al entrar al shell y al cambiar de usuario.
 // La metadata del cliente (ADR-036) se escucha mientras hay sesión.
 watch(
@@ -120,12 +138,14 @@ watch(
     correo.detener()
     metadata.detener()
     detenerActividad()
+    alertas.limpiar()
     if (!user) {
       cuenta.limpiar()
       acceso.limpiar()
       return userMenus.clear()
     }
     void acceso.cargar().then(async () => {
+      if (acceso.puede(ATIENDE_AFECTACIONES)) alertas.iniciar()
       await sincronizarRutas()
       await userMenus.load()
     })
@@ -134,7 +154,7 @@ watch(
     // Suplantando con el chat bloqueado, ni el chat ni el correo del usuario se abren.
     void (session.suplantando ? acceso.asegurar() : Promise.resolve(null)).then((a) => {
       if (a?.suplantacion?.chat === 'bloquear') return
-      void chat.iniciar()
+      void chat.iniciar().then(asegurarPush)
       void correo.iniciar()
     })
     metadata.iniciar()
@@ -148,7 +168,13 @@ watch(
   () => cuenta.cuenta,
   (c) => c && apariencia.recibirDeLaCuenta(c.apariencia),
 )
+// El centinela avisa por el canal del sistema: llegó un aviso, puede ser una alerta nueva.
+watch(
+  () => chat.noLeidosAvisosSistema,
+  (n, antes) => n > antes && alertas.activa && void alertas.cargar(),
+)
 onBeforeUnmount(() => {
+  alertas.detener()
   chat.detener()
   correo.detener()
   metadata.detener()

@@ -133,6 +133,13 @@ class ManualEntrada
         return $this->visible;
     }
 
+    public function setVisible(bool $visible): static
+    {
+        $this->visible = $visible;
+
+        return $this;
+    }
+
     public function getPosicion(): int
     {
         return $this->posicion;

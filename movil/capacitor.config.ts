@@ -11,15 +11,34 @@ import type { CapacitorConfig } from '@capacitor/cli'
  */
 const url = (process.env.FDN_APP_URL ?? 'https://fdn2.duckdns.org').replace(/\/$/, '')
 
+/**
+ * `FDN_APP=piloto` arma la app de pilotos (ADR-085): otro paquete, otro nombre,
+ * abre en `/piloto` y agrega a su User-Agent la marca `FDN-Piloto/1`. Con esa marca
+ * el backend deja entrar solo a pilotos, y a los pilotos solo con ella
+ * (`App\Piloto\ReglasAccesoPiloto`). El paquete nativo lo elige Gradle con
+ * `-PfdnApp=piloto` (`android/app/build.gradle`): las dos opciones van juntas.
+ */
+const piloto = process.env.FDN_APP === 'piloto'
+
+/**
+ * `FDN_APP=agencia` arma la app de agencias (ADR-086): paquete
+ * `gt.fuentesdelnorte.agencia`, abre en `/agencia` y agrega `FDN-Agencia/1`. Con
+ * esa marca el backend deja entrar solo a usuarios de una agencia
+ * (`App\Agencia\ReglasAccesoAgencia`); ellos pueden seguir usando la web. En
+ * Gradle va con `-PfdnApp=agencia`.
+ */
+const agencia = process.env.FDN_APP === 'agencia'
+
 const config: CapacitorConfig = {
-  appId: 'gt.fuentesdelnorte.personal',
-  appName: 'Fuentes del Norte',
+  appId: piloto ? 'gt.fuentesdelnorte.piloto' : agencia ? 'gt.fuentesdelnorte.agencia' : 'gt.fuentesdelnorte.dashboard',
+  appName: piloto ? 'FDN Pilotos' : agencia ? 'FDN Agencias' : 'Fuentes del Norte',
+  ...(piloto ? { appendUserAgent: 'FDN-Piloto/1' } : agencia ? { appendUserAgent: 'FDN-Agencia/1' } : {}),
   // Solo lo que va dentro del APK: la pantalla de «sin conexión».
   webDir: 'www',
   server: {
     url,
-    // Como la PWA: la app abre en el chat.
-    appStartPath: '/chat',
+    // Como la PWA: la app del personal abre en el chat; la de pilotos y la de agencias, en su inicio.
+    appStartPath: piloto ? '/piloto' : agencia ? '/agencia' : '/chat',
     // El servidor no respondió: pantalla local con «Reintentar».
     errorPath: 'index.html',
     allowNavigation: [new URL(url).host],

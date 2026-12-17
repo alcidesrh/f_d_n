@@ -92,6 +92,14 @@ class TipoAfectacion extends Base
     #[ORM\Column(options: ["default" => true])]
     private bool $activo = true;
 
+    /**
+     * Las grave y urgente abiertas de este tipo interrumpen la sesión de
+     * quien las atiende con una alerta (y de quien se escala, si son
+     * urgentes), en cada inicio de sesión hasta resolverlas (ADR-085).
+     */
+    #[ORM\Column(options: ["default" => false])]
+    private bool $alertaModal = false;
+
     public function getCodigo(): string
     {
         return $this->codigo;
@@ -217,6 +225,18 @@ class TipoAfectacion extends Base
             }
         }
         $this->escalamiento = $codigos;
+
+        return $this;
+    }
+
+    public function isAlertaModal(): bool
+    {
+        return $this->alertaModal;
+    }
+
+    public function setAlertaModal(bool $alertaModal): static
+    {
+        $this->alertaModal = $alertaModal;
 
         return $this;
     }

@@ -69,6 +69,20 @@ final class TableroEnCacheTest extends TestCase
         $this->assertSame(3, $this->calculos);
     }
 
+    public function testVariasEmpresasTienenSuCopiaSinImportarElOrden(): void
+    {
+        $t = $this->tablero();
+
+        $t->leer(7, [3, 1]);
+        $t->leer(7, [1, 3, 3]);
+        $t->leer(7, [1]);
+        $t->leer(7, 1);
+
+        $this->assertSame(2, $this->calculos, "1-3 una vez; 1 (lista o número) otra");
+        $this->assertSame("tablero.7.1-3", TableroEnCache::clave(7, [3, 1]));
+        $this->assertSame("tablero.7.todas", TableroEnCache::clave(7, null));
+    }
+
     public function testLaTareaRehaceLoQueSeMiraYOlvidaLoDemas(): void
     {
         $t = $this->tablero();

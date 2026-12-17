@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="oklch(0.965 0.002 165.1)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FDN" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/pwa/apple-touch-icon.png" />
+    <title>Fuentes del Norte</title>
+    <script>
+      // Antes de pintar: claro u oscuro (lo de este equipo, si no el del sistema)
+      // y los rasgos de Mi cuenta → Apariencia (parámetros --ap-*).
+      ;(function () {
+        try {
+          var raiz = document.documentElement
+          var modo = localStorage.getItem('fdn:modo')
+          var oscuro = modo ? modo === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches
+          if (oscuro) raiz.classList.add('oscuro')
+          var css = JSON.parse(localStorage.getItem('fdn:apariencia-css') || '{}')
+          for (var nombre in css) if (/^--ap-[a-z-]+$/.test(nombre) && typeof css[nombre] === 'string') raiz.style.setProperty(nombre, css[nombre])
+        } catch (e) {}
+      })()
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

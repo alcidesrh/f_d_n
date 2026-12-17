@@ -1,6 +1,6 @@
 <!-- Tarjeta de una sección del tablero: título, qué responde y cómo se calcula (ayuda), acciones y contenido. `sinBorde`: sin tarjeta, para ir dentro de un contenedor que ya la tiene. -->
 <template>
-  <section class="tablero-panel" :class="{ 'sin-borde': sinBorde }" :aria-label="titulo">
+  <section class="p-1.5 md:p-12 lg:p-12 tablero-panel" :class="{ 'sin-borde': sinBorde }" :aria-label="titulo">
     <header class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <h2 class="flex items-center gap-1.5 text-sm font-semibold text-color">
@@ -40,7 +40,6 @@ defineProps<{ titulo: string; subtitulo?: string; ayuda?: string; icono?: string
 }
 .tablero > .tablero-panel {
   box-shadow: 0px 2px 28px var(--p-surface-200);
-  padding: 2rem;
 }
 .tablero-panel.sin-borde {
   background: none;

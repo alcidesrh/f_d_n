@@ -22,10 +22,11 @@ final class FiltroSalidas
 
     /**
      * @param list<EstadoSalida> $estados vacío = todos
+     * @param list<int> $empresas vacío = todas
      */
     public function __construct(
         public readonly array $estados,
-        public readonly ?int $empresa = null,
+        public readonly array $empresas = [],
         public readonly ?int $ruta = null,
         public readonly ?int $origen = null,
         public readonly ?int $destino = null,
@@ -51,7 +52,7 @@ final class FiltroSalidas
 
     /**
      * `estado` (lista separada por comas; vacío = todos; ausente = por defecto),
-     * `empresa`, `ruta`, `origen`, `destino` (puntas de la ruta), `bus`, `desde`/`hasta`
+     * `empresa` (una o varias separadas por comas), `ruta`, `origen`, `destino` (puntas de la ruta), `bus`, `desde`/`hasta`
      * (AAAA-MM-DD o AAAA-MM-DDTHH:MM), `hora` (HH:MM), `q` (texto), `orden` (proximas|fecha), `direccion`, `pagina`, `porPagina`.
      * Los valores inválidos se ignoran.
      *
@@ -70,7 +71,7 @@ final class FiltroSalidas
 
         return new self(
             estados: $estados,
-            empresa: self::id($q["empresa"] ?? null),
+            empresas: self::ids($q["empresa"] ?? null),
             ruta: self::id($q["ruta"] ?? null),
             origen: self::id($q["origen"] ?? null),
             destino: self::id($q["destino"] ?? null),
@@ -126,6 +127,12 @@ final class FiltroSalidas
     private static function id(mixed $v): ?int
     {
         return is_numeric($v) && (int) $v > 0 ? (int) $v : null;
+    }
+
+    /** @return list<int> los ids válidos de una lista separada por comas */
+    private static function ids(mixed $v): array
+    {
+        return is_scalar($v) ? array_values(array_unique(array_filter(array_map(static fn(string $p) => self::id(trim($p)), explode(",", (string) $v))))) : [];
     }
 
     private static function dia(mixed $v): ?\DateTimeImmutable

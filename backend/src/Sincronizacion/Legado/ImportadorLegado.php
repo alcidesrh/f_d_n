@@ -19,19 +19,24 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
  * Trae lo que cambió en el legado (ADR-042). Los triggers anotan en
- * `sync_cambio` del legado qué boleto, salida, factura o encomienda cambió;
- * aquí se vuelve a migrar su salida con el código de la migración (que no
- * duplica: busca por `legacy_id`) y se ponen al día los boletos que ya
+ * `sync_cola` del legado, una vez por instancia (ADR-084), qué boleto,
+ * salida, factura o encomienda cambió; aquí se lee solo la cola de esta
+ * instancia, se vuelve a migrar su salida con el código de la migración (que
+ * no duplica: busca por `legacy_id`) y se ponen al día los boletos que ya
  * estaban. Los clientes nuevos del legado se crean aquí con su id.
  *
- * Lo que escribió este sistema allá (`identificador_web` con `FDN:`) no se
- * trae: ya está aquí. Tampoco las precompras de la página vieja que el
- * legado anuló (`Mapeador::precompraAnulada`). Un solo proceso a la vez
- * (bloqueo consultivo).
+ * Lo que escribió la principal allá (`identificador_web` con `FDN:`) no se
+ * trae a la principal: ya está en ella. Una instancia «solo traer» sí lo
+ * trae, como cualquier boleto del legado. Tampoco se traen las precompras de
+ * la página vieja que el legado anuló (`Mapeador::precompraAnulada`). Un solo
+ * proceso a la vez (bloqueo consultivo).
  */
 class ImportadorLegado
 {
     private const BLOQUEO = 4204202;
+
+    /** Lo procesado de la cola que se borra por ciclo (`Instancias::LOTE_BORRADO`, como allá). */
+    private const LOTE_LIMPIEZA = Instancias::LOTE_BORRADO;
 
     /** Tras tantos intentos fallidos, el cambio se deja de reintentar. */
     public const MAX_INTENTOS = 20;
@@ -70,9 +75,9 @@ class ImportadorLegado
         }
         try {
             $cambios = $this->legado->filas(
-                "SELECT TOP " . max(1, $limite) . " id, tabla, registro_id FROM sync_cambio
-                  WHERE procesado IS NULL AND intentos < :max ORDER BY id",
-                ["max" => self::MAX_INTENTOS],
+                "SELECT TOP " . max(1, $limite) . " id, tabla, registro_id FROM sync_cola
+                  WHERE instancia = :yo AND procesado IS NULL AND intentos < :max ORDER BY id",
+                ["yo" => $this->legado->instancia, "max" => self::MAX_INTENTOS],
             );
             if ($cambios === []) {
                 return $resumen;
@@ -418,9 +423,12 @@ class ImportadorLegado
         if (!$this->legado->soloTraer && ($pendientes = $this->locales->pendientes()) > 0) {
             throw new \RuntimeException("Hay {$pendientes} clientes de aquí sin llevar al legado: no se trae nada hasta que pasen.");
         }
-        $deFdn = static fn(array $fila): bool => str_starts_with((string) ($fila["identificador_web"] ?? ""), Traduccion::PREFIJO);
+        // Lo de la principal, a una instancia que solo trae le llega como cualquier cosa del legado.
+        $deFdn = $this->legado->soloTraer
+            ? static fn(array $fila): bool => false
+            : static fn(array $fila): bool => str_starts_with((string) ($fila["identificador_web"] ?? ""), Traduccion::PREFIJO);
         $this->migrador->excluirBoletos(static fn(array $fila): bool => $deFdn($fila) || Mapeador::precompraAnulada($fila));
-        $this->encomiendas->deAqui($deFdn);
+        $this->encomiendas->deAqui($this->legado->soloTraer ? null : $deFdn);
         try {
             $trabajo();
         } finally {
@@ -430,7 +438,7 @@ class ImportadorLegado
     }
 
     /**
-     * @param list<int>          $cambios ids de `sync_cambio` del legado
+     * @param list<int>          $cambios ids de `sync_cola` del legado
      * @param array<string, int> $resumen
      */
     private function intentar(array $cambios, \Closure $trabajo, array &$resumen): void
@@ -443,8 +451,8 @@ class ImportadorLegado
             $this->logger->warning("Sincronización: no se trajo un cambio del legado: {error}", ["error" => $e->getMessage(), "exception" => $e]);
             $this->soltarConexiones();
             $this->legado->ejecutar(
-                "UPDATE sync_cambio SET intentos = intentos + 1, error = :error WHERE id IN (" . implode(",", array_map("intval", $cambios)) . ")",
-                ["error" => mb_substr($e->getMessage(), 0, 2000)],
+                "UPDATE sync_cola SET intentos = intentos + 1, error = :error WHERE instancia = :yo AND id IN (" . implode(",", array_map("intval", $cambios)) . ")",
+                ["error" => mb_substr($e->getMessage(), 0, 2000), "yo" => $this->legado->instancia],
             );
             $resumen["fallidos"]++;
         }
@@ -463,14 +471,20 @@ class ImportadorLegado
     private function marcar(array $cambios): void
     {
         if ($cambios !== []) {
-            $this->legado->ejecutar("UPDATE sync_cambio SET procesado = GETDATE(), error = NULL WHERE id IN (" . implode(",", array_map("intval", $cambios)) . ")");
+            $this->legado->ejecutar(
+                "UPDATE sync_cola SET procesado = GETDATE(), error = NULL WHERE instancia = :yo AND id IN (" . implode(",", array_map("intval", $cambios)) . ")",
+                ["yo" => $this->legado->instancia],
+            );
         }
     }
 
-    /** Lo procesado hace más de una semana sobra. */
+    /** Lo procesado hace más de una semana sobra; por lotes, para no bloquear la cola en que escriben los triggers. */
     private function limpiar(): void
     {
-        $this->legado->ejecutar("DELETE FROM sync_cambio WHERE procesado < DATEADD(day, -7, GETDATE())");
+        $this->legado->ejecutar(
+            "DELETE TOP (" . self::LOTE_LIMPIEZA . ") FROM sync_cola WHERE instancia = :yo AND procesado < DATEADD(day, -7, GETDATE())",
+            ["yo" => $this->legado->instancia],
+        );
     }
 
     /**

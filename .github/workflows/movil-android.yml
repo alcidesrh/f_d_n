@@ -17,8 +17,22 @@ permissions:
 
 jobs:
   apk:
-    name: APK de pruebas
+    # Tres APK del mismo proyecto (ADR-085, ADR-086): la del personal, la de pilotos y la de agencias.
+    name: APK de pruebas (${{ matrix.app }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: personal
+            paquete: gt.fuentesdelnorte.dashboard
+            artefacto: fdn-movil-debug
+          - app: piloto
+            paquete: gt.fuentesdelnorte.piloto
+            artefacto: fdn-piloto-debug
+          - app: agencia
+            paquete: gt.fuentesdelnorte.agencia
+            artefacto: fdn-agencia-debug
     defaults:
       run:
         working-directory: movil
@@ -38,6 +52,7 @@ jobs:
       - name: Sincronizar el proyecto Android
         env:
           FDN_APP_URL: ${{ inputs.url }}
+          FDN_APP: ${{ matrix.app }}
         run: |
           if [ -z "$FDN_APP_URL" ]; then unset FDN_APP_URL; fi
           npx cap sync android
@@ -46,16 +61,22 @@ jobs:
       - name: Configuración de Firebase
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          PAQUETE: ${{ matrix.paquete }}
         run: |
           if [ ! -f android/app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           fi
+          # Sin una app de Firebase con este paquete, Gradle no compila: se sigue sin notificaciones.
+          if [ -f android/app/google-services.json ] && ! jq -e --arg p "$PAQUETE" '.client[] | select(.client_info.android_client_info.package_name == $p)' android/app/google-services.json > /dev/null; then
+            echo "::warning::google-services.json no tiene la app $PAQUETE: APK sin notificaciones"
+            rm android/app/google-services.json
+          fi
           if [ -f android/app/google-services.json ]; then echo "Con notificaciones"; else echo "::warning::Sin google-services.json: APK sin notificaciones"; fi
       - name: Compilar
         working-directory: movil/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon -PfdnApp=${{ matrix.app }}
       - uses: actions/upload-artifact@v4
         with:
-          name: fdn-movil-debug
+          name: ${{ matrix.artefacto }}
           path: movil/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

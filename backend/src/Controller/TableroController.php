@@ -22,9 +22,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 /**
  * Tablero de gestión de la portada: venta, ocupación, rutas, demanda,
  * operación del día y alertas. Mismo permiso que los reportes de venta
- * (`reporte.ventas`): son las mismas cifras, resumidas. Un usuario con
- * empresa asignada solo ve la suya; sin ella, puede elegir una
- * (`?empresa=`) o mirar todas. `?dias=` 1, 7 (por defecto), 30 o 90. Las
+ * (`reporte.ventas`): son las mismas cifras, resumidas. Cada quien suma las
+ * empresas de su alcance que elija (`?empresas=1,3`; `?empresa=` sigue
+ * valiendo) o, sin elegir, todas las de su alcance. `?dias=` 1, 7 (por defecto), 30 o 90. Las
  * cifras salen de una copia que el worker rehace cada minuto (`TableroEnCache`).
  * Aparte, `/distribucion`: cómo se reparte lo vendido en un día o un rango.
  */
@@ -49,8 +49,9 @@ final class TableroController extends AbstractController
         } catch (\InvalidArgumentException $e) {
             return $this->json(["error" => $e->getMessage(), "codigo" => "periodo_invalido"], 400);
         }
-        // Alcance (ADR-039): el tablero es de una empresa entera (todas sus
-        // estaciones). Con varias, la pedida o la primera; con una, fija.
+        // Alcance (ADR-039): el tablero es de empresas enteras (todas sus
+        // estaciones). Se suman las pedidas (`?empresas=1,3`, o `?empresa=3`)
+        // que estén en su alcance; sin ninguna, todas las de su alcance.
         $todas = false;
         $empresas = [];
         foreach ($this->autorizacion->alcance(Capacidad::REPORTE_VENTAS)->ambitos() as $a) {
@@ -64,15 +65,40 @@ final class TableroController extends AbstractController
         if (!$todas && $empresas === []) {
             return $this->json(["error" => "El tablero es por empresa: su alcance es por estación.", "codigo" => "alcance"], 403);
         }
-        $pedida = $request->query->get("empresa");
-        $pedida = is_scalar($pedida) && ctype_digit((string) $pedida) ? (int) $pedida : null;
-        $empresa = $todas ? $pedida : (in_array($pedida, $empresas, true) ? $pedida : $empresas[0]);
+        $pedidas = self::pedidas($request);
+        if (!$todas) {
+            $pedidas = array_values(array_intersect($pedidas, $empresas));
+        }
+        // null = todas (sin límite); con alcance, sin pedidas, todas las suyas.
+        $elegidas = $pedidas !== [] ? $pedidas : ($todas ? null : $empresas);
 
         return $this->json([
-            "alcance" => ["empresa" => $empresa, "fija" => !$todas && count($empresas) === 1],
+            "alcance" => [
+                "empresa" => $elegidas !== null && count($elegidas) === 1 ? $elegidas[0] : null,
+                "elegidas" => $elegidas,
+                "fija" => !$todas && count($empresas) === 1,
+            ],
             "empresas" => $this->consulta->empresas($todas ? null : $empresas, soloActivas: true),
             "moneda" => ConsultaTablero::MONEDA,
-        ] + $this->copias->leer($periodo->dias, $empresa));
+        ] + $this->copias->leer($periodo->dias, $elegidas));
+    }
+
+    /**
+     * Las empresas pedidas: `?empresas=1,3` o la de antes, `?empresa=3`.
+     *
+     * @return list<int>
+     */
+    private static function pedidas(Request $request): array
+    {
+        $texto = $request->query->get("empresas") ?? $request->query->get("empresa");
+        if (!is_scalar($texto)) {
+            return [];
+        }
+        $ids = array_map("intval", array_filter(explode(",", (string) $texto), static fn(string $x) => ctype_digit(trim($x))));
+        $ids = array_values(array_unique(array_filter($ids, static fn(int $x) => $x > 0)));
+        sort($ids);
+
+        return $ids;
     }
 
     /**

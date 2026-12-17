@@ -24,7 +24,8 @@ export interface FiltroCalendario {
   dias: readonly string[];
   /** Vacío = todos. */
   estados: EstadoSalida[];
-  empresa: number | null;
+  /** Vacío = todas. */
+  empresas: number[];
   ruta: number | null;
   bus: number | null;
 }
@@ -51,7 +52,7 @@ export function diasQueCaben(ancho: number, columna: number): number {
 /** Query de `/gestion-salidas/calendario`: el rango de la ventana y el resto del filtro (estado vacío = todos). */
 export function aQueryCalendario(f: FiltroCalendario): string {
   const q = new URLSearchParams({ desde: f.dias[0]!, hasta: f.dias[f.dias.length - 1]!, estado: f.estados.join(",") });
-  if (f.empresa) q.set("empresa", String(f.empresa));
+  if (f.empresas.length) q.set("empresa", f.empresas.join(","));
   if (f.ruta) q.set("ruta", String(f.ruta));
   if (f.bus) q.set("bus", String(f.bus));
   return q.toString();
@@ -185,6 +186,26 @@ export function ahoraEn(ahora: Date): { dia: string; hora: string } {
 export function horaMinuto(iso: string | Date): string {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/**
+ * La hora que eligió el usuario en el selector de fecha y hora, o null si no
+ * la cambió (la mostrada, `null` = 00:00). El selector copia la hora del modelo
+ * al elegir un día: solo una hora distinta a la mostrada cuenta. Los minutos
+ * van de cinco en cinco (lo que se escribe a mano se redondea al más cercano).
+ */
+export function horaElegida(elegida: Date, mostrada: string | null): string | null {
+  const cinco = new Date(elegida);
+  cinco.setMinutes(Math.round(elegida.getMinutes() / 5) * 5, 0, 0);
+  const hora = horaMinuto(cinco);
+  return hora === (mostrada ?? "00:00") ? null : hora;
+}
+
+/** Un día (`AAAA-MM-DD`) con su hora (`HH:MM`, o 00:00 si no la hay) como fecha local. */
+export function diaConHora(dia: string, hora: string | null): Date {
+  const [a, m, d] = dia.split("-").map(Number);
+  const [h, mi] = (hora ?? "00:00").split(":").map(Number);
+  return new Date(a!, m! - 1, d!, h!, mi!);
 }
 
 /** Mueve la fecha `n` días. */

@@ -44,7 +44,7 @@
           <icon name="forum-outline" />
           <span v-if="sinLeer" class="header-chat__badge">{{ sinLeer > 99 ? "99+" : sinLeer }}</span>
         </button>
-        <!-- Campana: autorizaciones (ADR-040) y los avisos automáticos del chat (salidas, etc.), aparte de las conversaciones. -->
+        <!-- Campana: autorizaciones (ADR-040), los avisos automáticos del chat (salidas, etc.) y las afectaciones graves o urgentes que atiende (ADR-085), aparte de las conversaciones. -->
         <button type="button" class="icon-btn header-chat" :aria-label="pendientesCampana ? `Notificaciones, ${pendientesCampana} por atender` : 'Notificaciones'" aria-haspopup="true" aria-controls="menu-campana" v-tooltip.bottom="'Notificaciones'" @click="abrirCampana">
           <icon name="notifications-outline" />
           <span v-if="pendientesCampana" class="header-chat__badge">{{ pendientesCampana > 99 ? "99+" : pendientesCampana }}</span>
@@ -118,6 +118,7 @@ import { useCuentaStore } from "@/core/cuenta/store";
 import { pendientesDe } from "@/core/autorizacion/reglas";
 import { clavesDeRuta } from "@/core/ayuda/reglas";
 import { useAutorizacionesStore } from "@/core/autorizacion/store";
+import { useAlertasAfectacionStore } from "@/core/afectacion/alertas";
 import { useVentanaChat } from "@/features/chat/ventana";
 import ChatAvatar from "@/shared/chat/ChatAvatar.vue";
 import IndicadorSincronizacion from "./IndicadorSincronizacion.vue";
@@ -136,7 +137,10 @@ const sinLeer = computed(() => chat.noLeidosConversaciones + correo.noLeidos);
 const cuenta = useCuentaStore();
 const autorizaciones = useAutorizacionesStore();
 const autorizacionesPendientes = computed(() => pendientesDe(autorizaciones.resumen));
-const pendientesCampana = computed(() => autorizacionesPendientes.value + chat.noLeidosAvisosSistema);
+const alertas = useAlertasAfectacionStore();
+/** Las afectaciones graves o urgentes que atiende y siguen sin resolver (ADR-085). */
+const afectacionesPendientes = computed(() => alertas.alertas.length);
+const pendientesCampana = computed(() => autorizacionesPendientes.value + chat.noLeidosAvisosSistema + afectacionesPendientes.value);
 
 const menuCampana = ref<InstanceType<typeof Menu> | null>(null);
 function verAutorizaciones() {
@@ -145,16 +149,23 @@ function verAutorizaciones() {
 function verAvisos() {
   void router.push({ name: "chat", params: { canal: chat.canalAvisos ?? undefined } });
 }
+function verAfectaciones() {
+  void router.push({ name: "afectaciones", query: { vista: "abiertas" } });
+}
 const opcionesCampana = computed<MenuItem[]>(() => [
   { label: "Avisos del sistema", iconName: "campaign-outline", pendientes: chat.noLeidosAvisosSistema, visible: chat.canalAvisos !== null, command: verAvisos },
   { label: "Autorizaciones", iconName: "verified-user-outline", pendientes: autorizacionesPendientes.value, command: verAutorizaciones },
+  { label: "Afectaciones", iconName: "report-outline", pendientes: afectacionesPendientes.value, visible: afectacionesPendientes.value > 0, command: verAfectaciones },
 ]);
-/** Directo a lo único pendiente; con avisos y autorizaciones a la vez, se elige. */
+/** Directo a lo único pendiente; con más de una cosa pendiente a la vez, se elige. */
 function abrirCampana(evento: Event) {
-  const avisos = chat.noLeidosAvisosSistema;
-  if (avisos && autorizacionesPendientes.value) return menuCampana.value?.toggle(evento);
-  if (avisos) return verAvisos();
-  verAutorizaciones();
+  const conPendientes = [
+    { n: chat.noLeidosAvisosSistema, ir: verAvisos },
+    { n: autorizacionesPendientes.value, ir: verAutorizaciones },
+    { n: afectacionesPendientes.value, ir: verAfectaciones },
+  ].filter((o) => o.n > 0);
+  if (conPendientes.length > 1) return menuCampana.value?.toggle(evento);
+  (conPendientes[0]?.ir ?? verAutorizaciones)();
 }
 const pantalla = router.currentRoute;
 /** La entidad en las pantallas genéricas; si no, el nombre corto de la ruta. */
@@ -186,7 +197,7 @@ function formatClock(date: Date) {
   const hours12 = date.getHours() % 12 || 12;
   const seconds10 = Math.floor(date.getSeconds() / 10) * 10;
   const ampm = date.getHours() >= 12 ? "pm" : "am";
-  return `${pad(hours12)}:${pad(date.getMinutes())} <span class="text-[.8rem] font-bold">${pad(seconds10)}</span> ${ampm}`;
+  return `${pad(hours12)}:${pad(date.getMinutes())}<span class="text-[.8rem] font-bold">${pad(seconds10)}</span>${ampm}`;
 }
 const currentTime = ref(formatClock(new Date()));
 let clockTimer: ReturnType<typeof setInterval>;

@@ -63,7 +63,7 @@ final class FiltroBoletosTest extends TestCase
         $this->assertSame(15, $f->porPagina);
         $this->assertSame("fecha", $f->orden);
         $this->assertFalse($f->descendente);
-        $this->assertNull($f->empresa);
+        $this->assertSame([], $f->empresas);
         $this->assertNull($f->ruta);
         $this->assertFalse($f->mios);
     }
@@ -72,10 +72,16 @@ final class FiltroBoletosTest extends TestCase
     {
         $f = FiltroBoletos::desdeQuery(["empresa" => " 3 ", "ruta" => " 9 ", "mios" => "1"], self::hoy());
 
-        $this->assertSame(3, $f->empresa);
+        $this->assertSame([3], $f->empresas);
         $this->assertSame(9, $f->ruta);
         $this->assertTrue($f->mios);
         $this->assertFalse(FiltroBoletos::desdeQuery(["mios" => "0"], self::hoy())->mios);
+    }
+
+    public function testVariasEmpresas(): void
+    {
+        $this->assertSame([3, 5], FiltroBoletos::desdeQuery(["empresa" => "3, 5,3"], self::hoy())->empresas);
+        $this->assertSame("parametro_invalido", $this->codigo(["empresa" => "3,x"]));
     }
 
     public function testDiaDeLaSalida(): void
@@ -85,6 +91,19 @@ final class FiltroBoletosTest extends TestCase
         $this->assertSame("2026-10-09 00:00", $f->diaSalida->format("Y-m-d H:i"));
         $this->assertNull(FiltroBoletos::desdeQuery([], self::hoy())->diaSalida);
         $this->assertSame("fecha_invalida", $this->codigo(["fecha" => "09/10/2026"]));
+    }
+
+    public function testHoraDeLaSalidaVaConLaFecha(): void
+    {
+        $f = FiltroBoletos::desdeQuery(["fecha" => "2026-10-09", "hora" => "06:30"], self::hoy());
+
+        $this->assertSame("2026-10-09 06:30", $f->horaSalida->format("Y-m-d H:i"));
+        $this->assertNull(FiltroBoletos::desdeQuery(["fecha" => "2026-10-09"], self::hoy())->horaSalida);
+        // Sin fecha la hora no tiene día al que acotar; y debe ser HH:MM de verdad.
+        $this->assertSame("parametro_invalido", $this->codigo(["hora" => "06:30"]));
+        $this->assertSame("parametro_invalido", $this->codigo(["fecha" => "2026-10-09", "hora" => "6:30"]));
+        $this->assertSame("parametro_invalido", $this->codigo(["fecha" => "2026-10-09", "hora" => "24:00"]));
+        $this->assertSame("parametro_invalido", $this->codigo(["fecha" => "2026-10-09", "hora" => "06:300"]));
     }
 
     public function testCanalesDeVenta(): void

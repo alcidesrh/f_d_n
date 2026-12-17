@@ -5,8 +5,9 @@
 -->
 <template>
   <nav class="indice" aria-label="Índice del manual">
-    <p v-if="!filasVisibles.length" class="px-2 py-4 text-sm text-muted-color">
-      {{ visibles ? 'Nada coincide con la búsqueda.' : 'Todavía no hay temas.' }}
+    <!-- Sin entradas, ya lo dice la página: aquí solo la búsqueda sin resultados. -->
+    <p v-if="visibles && !filasVisibles.length" class="px-2 py-4 text-sm text-muted-color">
+      Nada coincide con la búsqueda.
     </p>
     <div
       v-for="f in filasVisibles"

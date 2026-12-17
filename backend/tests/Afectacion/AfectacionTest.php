@@ -7,6 +7,7 @@ namespace App\Tests\Afectacion;
 use App\Afectacion\AfectacionRechazada;
 use App\Entity\Afectacion;
 use App\Entity\Enum\EstadoAfectacion;
+use App\Entity\Enum\PrioridadAfectacion;
 use App\Entity\TipoAfectacion;
 use App\Entity\Usuario;
 use PHPUnit\Framework\TestCase;
@@ -98,5 +99,34 @@ final class AfectacionTest extends TestCase
         $a->resolver(null, null, new \DateTimeImmutable("2026-11-26 09:00"));
         $this->expectException(AfectacionRechazada::class);
         $a->editar("Otra cosa");
+    }
+
+    public function testLaUrgenciaDeQuienReportaRigeSobreLaDelTipo(): void
+    {
+        $tipo = (new TipoAfectacion())->setPrioridad(PrioridadAfectacion::GRAVE)->setIntervaloMinutos(240)->setEscalarTrasMinutos(1440);
+        $a = new Afectacion($tipo, "Frenos con ruido.", null, null, null, null, new \DateTimeImmutable("2026-12-13 08:00"));
+        self::assertSame(PrioridadAfectacion::GRAVE, $a->getPrioridad());
+        self::assertNull($a->getPrioridadPropia());
+        self::assertSame(240, $a->intervaloMinutos());
+        self::assertSame(1440, $a->escalarTrasMinutos());
+
+        $a->setPrioridad(PrioridadAfectacion::NORMAL);
+        self::assertSame(PrioridadAfectacion::NORMAL, $a->getPrioridad());
+        self::assertSame(PrioridadAfectacion::NORMAL->intervaloSugerido(), $a->intervaloMinutos());
+        self::assertSame(PrioridadAfectacion::NORMAL->escalarSugerido(), $a->escalarTrasMinutos());
+
+        // Urgente: escala desde el primer aviso.
+        $a->setPrioridad(PrioridadAfectacion::URGENTE);
+        self::assertSame(0, $a->escalarTrasMinutos());
+    }
+
+    public function testLasPartesSeLimpianYSinNingunaQuedanVacias(): void
+    {
+        $a = self::nueva();
+        self::assertSame([], $a->getPartes());
+        $a->setPartes(["  Frenos ", "Llantas", "Frenos", ""]);
+        self::assertSame(["Frenos", "Llantas"], $a->getPartes());
+        $a->setPartes([]);
+        self::assertSame([], $a->getPartes());
     }
 }

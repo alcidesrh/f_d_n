@@ -63,6 +63,8 @@ export const useManualEditorStore = defineStore('manual-editor', () => {
   const guardar = async (id: number, cambios: api.CambiosEntrada): Promise<EntradaDetalle | null> =>
     (await escribir(() => api.guardarEntrada(id, cambios)))?.entrada ?? null
 
+  const publicar = (id: number, visible: boolean) => escribir(() => api.publicar(id, visible))
+
   const eliminar = async (id: number): Promise<boolean> =>
     (await escribir(() => api.eliminarEntrada(id))) !== null
 
@@ -116,6 +118,7 @@ export const useManualEditorStore = defineStore('manual-editor', () => {
     cargar,
     crear,
     guardar,
+    publicar,
     eliminar,
     ordenar,
     cargarRecursos,

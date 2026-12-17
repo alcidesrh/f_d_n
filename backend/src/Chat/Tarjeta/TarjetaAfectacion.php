@@ -49,9 +49,9 @@ final class TarjetaAfectacion implements Tarjeta
             }
             $datos[(int) $a->getId()] = [
                 "titulo" => sprintf("Afectación #%d · %s", $a->getId(), $a->getEstado()->etiqueta()),
-                "descripcion" => sprintf("%s · %s · %s", $a->getTipo()->getNombre(), ReglasAfectacion::lugar($a), $a->getTipo()->getPrioridad()->etiqueta()),
+                "descripcion" => sprintf("%s · %s · %s", $a->getTipo()->getNombre(), ReglasAfectacion::lugar($a), $a->getPrioridad()->etiqueta()),
                 "estado" => $a->getEstado()->value,
-                "prioridad" => $a->getTipo()->getPrioridad()->value,
+                "prioridad" => $a->getPrioridad()->value,
                 "url" => "/afectaciones?id=" . $a->getId(),
             ];
         }

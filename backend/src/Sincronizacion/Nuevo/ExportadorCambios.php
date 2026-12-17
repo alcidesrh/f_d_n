@@ -88,7 +88,7 @@ class ExportadorCambios
     private function boleto(int $id): void
     {
         $b = $this->db->fetchAssociative(
-            "SELECT b.legacy_id, b.estado, b.cliente_id, a.numero, v.canal FROM boleto_asiento b
+            "SELECT b.legacy_id, b.estado, b.cliente_id, b.precio_monto, a.numero, v.canal FROM boleto_asiento b
                JOIN asiento a ON a.id = b.asiento_id
                LEFT JOIN boleto_venta v ON v.id = b.boleto_venta_id
               WHERE b.id = :id",
@@ -98,7 +98,13 @@ class ExportadorCambios
             return;
         }
         $estado = EstadoBoletoAsiento::from((string) $b["estado"]);
-        $this->escritor->cambiarEstado((string) $b["legacy_id"], Traduccion::estadoBoleto($estado), null, "Cambio en FDN: " . $estado->etiqueta() . ".");
+        $this->escritor->cambiarEstado(
+            (string) $b["legacy_id"],
+            Traduccion::estadoBoleto($estado),
+            null,
+            "Cambio en FDN: " . $estado->etiqueta() . ".",
+            $b["precio_monto"] === null ? null : (int) $b["precio_monto"],
+        );
         $this->escritor->pasajero((string) $b["legacy_id"], (int) $b["cliente_id"]);
         if ($b["canal"] === CanalVenta::WEB->value) {
             $this->escritor->boletoWeb((string) $b["legacy_id"], $id);

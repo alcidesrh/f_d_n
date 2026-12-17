@@ -19,6 +19,10 @@ export interface Afectacion {
   id: number
   tipo: { id: number; codigo: string; nombre: string; prioridad: PrioridadAfectacion; sujeto: SujetoAfectacion }
   estado: EstadoAfectacion
+  /** La que rige: la urgencia que le dio quien reportó (app del piloto, ADR-085) o la del tipo. */
+  prioridad: PrioridadAfectacion
+  /** Las partes del bus que marcó el piloto; vacío si no aplica. */
+  partes: string[]
   descripcion: string
   /** «Estación Central», «bus 120 (Estación Central)» o la empresa. */
   lugar: string
@@ -92,4 +96,18 @@ export interface CapacidadElegible {
   codigo: string
   nombre: string
   area: string
+}
+
+/** Una alerta que interrumpe la sesión hasta que se resuelve (`/api/afectaciones/alertas`, ADR-085). */
+export interface AlertaAfectacion {
+  id: number
+  /** El nombre del tipo. */
+  tipo: string
+  prioridad: Exclude<PrioridadAfectacion, 'normal'>
+  descripcion: string
+  partes: string[]
+  lugar: string
+  reportadaPor: string | null
+  /** ISO con zona */
+  creadaEn: string
 }

@@ -37,7 +37,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vu
 import { claveDeUsuario } from "@/core/auth/alcanceSesion";
 import { aDia } from "@/core/reporte/filtro";
 import { fetchDistribucion } from "@/core/tablero/api";
-import { elegirEmpresas } from "@/core/tablero/empresas";
+import { elegirEmpresas } from "@/core/empresa/casillas";
 import { dinero, numero, rango as rotuloRango } from "@/core/tablero/formato";
 import type { Porcion } from "@/core/tablero/porciones";
 import type { Canal, DistribucionVentas, TipoBoleto } from "@/core/tablero/types";

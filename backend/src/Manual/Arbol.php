@@ -6,8 +6,8 @@ namespace App\Manual;
 
 /**
  * Reglas del índice del manual (puro, ADR-083): qué entradas no ve quien
- * no edita (las ocultas y todo lo que cuelga de ellas) y el orden nuevo
- * que manda el editor.
+ * no edita (las ocultas y todo lo que cuelga de ellas), qué se publica con
+ * una entrada y el orden nuevo que manda el editor.
  */
 final class Arbol
 {
@@ -48,6 +48,44 @@ final class Arbol
         }
 
         return $resultado;
+    }
+
+    /**
+     * Lo que hay que publicar para que `$id` se vea: ella y los temas que la
+     * contienen (si alguno sigue en borrador, ella no se ve) y, con
+     * `$conContenido` (un tema), todo lo que cuelga de ella.
+     *
+     * @param array<int, ?int> $padres todas las entradas: id → padre
+     *
+     * @return list<int>
+     */
+    public static function aPublicar(array $padres, int $id, bool $conContenido): array
+    {
+        $ids = [$id => $id];
+        $actual = $padres[$id] ?? null;
+        while ($actual !== null && !isset($ids[$actual]) && count($ids) <= count($padres)) {
+            $ids[$actual] = $actual;
+            $actual = $padres[$actual] ?? null;
+        }
+        if ($conContenido) {
+            $hijos = [];
+            foreach ($padres as $hijo => $padre) {
+                if ($padre !== null) {
+                    $hijos[$padre][] = $hijo;
+                }
+            }
+            $pendientes = [$id];
+            while ($pendientes !== []) {
+                foreach ($hijos[array_pop($pendientes)] ?? [] as $hijo) {
+                    if (!isset($ids[$hijo])) {
+                        $ids[$hijo] = $hijo;
+                        $pendientes[] = $hijo;
+                    }
+                }
+            }
+        }
+
+        return array_values($ids);
     }
 
     /**

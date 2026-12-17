@@ -6,6 +6,7 @@ namespace App\Sincronizacion;
 
 use App\Sincronizacion\Legado\ConexionLegado;
 use App\Sincronizacion\Legado\InstaladorLegado;
+use App\Sincronizacion\Legado\Instancias;
 use App\Sincronizacion\Legado\PrecomprasAnuladas;
 use App\Sincronizacion\Nuevo\ExportadorCambios;
 use Doctrine\DBAL\ArrayParameterType;
@@ -19,7 +20,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * descartar cambios pendientes, qué hace el legado si FDN no responde).
  *
  * Lo del legado (`legado()`) va aparte: abre la conexión a SQL Server y
- * puede tardar o fallar sin dejar la pantalla vacía.
+ * puede tardar o fallar sin dejar la pantalla vacía. Ahí están también las
+ * instancias de FDN que leen el legado y lo que espera en la cola de cada una
+ * (ADR-084).
  */
 class AdministracionSincronizacion
 {
@@ -28,6 +31,7 @@ class AdministracionSincronizacion
         private readonly Interruptor $interruptor,
         private readonly ConexionLegado $legado,
         private readonly InstaladorLegado $instalador,
+        private readonly Instancias $instancias,
         private readonly PrecomprasAnuladas $precompras,
         #[Autowire(env: 'SINCRONIZACION_URL_FDN')] private readonly string $urlFdn = '',
         #[Autowire(env: 'SINCRONIZACION_CLAVE')] private readonly string $clave = '',
@@ -47,6 +51,8 @@ class AdministracionSincronizacion
             ...($instalada ? $this->interruptor->estado() : ['activo' => false, 'soloTraer' => $this->legado->soloTraer]),
             'configuracion' => [
                 'soloTraer' => $this->legado->soloTraer,
+                'instancia' => $this->legado->instancia,
+                'instanciaValida' => ConexionLegado::nombreValido($this->legado->instancia),
                 'urlFdn' => $this->urlFdn,
                 'claveConfigurada' => $this->clave !== '',
                 'usuarioLegado' => $this->usuarioLegado === null || $this->usuarioLegado === '' ? null : $this->usuarioLegado,
@@ -78,7 +84,16 @@ class AdministracionSincronizacion
                 return ['accesible' => true, 'instalado' => false, 'ms' => self::ms($inicio)];
             }
             $config = $this->legado->fila('SELECT activo, si_falla, fdn_url, CASE WHEN fdn_clave IS NULL THEN 0 ELSE 1 END AS clave FROM dbo.sync_config WHERE id = 1') ?? [];
-            $pendientes = $this->legado->fila('SELECT COUNT(*) AS total, SUM(CASE WHEN error IS NULL THEN 0 ELSE 1 END) AS con_error, MIN(creado) AS mas_viejo FROM dbo.sync_cambio WHERE procesado IS NULL') ?? [];
+            $version = $this->instancias->versionLegado();
+            $instancias = [];
+            if ($version >= Instancias::VERSION_ESQUEMA) {
+                $instancias = $this->instancias->lista();
+                $mia = array_values(array_filter($instancias, fn(array $i) => $i['nombre'] === $this->legado->instancia))[0] ?? null;
+                $pendientes = ['total' => $mia['pendientes'] ?? 0, 'con_error' => $mia['conError'] ?? 0, 'mas_viejo' => $mia['masViejo'] ?? null];
+            } else {
+                // Versión 1: una sola cola, de quien la lea.
+                $pendientes = $this->legado->fila("SELECT COUNT(*) AS total, SUM(CASE WHEN error IS NULL THEN 0 ELSE 1 END) AS con_error, CONVERT(varchar(19), MIN(creado), 126) AS mas_viejo FROM dbo.sync_cambio WHERE procesado IS NULL") ?? [];
+            }
             $triggers = (int) $this->legado->valor("SELECT COUNT(*) FROM sys.triggers WHERE name LIKE 'trg_sync_%'");
 
             return [
@@ -95,6 +110,11 @@ class AdministracionSincronizacion
                 'pendientes' => (int) ($pendientes['total'] ?? 0),
                 'pendientesConError' => (int) ($pendientes['con_error'] ?? 0),
                 'pendienteMasViejo' => isset($pendientes['mas_viejo']) ? (string) $pendientes['mas_viejo'] : null,
+                'version' => $version,
+                'versionCodigo' => Instancias::VERSION_ESQUEMA,
+                'principal' => $this->legado->principal(),
+                'instancia' => $this->legado->instancia,
+                'instancias' => $instancias,
                 'ms' => self::ms($inicio),
             ];
         } catch (\Throwable $e) {

@@ -14,7 +14,7 @@
         <button v-if="permisoAvisos === 'default'" type="button" class="icono tap-target" aria-label="Avisos del navegador" v-tooltip.bottom="'Avisarme aunque esté en otra pestaña'" @click="pedirAvisos">
           <icon name="notifications-active-outline" color="text-current" />
         </button>
-        <button type="button" class="icono tap-target" aria-label="Nuevo grupo" v-tooltip.bottom="'Nuevo grupo'" @click="grupo = true">
+        <button v-if="!appPiloto" type="button" class="icono tap-target" aria-label="Nuevo grupo" v-tooltip.bottom="'Nuevo grupo'" @click="grupo = true">
           <icon name="group-add-outline" color="text-current" />
         </button>
       </div>
@@ -81,12 +81,16 @@
 import { useChatStore } from "@/core/chat/store";
 import { coincide, fechaBandeja, ordenarBandeja } from "@/core/chat/modelo";
 import { notify } from "@/core/notify";
+import { esAppPiloto } from "@/core/piloto/app";
 import ChatAvatar from "@/shared/chat/ChatAvatar.vue";
 import BotonFijar from "./BotonFijar.vue";
 import NuevoGrupoDialog from "./NuevoGrupoDialog.vue";
 
 defineProps<{ activo: number | null }>();
 const emit = defineEmits<{ abrir: [canal: number] }>();
+
+/** En la app de pilotos (ADR-085) no se crean grupos. */
+const appPiloto = esAppPiloto();
 
 const AMBITOS = { administracion: "Administración", estacion: "Estación", agencia: "Agencia" } as const;
 const MAX_PERSONAS = 30;

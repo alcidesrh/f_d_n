@@ -22,6 +22,9 @@ services:
       # siempre le pasa un valor: el de abajo es inerte (un nombre que nadie usa, sin HTTPS, así que no pide
       # certificado). Con la variable vacía, Caddy no arranca; por eso va el `:-` aquí.
       PAGINA_PUBLICA_HOSTS: ${PAGINA_PUBLICA_HOSTS:-http://pagina-publica.invalid}
+      # Frontend nuevo (web/, bloque en backend/frankenphp/Caddyfile). Sin valor, el bloque queda inerte. Su
+      # dominio también tiene que estar en TRUSTED_HOSTS (Symfony rechaza el Host que no esté ahí).
+      WEB_HOSTS: ${WEB_HOSTS:-http://web-nueva.invalid}
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=${POSTGRES_CHARSET:-utf8}
       MERCURE_URL: ${CADDY_MERCURE_URL:-http://backend/.well-known/mercure}
       MERCURE_PUBLIC_URL: ${CADDY_MERCURE_PUBLIC_URL:-https://${SERVER_NAME:-localhost}:${HTTPS_PORT:-443}/.well-known/mercure}

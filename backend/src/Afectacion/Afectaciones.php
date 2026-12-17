@@ -12,6 +12,7 @@ use App\Entity\Afectacion;
 use App\Entity\Bus;
 use App\Entity\Empresa;
 use App\Entity\Enum\EstadoAfectacion;
+use App\Entity\Enum\PrioridadAfectacion;
 use App\Entity\Enum\SujetoAfectacion;
 use App\Entity\Estacion;
 use App\Entity\TipoAfectacion;
@@ -52,6 +53,29 @@ final class Afectaciones
      */
     public function reportar(Usuario $yo, array $datos): Afectacion
     {
+        return $this->crear($this->nueva($yo, $datos));
+    }
+
+    /**
+     * Como `reportar`, con la urgencia que le da quien reporta (rige el ritmo
+     * de esa prioridad, no el del tipo) y las partes del bus marcadas. La
+     * usa la app de pilotos (ADR-085).
+     *
+     * @param array<string, mixed> $datos
+     * @param list<string>         $partes
+     */
+    public function reportarConUrgencia(Usuario $yo, array $datos, PrioridadAfectacion $prioridad, array $partes = []): Afectacion
+    {
+        $a = $this->nueva($yo, $datos);
+        $a->setPrioridad($prioridad);
+        $a->setPartes($partes);
+
+        return $this->crear($a);
+    }
+
+    /** @param array<string, mixed> $datos */
+    private function nueva(Usuario $yo, array $datos): Afectacion
+    {
         $tipo = $this->em->find(TipoAfectacion::class, self::id($datos["tipo"] ?? null) ?? 0);
         if ($tipo === null || !$tipo->isActivo()) {
             throw new AfectacionRechazada("Elija un tipo de afectación.", "falta_tipo");
@@ -62,9 +86,7 @@ final class Afectaciones
         if (!ReglasAfectacion::alcanza($permisos, [$tipo->getOwner()], $dimensiones, $empresa?->getId(), $estacion?->getId())) {
             throw new AfectacionRechazada(sprintf("No puede reportar «%s» ahí.", $tipo->getNombre()), "sin_permiso", 403);
         }
-        $a = new Afectacion($tipo, (string) ($datos["descripcion"] ?? ""), $empresa, $estacion, $bus, $yo, $this->ahora());
-
-        return $this->crear($a);
+        return new Afectacion($tipo, (string) ($datos["descripcion"] ?? ""), $empresa, $estacion, $bus, $yo, $this->ahora());
     }
 
     /**

@@ -1,0 +1,127 @@
+/* Los asientos del croquis y de su leyenda: se comparten. */
+.asiento {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 0.45rem 0.45rem 0.3rem 0.3rem;
+  border: 1.5px solid var(--linea-2);
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: calc(var(--celda) * 0.46);
+  font-weight: 700;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    transform 120ms;
+  /* El respaldo: una franja arriba. */
+  box-shadow: inset 0 3px 0 var(--respaldo, var(--linea));
+}
+.asiento .letrero {
+  margin-top: 2px;
+}
+/* Clase B: una muesca en la esquina. */
+.clase-b::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.55;
+}
+button.asiento:not(:disabled):hover {
+  border-color: var(--jade);
+}
+button.asiento:not(:disabled):active {
+  transform: scale(0.94);
+}
+.t-seleccionado {
+  background: var(--jade);
+  border-color: var(--jade);
+  color: var(--sobre-jade);
+  --respaldo: oklch(0 0 0 / 0.18);
+}
+.t-ocupado {
+  background: var(--canal-estacion-suave);
+  border-color: transparent;
+  color: var(--canal-estacion);
+  --respaldo: color-mix(in srgb, var(--canal-estacion) 35%, transparent);
+}
+.t-ocupado-web {
+  background: var(--canal-web-suave);
+  border-color: transparent;
+  color: var(--canal-web);
+  --respaldo: color-mix(in srgb, var(--canal-web) 35%, transparent);
+}
+.t-ocupado-agencia {
+  background: var(--canal-agencia-suave);
+  border-color: transparent;
+  color: var(--canal-agencia);
+  --respaldo: color-mix(in srgb, var(--canal-agencia) 35%, transparent);
+}
+/* Sin cobro: rayado sobre el color de estación. */
+.t-cortesia,
+.t-voucher {
+  border-color: transparent;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--canal-estacion-suave) 0 5px,
+    var(--papel) 5px 9px
+  );
+  color: var(--canal-estacion);
+}
+.t-voucher {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--realce) 0 5px,
+    var(--papel) 5px 9px
+  );
+  color: var(--tinta-2);
+}
+/* Apartado en la página: aún no es venta. */
+.t-reservado {
+  border: 1.5px dashed var(--preventa);
+  color: var(--preventa);
+  background: transparent;
+}
+.t-bloqueado {
+  background: var(--realce);
+  border-color: transparent;
+  color: var(--tinta-3);
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.t-recomendado {
+  border-color: var(--jade);
+}
+/*
+ * Libre que conviene vender (un tramo que no se solapa con el del vecino):
+ * va y viene entre libre y «seleccionado», todos al mismo compás (el desfase
+ * lo pone el croquis). No se apaga con menos movimiento ni con «Animaciones»:
+ * es una señal pedida a propósito, como en el frontend anterior.
+ */
+.parpadeo-recomendado {
+  animation: latido 1s ease-in-out infinite;
+}
+@keyframes latido {
+  0%,
+  30%,
+  100% {
+    background: var(--papel);
+    border-color: var(--jade);
+    color: var(--tinta);
+    box-shadow: inset 0 3px 0 var(--linea);
+  }
+  50%,
+  80% {
+    background: var(--jade);
+    border-color: var(--jade);
+    color: var(--sobre-jade);
+    box-shadow: inset 0 3px 0 oklch(0 0 0 / 0.18);
+  }
+}
+button.asiento:disabled {
+  cursor: default;
+}

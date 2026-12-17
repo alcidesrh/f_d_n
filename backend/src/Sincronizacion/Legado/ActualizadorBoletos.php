@@ -23,7 +23,8 @@ use Doctrine\DBAL\Connection;
  * factura las lleva este sistema.
  * De él solo se trae lo que el legado todavía le hace (chequearlo, ponerlo
  * en tránsito, cancelarlo o revertirlo); si llegara otra cosa, no se aplica
- * y la conciliación la muestra como estado distinto.
+ * y la conciliación la muestra como estado distinto. En una instancia «solo
+ * traer» (ADR-084) nada es de aquí: lo de la principal se trae entero.
  *
  * Escribe con DBAL (no vuelve al legado) y anota cada cambio en la bitácora
  * del boleto con `detalle.legado`. Una precompra de la página vieja que el
@@ -83,8 +84,9 @@ class ActualizadorBoletos
         $ventas = [];
         foreach ($this->filasLegado(array_keys($aqui)) as $old) {
             $b = $aqui[(string) $old["id"]];
-            if (str_starts_with((string) ($old["identificador_web"] ?? ""), Traduccion::PREFIJO)) {
+            if (!$this->legado->soloTraer && str_starts_with((string) ($old["identificador_web"] ?? ""), Traduccion::PREFIJO)) {
                 // Vendido aquí: su venta, su factura y su reasignación no vienen del legado.
+                // (A una instancia que solo trae, lo vendido en la principal le llega como lo del legado.)
                 if ($this->db->transactional(fn(): bool => $this->estado($old, $b, self::NO_DESDE_EL_LEGADO))) {
                     $contadores["boleto_actualizado"]++;
                 }

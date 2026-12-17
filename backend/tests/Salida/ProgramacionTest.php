@@ -158,6 +158,12 @@ final class ProgramacionTest extends TestCase
         $this->assertSame([EstadoSalida::INICIADA, EstadoSalida::ABORDANDO, EstadoSalida::PROGRAMADA], $f->estados);
         $this->assertSame(FiltroSalidas::PROXIMAS, $f->orden);
         $this->assertSame(25, $f->porPagina);
+        $this->assertSame([], $f->empresas, "sin empresa, todas");
+    }
+
+    public function testFiltroLeeVariasEmpresas(): void
+    {
+        $this->assertSame([3, 5], FiltroSalidas::desdeQuery(["empresa" => "3, 5,x,3,0"])->empresas, "sin repetir y sin lo inválido");
     }
 
     public function testFiltroLeeLaQueryEIgnoraLoInvalido(): void
@@ -174,7 +180,7 @@ final class ProgramacionTest extends TestCase
             "porPagina" => "33",
         ]);
         $this->assertSame([EstadoSalida::FINALIZADA, EstadoSalida::CANCELADA], $f->estados);
-        $this->assertSame(3, $f->empresa);
+        $this->assertSame([3], $f->empresas);
         $this->assertNull($f->ruta);
         $this->assertSame("2026-10-01", $f->desde?->format("Y-m-d"));
         $this->assertNull($f->hasta);

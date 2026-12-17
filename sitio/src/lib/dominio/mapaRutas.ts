@@ -1,0 +1,350 @@
+/**
+ * Qué dibuja el mapa del inicio (puro). Sin búsqueda: las rutas con salidas en lo
+ * que queda del día, una por una (la ida y la vuelta, una vez); si ya no queda
+ * ninguna, la red como una sola línea discontinua, que da idea del área que cubre el
+ * servicio. Con origen: igual, una por una, los caminos que salen de ahí (los de
+ * hoy; si hoy no hay, todos). Con origen y destino: la trayectoria del viaje una
+ * sola vez, aunque la hagan varias rutas, con el nombre de sus paradas.
+ */
+import type { LatLng } from '#lib/mapa/geo.ts'
+import { repartido } from './recorrido'
+
+/** Enclave con ubicación; `estacion` = se dibuja como punto (los inactivos solo dan forma a la línea). */
+export interface EnclaveMapa {
+  id: number
+  nombre: string
+  lat: number
+  lng: number
+  estacion: boolean
+}
+
+/** Parada de una ruta, en orden: enclave, se puede subir, se puede bajar. */
+export interface ParadaMapa {
+  e: number
+  s: boolean
+  b: boolean
+}
+
+export interface RutaMapa {
+  id: number
+  nombre: string
+  paradas: ParadaMapa[]
+}
+
+/** `GET /api/publico/rutas` */
+export interface DatosMapa {
+  enclaves: EnclaveMapa[]
+  rutas: RutaMapa[]
+  /** Rutas con alguna salida que aún no sale hoy (una respuesta guardada de antes no lo trae). */
+  hoy?: number[]
+}
+
+/** La trayectoria del viaje, del azul de la marca y discontinua. */
+export const AZUL = '#1b3f7a'
+
+/** Un camino por enclaves (ids en orden) con su color y sus líneas. */
+export interface Camino {
+  clave: string
+  enclaves: number[]
+  color: string
+  lineas: LatLng[][]
+}
+
+/** Una ruta en el ciclo del mapa sin destino (`CicloRutas`). */
+export interface RutaEnCiclo {
+  clave: string
+  /** `Origen → Destino`, o `⇄` si hoy hay salidas en los dos sentidos. */
+  nombre: string
+  /** Sus enclaves en el orden en que se dibuja: la línea pasa por todos, las estaciones llevan punto y nombre. */
+  paradas: EnclaveMapa[]
+}
+
+export interface Vista {
+  /** Tramos únicos de la red completa (de fondo); vacía con las rutas de hoy. */
+  red: LatLng[][]
+  caminos: Camino[]
+  /** Enclaves que se dibujan como punto. */
+  puntos: EnclaveMapa[]
+  /** Etiquetas principales (las puntas), en orden de prioridad. */
+  extremos: EnclaveMapa[]
+  /** Etiquetas de las paradas de en medio del viaje elegido, en orden de prioridad (repartidas). */
+  intermedios: EnclaveMapa[]
+  /** Las rutas del ciclo son las que tienen salidas hoy. */
+  hoy: boolean
+  /** Sin destino: las rutas que el mapa pasa una por una, en orden (vacía si no hay o con destino). */
+  ciclo: RutaEnCiclo[]
+  /** Con origen y destino, ninguna ruta los une. */
+  sinRutas: boolean
+}
+
+/** Los tramos [a, b] de los caminos, cada uno una vez sin importar el sentido. */
+export function tramosUnicos(caminos: number[][]): Array<[number, number]> {
+  const vistos = new Set<string>()
+  const tramos: Array<[number, number]> = []
+  for (const camino of caminos) {
+    for (let i = 1; i < camino.length; i++) {
+      const a = camino[i - 1]!
+      const b = camino[i]!
+      if (a === b) continue
+      const clave = a < b ? `${a}-${b}` : `${b}-${a}`
+      if (vistos.has(clave)) continue
+      vistos.add(clave)
+      tramos.push([a, b])
+    }
+  }
+  return tramos
+}
+
+/** Distancia aproximada en km (equirrectangular: de sobra para comparar tramos dentro del país). */
+function km(a: EnclaveMapa, b: EnclaveMapa): number {
+  const x = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180))
+  const y = b.lat - a.lat
+  return Math.hypot(x, y) * 111.32
+}
+
+/** Largo de un camino en km. */
+function largo(camino: number[], porId: Map<number, EnclaveMapa>): number {
+  let total = 0
+  for (let i = 1; i < camino.length; i++) total += km(porId.get(camino[i - 1]!)!, porId.get(camino[i]!)!)
+  return total
+}
+
+/**
+ * Quita los atajos de la red: un tramo que une dos enclaves por los que ya pasa
+ * otro camino de la red casi igual de corto (hasta `holgura` veces su largo). Son
+ * rutas que no paran en los enclaves de en medio; dibujados, cruzan el mapa con
+ * líneas que no aportan. Se prueban del más largo al más corto.
+ */
+export function sinAtajos(tramos: Array<[number, number]>, porId: Map<number, EnclaveMapa>, holgura = 1.25): Array<[number, number]> {
+  const largoDe = (t: [number, number]) => km(porId.get(t[0])!, porId.get(t[1])!)
+  const vecinos = new Map<number, Map<number, number>>()
+  const unir = (a: number, b: number, d: number) => {
+    if (!vecinos.has(a)) vecinos.set(a, new Map())
+    vecinos.get(a)!.set(b, d)
+  }
+  for (const t of tramos) {
+    const d = largoDe(t)
+    unir(t[0], t[1], d)
+    unir(t[1], t[0], d)
+  }
+  /** Camino más corto de a a b sin pasar del tope (Dijkstra simple: la red tiene pocos cientos de tramos). */
+  const otroCamino = (a: number, b: number, tope: number): boolean => {
+    const dist = new Map<number, number>([[a, 0]])
+    const pendientes = new Set<number>([a])
+    while (pendientes.size) {
+      let actual = -1
+      let menor = Infinity
+      for (const n of pendientes) if (dist.get(n)! < menor) [actual, menor] = [n, dist.get(n)!]
+      pendientes.delete(actual)
+      if (actual === b) return true
+      for (const [n, d] of vecinos.get(actual) ?? []) {
+        const nueva = menor + d
+        if (nueva > tope || nueva >= (dist.get(n) ?? Infinity)) continue
+        dist.set(n, nueva)
+        pendientes.add(n)
+      }
+    }
+    return false
+  }
+  const quedan = new Set(tramos)
+  for (const t of [...tramos].sort((x, y) => largoDe(y) - largoDe(x))) {
+    const d = vecinos.get(t[0])!.get(t[1])!
+    vecinos.get(t[0])!.delete(t[1])
+    vecinos.get(t[1])!.delete(t[0])
+    if (otroCamino(t[0], t[1], d * holgura)) quedan.delete(t)
+    else {
+      unir(t[0], t[1], d)
+      unir(t[1], t[0], d)
+    }
+  }
+  return tramos.filter((t) => quedan.has(t))
+}
+
+/**
+ * Quita de un camino las paradas que lo hacen ir lejos y volver: un enclave con la
+ * ubicación o el orden equivocados en los datos (dibujado, una punta que cruza el
+ * país). Una de en medio sale si el rodeo por ella pasa de `veces` el tramo directo
+ * y de `minimo` km de más; primero la peor. Las puntas quedan. Solo para dibujar.
+ */
+export function sinPicos(camino: number[], porId: Map<number, EnclaveMapa>, veces = 2.5, minimo = 60): number[] {
+  const c = [...camino]
+  for (;;) {
+    let peor = -1
+    let exceso = 0
+    for (let i = 1; i < c.length - 1; i++) {
+      const [a, x, b] = [porId.get(c[i - 1]!)!, porId.get(c[i]!)!, porId.get(c[i + 1]!)!]
+      const directo = km(a, b)
+      const rodeo = km(a, x) + km(x, b)
+      if (rodeo - directo > Math.max(minimo, exceso) && rodeo > veces * directo) [peor, exceso] = [i, rodeo - directo]
+    }
+    if (peor < 0) return c
+    c.splice(peor, 1)
+  }
+}
+
+/** Los tramos unidos en líneas: cada tramo que sigue al anterior alarga la misma línea (menos geometrías). */
+function lineasDe(tramos: Array<[number, number]>, porId: Map<number, EnclaveMapa>): LatLng[][] {
+  const lineas: number[][] = []
+  for (const [a, b] of tramos) {
+    const ultima = lineas.at(-1)
+    if (ultima && ultima.at(-1) === a) ultima.push(b)
+    else lineas.push([a, b])
+  }
+  return lineas.map((l) => l.map((id) => porId.get(id)!).map((e) => [e.lat, e.lng] as LatLng))
+}
+
+/** La parte de la ruta desde el origen (donde se sube) hasta el destino (donde se baja); nula si no lo hace. */
+export function tramoDeRuta(ruta: RutaMapa, origen: number, destino: number | null): number[] | null {
+  const i = ruta.paradas.findIndex((p) => p.e === origen && p.s)
+  if (i < 0) return null
+  if (destino === null) {
+    // Solo con origen: hasta la última parada donde se puede bajar.
+    let fin = -1
+    for (let k = ruta.paradas.length - 1; k > i; k--) if (ruta.paradas[k]!.b) { fin = k; break }
+    return fin < 0 ? null : ruta.paradas.slice(i, fin + 1).map((p) => p.e)
+  }
+  const j = ruta.paradas.findIndex((p, k) => k > i && p.e === destino && p.b)
+  return j < 0 ? null : ruta.paradas.slice(i, j + 1).map((p) => p.e)
+}
+
+/** Quita los caminos repetidos y los que son el principio de otro (todos salen del mismo origen). */
+export function maximos(caminos: number[][]): number[][] {
+  const unicos = [...new Map(caminos.map((c) => [c.join('-'), c])).values()]
+  return unicos.filter((c) => !unicos.some((d) => d !== c && d.length > c.length && c.every((id, k) => d[k] === id)))
+}
+
+/**
+ * La trayectoria de un viaje entre los caminos de las rutas que lo hacen (uno por
+ * ruta: se repiten): el que mejor coincide con todos. Cada parada de en medio suma
+ * por cada ruta que para ahí y resta por cada una que no; a igual puntaje, el que
+ * hacen más rutas y luego el más corto. Así queda el camino de la mayoría aunque
+ * alguna ruta tenga sus paradas en otro orden (que dibujado va y vuelve).
+ */
+export function trayectoria(caminos: number[][], porId: Map<number, EnclaveMapa>): number[] | null {
+  const rutas = caminos.length
+  const frecuencia = new Map<number, number>()
+  for (const c of caminos) for (const id of new Set(c.slice(1, -1))) frecuencia.set(id, (frecuencia.get(id) ?? 0) + 1)
+  const opciones = new Map<string, { camino: number[]; rutas: number }>()
+  for (const c of caminos) {
+    const clave = c.join('-')
+    const o = opciones.get(clave)
+    if (o) o.rutas++
+    else opciones.set(clave, { camino: c, rutas: 1 })
+  }
+  const puntaje = (c: number[]) => [...new Set(c.slice(1, -1))].reduce((t, id) => t + 2 * (frecuencia.get(id) ?? 0) - rutas, 0)
+  const mejor = [...opciones.values()]
+    .map((o) => ({ ...o, puntaje: puntaje(o.camino), largo: largo(o.camino, porId) }))
+    .sort((a, b) => b.puntaje - a.puntaje || b.rutas - a.rutas || a.largo - b.largo)[0]
+  return mejor?.camino ?? null
+}
+
+/**
+ * Las rutas con salidas hoy, una vez por par de puntas (la ida y la vuelta, o dos
+ * empresas en la misma, son la misma línea: queda la de más paradas), cada una
+ * desde la punta más cercana al centro de la red (donde empiezan o terminan más):
+ * el ciclo las dibuja todas desde ahí hacia afuera.
+ */
+function rutasDeHoy(datos: DatosMapa, caminoDe: (r: RutaMapa) => number[], porId: Map<number, EnclaveMapa>): Array<{ enclaves: number[]; nombre: string }> {
+  const hoy = new Set(datos.hoy ?? [])
+  const porPuntas = new Map<string, { enclaves: number[]; sentidos: Set<string> }>()
+  for (const r of datos.rutas) {
+    const c = hoy.has(r.id) ? caminoDe(r) : []
+    if (c.length < 2) continue
+    const [a, b] = [c[0]!, c.at(-1)!]
+    const clave = a < b ? `${a}-${b}` : `${b}-${a}`
+    const previo = porPuntas.get(clave)
+    if (!previo) porPuntas.set(clave, { enclaves: c, sentidos: new Set([`${a}-${b}`]) })
+    else {
+      previo.sentidos.add(`${a}-${b}`)
+      if (c.length > previo.enclaves.length) previo.enclaves = c
+    }
+  }
+  const veces = new Map<number, number>()
+  for (const { enclaves: c } of porPuntas.values()) for (const id of [c[0]!, c.at(-1)!]) veces.set(id, (veces.get(id) ?? 0) + 1)
+  const centro = porId.get([...veces.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1)
+  return [...porPuntas.values()].map(({ enclaves, sentidos }) => {
+    const [a, b] = [porId.get(enclaves[0]!)!, porId.get(enclaves.at(-1)!)!]
+    const nombre = sentidos.size > 1 ? `${a.nombre} ⇄ ${b.nombre}` : `${a.nombre} → ${b.nombre}`
+    const alReves = centro !== undefined && km(centro, b) < km(centro, a)
+    return { enclaves: alReves ? [...enclaves].reverse() : enclaves, nombre }
+  })
+}
+
+export function vista(datos: DatosMapa, origen: number | null, destino: number | null): Vista {
+  const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
+  const caminoDe = (r: RutaMapa) =>
+    sinPicos(
+      r.paradas.map((p) => p.e).filter((id) => porId.has(id)),
+      porId,
+    )
+  const todos = datos.rutas.map(caminoDe)
+  const estaciones = (ids: Iterable<number>) => [...new Set(ids)].map((id) => porId.get(id)).filter((e): e is EnclaveMapa => !!e?.estacion)
+  const lineas = (enclaves: number[]) => lineasDe(tramosUnicos([enclaves]), porId)
+  const red = () => lineasDe(sinAtajos(tramosUnicos(todos), porId), porId)
+  const enCiclo = (enclaves: number[], nombre: string): RutaEnCiclo => ({ clave: enclaves.join('-'), nombre, paradas: enclaves.map((id) => porId.get(id)!) })
+  const nada = { caminos: [], puntos: [], extremos: [], intermedios: [], hoy: false, ciclo: [], sinRutas: false }
+
+  if (origen === null || !porId.has(origen)) {
+    // Sin búsqueda, las rutas de hoy una por una; sin salidas hoy (o con lo elegido fuera del mapa), la red.
+    const deHoy = origen === null && destino === null ? rutasDeHoy(datos, caminoDe, porId) : []
+    if (deHoy.length) return { ...nada, red: [], hoy: true, ciclo: deHoy.map(({ enclaves, nombre }) => enCiclo(enclaves, nombre)) }
+    return { ...nada, red: red(), puntos: estaciones(todos.flatMap((c) => [c[0]!, c.at(-1)!])) }
+  }
+
+  const salida = porId.get(origen)!
+  const destinoUbicado = destino !== null && porId.has(destino) ? destino : null
+  const tramosDe = (rutas: RutaMapa[]) =>
+    rutas
+      .map((r) => tramoDeRuta(r, origen, destinoUbicado))
+      .filter((c): c is number[] => c !== null)
+      .map((c) =>
+        sinPicos(
+          c.filter((id) => porId.has(id)),
+          porId,
+        ),
+      )
+
+  if (destinoUbicado === null) {
+    // Solo con origen: una por una, un camino por destino final (los que llegan a medio camino de otro
+    // ya se ven en él); los de hoy y, si hoy no sale ninguno de ahí, todos.
+    const hoy = new Set(datos.hoy ?? [])
+    const desde = (rutas: RutaMapa[]) => maximos(tramosDe(rutas).filter((c) => c.length > 1)).sort((a, b) => b.length - a.length)
+    const deHoy = desde(datos.rutas.filter((r) => hoy.has(r.id)))
+    const caminos = deHoy.length ? deHoy : desde(datos.rutas)
+    if (!caminos.length) return { ...nada, red: red(), puntos: [salida], extremos: [salida] }
+    return { ...nada, red: [], hoy: deHoy.length > 0, ciclo: caminos.map((c) => enCiclo(c, `${salida.nombre} → ${porId.get(c.at(-1)!)!.nombre}`)) }
+  }
+
+  const tramos = tramosDe(datos.rutas)
+
+  const llegada = porId.get(destinoUbicado)!
+  const elegido = trayectoria(tramos, porId)
+  if (!elegido) return { ...nada, red: red(), puntos: [salida, llegada], extremos: [salida, llegada], sinRutas: true }
+  return {
+    ...nada,
+    red: red(),
+    caminos: [{ clave: elegido.join('-'), enclaves: elegido, color: AZUL, lineas: lineas(elegido) }],
+    puntos: estaciones(elegido),
+    extremos: [salida, llegada],
+    intermedios: repartido(estaciones(elegido.slice(1, -1))),
+  }
+}
+
+/** Rectángulo en píxeles: izquierda, arriba, ancho, alto. */
+export type Caja = readonly [number, number, number, number]
+
+/**
+ * Dónde va cada etiqueta del mapa para que no se pisen: en orden de prioridad, en el
+ * primero de sus lugares posibles (a la derecha del punto, a la izquierda…) que no
+ * toque a las ya puestas (ni a las `ocupadas`: los botones del mapa) ni se salga del mapa. -1: no cabe en ninguno (se esconde).
+ */
+export function sinChoques(lugares: ReadonlyArray<readonly Caja[]>, mapa: Caja, margen = 2, ocupadas: readonly Caja[] = []): number[] {
+  const puestas: Caja[] = [...ocupadas]
+  const dentro = ([x, y, w, h]: Caja) => x >= mapa[0] && y >= mapa[1] && x + w <= mapa[0] + mapa[2] && y + h <= mapa[1] + mapa[3]
+  const choca = ([x, y, w, h]: Caja) => puestas.some(([a, b, c, d]) => x < a + c + margen && a < x + w + margen && y < b + d + margen && b < y + h + margen)
+  return lugares.map((opciones) => {
+    const k = opciones.findIndex((c) => dentro(c) && !choca(c))
+    if (k >= 0) puestas.push(opciones[k]!)
+    return k
+  })
+}

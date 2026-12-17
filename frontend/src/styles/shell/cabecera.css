@@ -87,11 +87,11 @@
 /* Reloj: solo con espacio (md+); en el teléfono la cabecera va a las acciones. */
 .header-clock {
   display: block;
-
   position: relative;
   font-family: "Rajdhani-600", sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 1.3rem;
+  font-weight: 700;
   @variant md {
     font-size: 2rem;
   }
@@ -357,10 +357,21 @@
   box-shadow: 0 0 0 2px var(--p-content-background);
   pointer-events: none;
 }
-/* Con el dedo el botón crece al área táctil: el contador se ancla al ícono (centrado), no al borde del botón. */
+/* Con el dedo el botón crece al área táctil: el contador queda dentro de él, sobre la esquina del ícono,
+   y crece hacia la izquierda; si sale por la derecha, la franja que scrollea (debajo de `lg`) lo recorta. */
 @media (pointer: coarse) {
   .icon-btn .header-chat__badge {
     top: calc(50% - 1.05rem);
-    left: calc(50% + 0.35rem);
+    left: auto;
+    right: 0;
+  }
+}
+/* Con mouse, debajo de `lg`, el botón mide lo que el ícono y el contador sale por la derecha: sitio en la franja. */
+@media (pointer: fine) {
+  .header-actions {
+    padding-inline-end: 1rem;
+    @variant lg {
+      padding-inline-end: 0;
+    }
   }
 }

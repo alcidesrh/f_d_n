@@ -75,6 +75,18 @@ final class ManualController extends AbstractController
         return $this->json($this->manual->guardar($id, $request->toArray(), $usuario));
     }
 
+    /**
+     * `{ visible }`: publicar (con los temas que la contienen y, si es un
+     * tema, todo lo que tiene dentro) o pasar a borrador → `{ entradas, entrada, publicadas }`
+     */
+    #[Route("/entradas/{id<\d+>}/publicacion", name: "publicar", methods: ["PUT"])]
+    public function publicar(int $id, Request $request, #[CurrentUser] Usuario $usuario): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(self::EDITAR);
+
+        return $this->json($this->manual->publicar($id, (bool) ($request->toArray()["visible"] ?? false), $usuario));
+    }
+
     /** Con todo lo que cuelga de ella → `{ entradas }` */
     #[Route("/entradas/{id<\d+>}", name: "eliminar", methods: ["DELETE"])]
     public function eliminar(int $id): JsonResponse

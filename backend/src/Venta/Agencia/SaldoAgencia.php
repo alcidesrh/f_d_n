@@ -21,13 +21,22 @@ use Money\Money;
  * Único punto que mueve el saldo de una agencia. Cada cambio bloquea la fila
  * de la agencia (dos ventas simultáneas no pueden gastar el mismo saldo) y
  * deja un `AgenciaMovimiento`. Debe llamarse dentro de una transacción.
+ *
+ * Si el saldo lo lleva otro libro (`SaldoExterno`: el legado, ADR-087), antes
+ * de moverlo se iguala con el de allá (un ajuste) y depósitos y ajustes se
+ * hacen allá: aquí solo se cobran ventas y se devuelven anulaciones, que el
+ * legado cobra y devuelve a la par con sus vouchers.
  */
 final class SaldoAgencia
 {
+    /** Observación del ajuste que iguala el saldo de aquí con el del otro libro. */
+    public const IGUALADO = "Igualado con el saldo del sistema anterior.";
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Transaccion $transaccion,
         private readonly EventDispatcherInterface $eventos,
+        private readonly SaldoExterno $externo,
     ) {}
 
     /**
@@ -82,6 +91,7 @@ final class SaldoAgencia
         if ($centavos <= 0) {
             throw new VentaRechazada("El importe del depósito debe ser mayor que cero.");
         }
+        $this->exigirSaldoPropio($agencia, "acredite el depósito");
         $this->bloquear($agencia);
 
         $movimientos = [
@@ -111,6 +121,7 @@ final class SaldoAgencia
         if ($centavos === 0) {
             throw new VentaRechazada("El ajuste no puede ser cero.");
         }
+        $this->exigirSaldoPropio($agencia, "haga el ajuste");
         $this->bloquear($agencia);
         if ($agencia->getSaldo() + $centavos < 0) {
             throw new VentaRechazada("El ajuste dejaría el saldo de la agencia en negativo.");
@@ -120,6 +131,36 @@ final class SaldoAgencia
         $this->avisar($agencia, SaldoAcreditado::AJUSTE, $centavos, 0, null, $observacion);
 
         return $movimiento;
+    }
+
+    /**
+     * Iguala el saldo de aquí con el del otro libro, solo en las agencias que
+     * difieren; lo corre el ciclo de la sincronización cada minuto. Cada una
+     * se vuelve a leer con su fila bloqueada: una venta en curso no se pisa.
+     *
+     * @return int agencias igualadas
+     */
+    public function igualar(): int
+    {
+        $aqui = array_map("intval", $this->em->getConnection()->fetchAllKeyValue("SELECT id, saldo FROM agencia"));
+        if ($aqui === []) {
+            return 0;
+        }
+        $igualadas = 0;
+        foreach ($this->externo->saldos(array_keys($aqui)) as $id => $saldo) {
+            if (($aqui[$id] ?? null) === $saldo) {
+                continue;
+            }
+            $this->transaccion->ejecutar(function () use ($id): void {
+                $agencia = $this->em->find(Agencia::class, $id);
+                if ($agencia !== null) {
+                    $this->bloquear($agencia);
+                }
+            });
+            $igualadas++;
+        }
+
+        return $igualadas;
     }
 
     /** El aviso sale solo si la operación se confirma. */
@@ -164,9 +205,28 @@ final class SaldoAgencia
         return $movimiento;
     }
 
+    /** Bloquea la fila y, si otro libro lleva el saldo, lo iguala con el de allá. */
     private function bloquear(Agencia $agencia): void
     {
         $this->em->refresh($agencia, LockMode::PESSIMISTIC_WRITE);
+        $id = (int) $agencia->getId();
+        $externo = $this->externo->saldos([$id])[$id] ?? null;
+        if ($externo !== null && $externo !== $agencia->getSaldo()) {
+            $this->mover($agencia, TipoMovimientoAgencia::AJUSTE, $externo - $agencia->getSaldo(), null, null, null, self::IGUALADO);
+        }
+    }
+
+    /** Lo que solo acredita aquí se perdería al igualar: se hace donde se lleva el saldo. */
+    private function exigirSaldoPropio(Agencia $agencia, string $accion): void
+    {
+        $id = (int) $agencia->getId();
+        if (isset($this->externo->saldos([$id])[$id])) {
+            throw new VentaRechazada(
+                "El saldo de esta agencia se lleva en el sistema anterior: {$accion} allá. Aquí se ve en un minuto.",
+                "saldo_en_legado",
+                409,
+            );
+        }
     }
 
     private function exigirMoneda(Agencia $agencia, Money $total): void

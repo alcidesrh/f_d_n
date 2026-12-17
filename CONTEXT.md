@@ -89,6 +89,16 @@ Modelo: nuevo. Detalle del modelo: Elemento del croquis que no se vende: chofer 
 El conductor (o copiloto) asignado a un bus. La asignación es del bus, no del salida.
 _Avoid_: conductor, chofer
 Modelo: nuevo. Detalle del modelo: Conductor (o copiloto) asignado a un bus. No tiene relación con `Salida` (ver ADR-016).
+
+**Cuenta del piloto**:
+El usuario con que un piloto (o copiloto) entra a la app de pilotos: `Usuario.piloto` y `ROLE_PILOTO` en la empresa del piloto. Solo entra desde esa app, y esa app solo deja entrar a pilotos.
+_Avoid_: usuario piloto (ambiguo con el piloto mismo)
+Modelo: nuevo (`App\Piloto\CuentasPiloto`, `ReglasAccesoPiloto`, ADR-085)
+
+**Grupo de pilotos**:
+El grupo del chat «Pilotos {empresa}» de cada empresa: los pilotos con cuenta lo leen y la logística y administración de pilotos escriben. Lo mantiene el sistema: nadie entra, sale ni lo administra a mano.
+_Avoid_: canal de pilotos
+Modelo: nuevo (`App\Piloto\GrupoPilotos`, clave `pilotos-{empresa}`, ADR-085)
 Evitar (modelo): conductor, chofer
 
 **Odómetro**:
@@ -132,6 +142,16 @@ Modelo: nuevo (ADR-070)
 Un problema concreto en la logística: una impresora rota en una estación, el papel que se acabó, una llanta dañada en un bus. Nace **creada**, pasa a **pendiente** cuando le llega a alguien que la puede atender y queda **resuelta** cuando ese alguien la cierra. La reporta una persona o la detecta el sistema.
 _Avoid_: incidencia, ticket, reporte, avería (la avería es un tipo de afectación)
 Modelo: nuevo (`App\Afectacion\Afectaciones`, ADR-070)
+
+**Alerta de afectación**:
+El aviso que interrumpe la pantalla de quien atiende una afectación grave o urgente de un tipo con alerta (las que reportan los pilotos): no se cierra sin «Revisar» y vuelve en cada inicio de sesión mientras siga abierta. La campana la cuenta.
+_Avoid_: notificación, popup
+Modelo: nuevo (`TipoAfectacion.alertaModal`, `ConsultaAfectaciones::alertas`, ADR-085)
+
+**Urgencia** (de una afectación):
+La prioridad que le dio quien la reportó (hoy, el piloto desde su app): «puede esperar» (normal), grave o urgente. Si la tiene, rige sobre la del tipo, también en el ritmo del centinela.
+_Avoid_: severidad
+Modelo: nuevo (`Afectacion.prioridad`, ADR-085)
 
 **Centinela**:
 La tarea que vigila las afectaciones abiertas: da el primer aviso a quien la atiende (target), y si pasado el umbral del tipo sigue sin resolver, **escala**: avisa también a las capacidades de escalamiento y repite el aviso a ese grupo a cada intervalo hasta que se resuelve.

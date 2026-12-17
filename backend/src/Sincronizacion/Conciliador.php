@@ -28,6 +28,9 @@ use Doctrine\DBAL\Connection;
  * Los estados distintos y los boletos de aquí que faltan allá solo se
  * informan: decidir cuál vale es de una persona.
  *
+ * En una instancia «solo traer» (ADR-084) lo `FDN:` es de la principal: falta
+ * aquí como cualquier boleto o encomienda del legado y nunca es huérfano.
+ *
  * Los usuarios no se sincronizan: se migraron y el legado no crea más. Si
  * crea uno, puede tomar un id que aquí es de otra persona: también se informa.
  */
@@ -85,13 +88,15 @@ class Conciliador
             $aqui[(int) $b["legacy_id"]] = $b;
         }
 
+        // A una instancia que solo trae, lo de la principal (`FDN:`) le falta como cualquier boleto del legado (ADR-084).
+        $todoDelLegado = $this->legado->soloTraer;
         $faltanAqui = [];
         $huerfanos = [];
         $estados = [];
         $ventasDeAqui = [];
         $limite = (new \DateTimeImmutable(sprintf("-%d minutes", self::MINUTOS_HUERFANO)))->format("Y-m-d H:i:s");
         foreach ($alla as $id => $b) {
-            if (isset($aqui[$id]) && str_starts_with((string) $b["identificador_web"], Traduccion::PREFIJO) && $aqui[$id]["boleto_venta_id"] !== null) {
+            if (!$todoDelLegado && isset($aqui[$id]) && str_starts_with((string) $b["identificador_web"], Traduccion::PREFIJO) && $aqui[$id]["boleto_venta_id"] !== null) {
                 $ventasDeAqui[(int) $aqui[$id]["boleto_venta_id"]] = true;
             }
             if (isset($aqui[$id])) {
@@ -101,7 +106,7 @@ class Conciliador
                 }
                 continue;
             }
-            if (!str_starts_with((string) $b["identificador_web"], Traduccion::PREFIJO)) {
+            if ($todoDelLegado || !str_starts_with((string) $b["identificador_web"], Traduccion::PREFIJO)) {
                 if (!Mapeador::precompraAnulada($b)) {
                     $faltanAqui[] = $id;
                 }
@@ -111,8 +116,8 @@ class Conciliador
         }
 
         $encomiendasAlla = array_map("intval", array_column($this->legado->filas(
-            "SELECT id FROM encomienda WHERE fecha_creacion >= :desde AND fecha_creacion < :hasta
-                AND (identificador_web IS NULL OR identificador_web NOT LIKE 'FDN:%')",
+            "SELECT id FROM encomienda WHERE fecha_creacion >= :desde AND fecha_creacion < :hasta"
+                . ($todoDelLegado ? "" : " AND (identificador_web IS NULL OR identificador_web NOT LIKE 'FDN:%')"),
             ["desde" => $desde, "hasta" => $hasta],
         ), "id"));
         $encomiendasAqui = $this->db->fetchAllAssociative(

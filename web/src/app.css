@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/big-shoulders-display";
+
+@custom-variant dark (&:where(.oscuro, .oscuro *));
+
+/*
+ * «La terminal»: el andén de una estación de buses. Asfalto y andén de
+ * fondo, papel para lo que se lee de cerca, jade para la acción y lo
+ * elegido, ámbar de letrero para lo que está pasando ahora.
+ * Los colores de canal (estación, página, agencia) son información, no adorno.
+ */
+@theme {
+  /* El paso de las barras laterales (como circ.out): rápido al empezar, suave al llegar. */
+  --ease-panel: cubic-bezier(0.075, 0.82, 0.165, 1);
+  /* Rasgos que se eligen en Mi cuenta → Apariencia: leen los parámetros
+     `--ap-*` (de fábrica en :root, abajo; lo elegido en el `style` de <html>,
+     ver lib/dominio/apariencia/ajustes.ts). */
+  --font-sans: var(--ap-fuente);
+  --font-letrero:
+    "Big Shoulders Display Variable", "Atkinson Hyperlegible Next Variable",
+    sans-serif;
+
+  /* Escala 1.25 sobre 15 px. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.4rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.6rem;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.8rem;
+  --text-2xl: 1.8125rem;
+  --text-2xl--line-height: 2.1rem;
+  --text-3xl: 2.3125rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.875rem;
+  --text-4xl--line-height: 3rem;
+
+  --radius-xs: calc(2px * var(--ap-esquinas));
+  --radius-sm: calc(4px * var(--ap-esquinas));
+  --radius: calc(4px * var(--ap-esquinas));
+  --radius-md: calc(7px * var(--ap-esquinas));
+  --radius-lg: calc(11px * var(--ap-esquinas));
+  --radius-xl: calc(14px * var(--ap-esquinas));
+
+  /* Todo el espaciado (rellenos, huecos, alturas de controles) sigue a la densidad. */
+  --spacing: calc(0.25rem * var(--ap-densidad));
+
+  --shadow-sm:
+    0 1px 3px 0 oklch(0 0 0 / calc(0.1 * var(--ap-sombras))),
+    0 1px 2px -1px oklch(0 0 0 / calc(0.1 * var(--ap-sombras)));
+  --shadow-lg:
+    0 10px 15px -3px oklch(0 0 0 / calc(0.1 * var(--ap-sombras))),
+    0 4px 6px -4px oklch(0 0 0 / calc(0.1 * var(--ap-sombras)));
+  --shadow-xl:
+    0 20px 25px -5px oklch(0 0 0 / calc(0.1 * var(--ap-sombras))),
+    0 8px 10px -6px oklch(0 0 0 / calc(0.1 * var(--ap-sombras)));
+  --shadow-2xl: 0 25px 50px -12px oklch(0 0 0 / calc(0.25 * var(--ap-sombras)));
+
+  --default-transition-duration: calc(150ms * var(--ap-movimiento));
+
+  --color-anden: var(--anden);
+  --color-papel: var(--papel);
+  --color-asfalto: var(--asfalto);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-linea: var(--linea);
+  --color-linea-2: var(--linea-2);
+  --color-realce: var(--realce);
+  --color-jade: var(--jade);
+  --color-jade-suave: var(--jade-suave);
+  --color-sobre-jade: var(--sobre-jade);
+  --color-ambar: var(--ambar);
+  --color-ambar-suave: var(--ambar-suave);
+  --color-rojo: var(--rojo);
+  --color-rojo-suave: var(--rojo-suave);
+  --color-canal-estacion: var(--canal-estacion);
+  --color-canal-estacion-suave: var(--canal-estacion-suave);
+  --color-canal-web: var(--canal-web);
+  --color-canal-web-suave: var(--canal-web-suave);
+  --color-canal-agencia: var(--canal-agencia);
+  --color-canal-agencia-suave: var(--canal-agencia-suave);
+  --color-preventa: var(--preventa);
+  /* Sobre el asfalto (paneles oscuros en los dos temas): textos, línea y los
+     acentos aclarados para que se lean ahí. Fijos, no siguen la apariencia. */
+  --color-sobre-asfalto: oklch(0.932 0.006 197);
+  --color-sobre-asfalto-2: oklch(0.857 0.01 204.9);
+  --color-sobre-asfalto-3: oklch(0.764 0.014 208.8);
+  --color-linea-asfalto: oklch(0.37 0.023 233.3);
+  --color-jade-asfalto: oklch(0.821 0.091 177.8);
+  --color-ambar-asfalto: oklch(0.806 0.147 79);
+  --color-rojo-asfalto: oklch(0.707 0.156 26.4);
+  /* Blanco y negro de Tailwind, también en oklch. */
+  --color-white: oklch(1 0 0);
+  --color-black: oklch(0 0 0);
+  /* Los fondos de cada zona (Apariencia → Fondos). */
+  --color-centro: var(--fondo-centro);
+  --color-barras: var(--fondo-barras);
+  --color-cabecera: var(--fondo-cabecera);
+}
+
+/*
+ * Parámetros de apariencia, de fábrica. Lo elegido lo escribe la app en el
+ * `style` de <html>, que gana. Las opciones están en
+ * lib/dominio/apariencia/ajustes.ts (una prueba compara los dos lados).
+ */
+:root {
+  /* Acento: el color en claro, lo elegido, y los dos en oscuro con el texto
+     sobre el acento (el jade de la marca; los demás, de la paleta de Tailwind). */
+  --ap-acento: oklch(0.498 0.097 168);
+  --ap-acento-suave: oklch(0.936 0.0227 168);
+  --ap-acento-noche: oklch(0.74 0.127 168);
+  --ap-acento-noche-suave: oklch(0.318 0.046 168);
+  --ap-sobre-acento-noche: oklch(0.224 0.036 168);
+  /* Tono de los grises: matiz y cuánto color (0 = gris puro). */
+  --ap-matiz: 215;
+  --ap-tinte: 1;
+  /* 0 normal, 1 alto: textos secundarios y bordes más marcados. */
+  --ap-contraste: 0;
+  /* El gris de fondo respecto del papel: 0 liso, 1 tenue, 2 gris. */
+  --ap-fondo: 1;
+  /* Fondo de cada zona, en claro y en oscuro (pueden leer los grises). */
+  --ap-centro-claro: var(--anden);
+  --ap-centro-oscuro: var(--anden);
+  --ap-barras-claro: var(--papel);
+  --ap-barras-oscuro: var(--papel);
+  --ap-cabecera-claro: var(--anden);
+  --ap-cabecera-oscuro: var(--anden);
+  /* Íconos (Material Symbols): escala del tamaño, peso, grado y tamaño
+     óptico (`initial` = el tamaño de cada ícono). */
+  --ap-icono-escala: 1;
+  --ap-icono-peso: 400;
+  --ap-icono-grado: 0;
+  --ap-icono-optico: initial;
+  /* Factores sobre el diseño de fábrica (1). Movimiento 0 = sin animaciones. */
+  --ap-esquinas: 1;
+  --ap-densidad: 1;
+  --ap-sombras: 1;
+  --ap-movimiento: 1;
+  --ap-texto: 15px;
+  --ap-fuente: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Colores. Los grises (fondos, bordes, textos) y el acento se calculan en
+ * oklch con los parámetros; los que informan (ámbar, rojo, canales) son fijos.
+ * `[data-ap]` los vuelve a calcular con sus propios parámetros: así se dibuja
+ * cada opción en el editor de la apariencia sin aplicarla (usando los tokens
+ * crudos, `var(--jade)`, no las clases de Tailwind, que traen los de <html>).
+ */
+:root,
+[data-ap] {
+  --anden: oklch(calc(1 - 0.035 * var(--ap-fondo)) calc(0.003 * var(--ap-tinte)) var(--ap-matiz));
+  --papel: oklch(1 0 0);
+  --asfalto: oklch(0.276 calc(0.019 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta: oklch(calc(0.276 - 0.076 * var(--ap-contraste)) calc(0.019 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-2: oklch(calc(0.46 - 0.12 * var(--ap-contraste)) calc(0.022 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-3: oklch(calc(0.617 - 0.147 * var(--ap-contraste)) calc(0.018 * var(--ap-tinte)) var(--ap-matiz));
+  --linea: oklch(calc(0.908 - 0.09 * var(--ap-contraste)) calc(0.0066 * var(--ap-tinte)) var(--ap-matiz));
+  --linea-2: oklch(calc(0.838 - 0.12 * var(--ap-contraste)) calc(0.01 * var(--ap-tinte)) var(--ap-matiz));
+  --realce: oklch(0.94 calc(0.0045 * var(--ap-tinte)) var(--ap-matiz));
+  --jade: var(--ap-acento);
+  --jade-suave: var(--ap-acento-suave);
+  --sobre-jade: oklch(1 0 0);
+  --fondo-centro: var(--ap-centro-claro);
+  --fondo-barras: var(--ap-barras-claro);
+  --fondo-cabecera: var(--ap-cabecera-claro);
+  --ambar: oklch(0.596 0.123 76);
+  --ambar-suave: oklch(0.951 0.045 89.1);
+  --rojo: oklch(0.501 0.178 28.7);
+  --rojo-suave: oklch(0.928 0.026 23.6);
+  --canal-estacion: oklch(0.486 0.131 259.7);
+  --canal-estacion-suave: oklch(0.925 0.024 259.8);
+  --canal-web: oklch(0.596 0.123 76);
+  --canal-web-suave: oklch(0.951 0.045 89.1);
+  --canal-agencia: oklch(0.544 0.09 201.8);
+  --canal-agencia-suave: oklch(0.935 0.025 199.8);
+  --preventa: oklch(0.626 0.163 47);
+  color-scheme: light;
+}
+
+.oscuro,
+.oscuro [data-ap] {
+  --anden: oklch(calc(0.24 - 0.037 * var(--ap-fondo)) calc(0.012 * var(--ap-tinte)) var(--ap-matiz));
+  --papel: oklch(0.24 calc(0.014 * var(--ap-tinte)) var(--ap-matiz));
+  --asfalto: oklch(0.177 calc(0.01 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta: oklch(calc(0.932 + 0.048 * var(--ap-contraste)) calc(0.0064 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-2: oklch(calc(0.764 + 0.096 * var(--ap-contraste)) calc(0.0137 * var(--ap-tinte)) var(--ap-matiz));
+  --tinta-3: oklch(calc(0.6 + 0.14 * var(--ap-contraste)) calc(0.017 * var(--ap-tinte)) var(--ap-matiz));
+  --linea: oklch(calc(0.308 + 0.11 * var(--ap-contraste)) calc(0.0177 * var(--ap-tinte)) var(--ap-matiz));
+  --linea-2: oklch(calc(0.37 + 0.13 * var(--ap-contraste)) calc(0.0228 * var(--ap-tinte)) var(--ap-matiz));
+  --realce: oklch(0.281 calc(0.0168 * var(--ap-tinte)) var(--ap-matiz));
+  --jade: var(--ap-acento-noche);
+  --jade-suave: var(--ap-acento-noche-suave);
+  --sobre-jade: var(--ap-sobre-acento-noche);
+  --fondo-centro: var(--ap-centro-oscuro);
+  --fondo-barras: var(--ap-barras-oscuro);
+  --fondo-cabecera: var(--ap-cabecera-oscuro);
+  --ambar: oklch(0.806 0.147 79);
+  --ambar-suave: oklch(0.309 0.047 84.5);
+  --rojo: oklch(0.707 0.156 26.4);
+  --rojo-suave: oklch(0.277 0.052 24.6);
+  --canal-estacion: oklch(0.748 0.105 260.2);
+  --canal-estacion-suave: oklch(0.293 0.052 260.9);
+  --canal-web: oklch(0.806 0.147 79);
+  --canal-web-suave: oklch(0.309 0.047 84.5);
+  --canal-agencia: oklch(0.792 0.102 199.3);
+  --canal-agencia-suave: oklch(0.322 0.043 200);
+  --preventa: oklch(0.732 0.146 50.4);
+  color-scheme: dark;
+}
+
+@layer base {
+  /*
+   * Un contenedor con desplazamiento propio es el bloque de referencia de lo
+   * que lleva en posición absoluta (los textos `sr-only` de las tablas, por
+   * ejemplo). Si no, esos elementos salen del contenedor y alargan la página
+   * por debajo del contenido. `:where` deja que cualquier `sticky`, `fixed` o
+   * `absolute` de las utilidades mande.
+   */
+  :where(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll, .overflow-x-scroll) {
+    position: relative;
+  }
+  html {
+    font-family: var(--font-sans);
+    font-size: var(--ap-texto);
+    background: var(--fondo-centro);
+    color: var(--tinta);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--jade);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--jade-suave);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
+/*
+ * Un ícono de Material Symbols (lib/ui/Icono.svelte, que da su tamaño y si va
+ * relleno). Escala, peso, grado y tamaño óptico vienen de Apariencia → Íconos.
+ */
+@layer components {
+  .icono {
+    display: inline-block;
+    flex: none;
+    overflow: hidden;
+    font-family: "Material Symbols Outlined Variable";
+    font-size: calc(var(--icono-tam) * var(--ap-icono-escala));
+    width: calc(var(--icono-tam) * var(--ap-icono-escala));
+    height: calc(var(--icono-tam) * var(--ap-icono-escala));
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    direction: ltr;
+    font-feature-settings: "liga";
+    font-variation-settings:
+      "FILL" var(--icono-relleno, 0),
+      "wght" var(--ap-icono-peso),
+      "GRAD" var(--ap-icono-grado),
+      "opsz" var(--ap-icono-optico, clamp(20, var(--icono-px) * var(--ap-icono-escala), 48));
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+}
+
+@utility letrero {
+  font-family: var(--font-letrero);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+/* Duración de una transición que sigue a «Animaciones»: `mov-200` = 200 ms con las normales. */
+@utility mov-* {
+  transition-duration: calc(--value(integer) * 1ms * var(--ap-movimiento));
+}
+
+/* Las barras laterales (`.movimiento-panel`) las regula solo «Animaciones» de
+   Apariencia, como en el frontend anterior. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.parpadeo-recomendado, .movimiento-panel, .movimiento-panel *) {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

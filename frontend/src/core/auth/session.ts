@@ -32,7 +32,12 @@ interface LoginResponse {
 export interface SesionGuardada {
   user: string
   token: string
+  /** Donde estaba al entrar como el otro usuario: ahí vuelve. */
+  ruta?: string
 }
+
+/** La pantalla actual, con su query y hash. */
+const rutaActual = () => window.location.pathname + window.location.search + window.location.hash
 
 /** Recarga la app en `destino`: lo de la identidad anterior no queda en memoria. */
 let recargar = (destino: string) => window.location.assign(destino)
@@ -86,7 +91,7 @@ export const useSessionStore = defineStore(
         loadingKey: 'suplantar',
       })
       await Promise.allSettled([...antesDeSalir].map((tarea) => tarea()))
-      if (!original.value && user.value && token.value) original.value = { user: user.value, token: token.value }
+      if (!original.value && user.value && token.value) original.value = { user: user.value, token: token.value, ruta: rutaActual() }
       user.value = response.username
       token.value = response.token
       entrarComo(response.username)
@@ -94,9 +99,10 @@ export const useSessionStore = defineStore(
       recargar('/')
     }
 
-    /** Vuelve a la cuenta propia (revoca el token de suplantación). */
-    async function terminarSuplantacion(destino = '/') {
+    /** Vuelve a la cuenta propia (revoca el token de suplantación); sin `destino`, a donde estaba al suplantar. */
+    async function terminarSuplantacion(destino?: string) {
       if (!original.value) return
+      destino ??= original.value.ruta ?? '/'
       await Promise.allSettled([...antesDeSalir].map((tarea) => tarea()))
       await cerrarSuplantacion()
       volverAOriginal()

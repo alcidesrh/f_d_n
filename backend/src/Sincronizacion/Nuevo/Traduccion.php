@@ -53,12 +53,19 @@ final class Traduccion
         return in_array($estadoLegado, self::OCUPAN_LEGADO, true);
     }
 
-    /** `boleto_documento_tipo` del legado: factura y cortesía. */
+    /** `boleto_documento_tipo` del legado: factura, cortesía y voucher de agencia. */
     public const DOCUMENTO_FACTURA = 1;
     public const DOCUMENTO_CORTESIA = 3;
+    public const DOCUMENTO_VOUCHER_AGENCIA = 5;
+
+    /** `tipo_pago` del legado: efectivo (el de todo boleto de agencia allá). */
+    public const TIPO_PAGO_EFECTIVO = 1;
 
     /** `tipo_pago` del legado: tarjeta de crédito, con la que pagaba la página web vieja. */
     public const TIPO_PAGO_TARJETA_CREDITO = 2;
+
+    /** `estacion.tipoEstacion_id` del legado de una agencia: su saldo vive en esa fila. */
+    public const ESTACION_AGENCIA = 4;
 
     /**
      * Marca de `factura_generada.observacion` de la fila que FDN escribe con
@@ -77,7 +84,7 @@ final class Traduccion
     {
         return match (true) {
             $cortesia => self::DOCUMENTO_CORTESIA,
-            $canal === CanalVenta::AGENCIA => 5,
+            $canal === CanalVenta::AGENCIA => self::DOCUMENTO_VOUCHER_AGENCIA,
             default => self::DOCUMENTO_FACTURA,
         };
     }
@@ -85,11 +92,15 @@ final class Traduccion
     /**
      * `tipo_pago` del boleto en el legado: el de la venta; la de la página
      * no tiene (se cobra con tarjeta) y el legado lo exige: tarjeta de crédito,
-     * como la página vieja.
+     * como la página vieja. La de agencia tampoco: efectivo, como allá.
      */
     public static function tipoPagoBoleto(CanalVenta $canal, ?int $tipoPago): ?int
     {
-        return $tipoPago ?? ($canal === CanalVenta::WEB ? self::TIPO_PAGO_TARJETA_CREDITO : null);
+        return $tipoPago ?? match ($canal) {
+            CanalVenta::WEB => self::TIPO_PAGO_TARJETA_CREDITO,
+            CanalVenta::AGENCIA => self::TIPO_PAGO_EFECTIVO,
+            default => null,
+        };
     }
 
     /** `encomienda_estado` del legado (la anulada es la 6; la 7, cancelada, no se usa aquí). */
@@ -128,6 +139,12 @@ final class Traduccion
     public static function quetzales(int|string|null $centavos): string
     {
         return number_format(((int) $centavos) / 100, 2, ".", "");
+    }
+
+    /** Un importe del legado (`decimal`, llega como texto) en centavos. */
+    public static function centavos(int|float|string|null $quetzales): int
+    {
+        return (int) round(((float) $quetzales) * 100);
     }
 
     /**
