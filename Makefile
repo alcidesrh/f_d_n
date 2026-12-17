@@ -110,7 +110,7 @@ deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, ve
 	if cambio backend/composer.lock; then $(MAKE) -s vendor; fi; \
 	if cambio backend/migrations; then $(MAKE) -s migraciones desde=$$antes || { echo "Deploy detenido antes de compilar y reiniciar. Resuelto, retoma con: make deploy desde=$$antes" >&2; exit 1; }; fi; \
 	if cambio frontend; then $(MAKE) -s front; fi; \
-	if cambio pagina frontend/src; then $(MAKE) -s pagina; fi; \
+	if cambio sitio; then $(MAKE) -s pagina; fi; \
 	if cambio web; then $(MAKE) -s web; fi; \
 	if cambio backend/Dockerfile frontend/Dockerfile; then $(MAKE) -s imagen; else $(MAKE) -s reiniciar; fi
 
@@ -144,8 +144,8 @@ front: ## Instala las dependencias del frontend (bun.lock, sin cambiarlo) y comp
 # Un PAGINA_BACKEND del entorno tiene prioridad; sin .env.prod.local queda el valor del script.
 PROD_DOMINIO = $(patsubst https://%,%,$(firstword $(shell sed -n 's/^SERVER_NAME=//p' .env.prod.local 2>/dev/null | tr ",\"'" '   ')))
 
-pagina: ## Compila la página web pública en backend/public/pagina
-	cd pagina && $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
+pagina: ## Compila la página web pública (sitio/) en backend/public/pagina
+	cd sitio && npm ci --no-audit --no-fund && SITIO_SALIDA=$(CURDIR)/backend/public/pagina $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
 
 web: ## Compila el frontend nuevo (web/) en backend/public/web; lo sirve Caddy en fdn3.duckdns.org. `npm ci`: instala lo del package-lock sin cambiarlo, así el próximo `git pull --ff-only` de deploy no se detiene
 	cd web && npm ci && npm run build

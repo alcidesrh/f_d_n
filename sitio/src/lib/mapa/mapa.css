@@ -1,0 +1,166 @@
+/* Lo que se dibuja con HTML encima del mapa (MapLibre), con los colores de la terminal. */
+
+.mapa-chip {
+  padding: 1px 6px;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: oklch(0.932 0.006 197);
+  background: var(--asfalto);
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mapa-chip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  margin-top: -5px;
+  border: 5px solid transparent;
+  border-left-width: 0;
+  border-right-color: var(--asfalto);
+}
+
+.maplibregl-popup {
+  z-index: 5;
+}
+.maplibregl-popup-content {
+  padding: 6px 10px;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: 7px;
+  box-shadow: 0 4px 14px oklch(0.177 0.01 220.1 / 0.22);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--papel);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--papel);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--papel);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--papel);
+}
+
+.mapa-globo {
+  pointer-events: none;
+}
+.mapa-globo .maplibregl-popup-content {
+  font-weight: 600;
+}
+.mapa-globo small {
+  font-weight: 400;
+  color: var(--tinta-2);
+}
+
+.mapa-aviso {
+  margin: 0 0 6px 6px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  color: var(--ambar);
+  background: color-mix(in srgb, var(--papel) 90%, transparent);
+  border: 1px solid var(--ambar);
+  border-radius: 4px;
+}
+
+.mapa-sin-webgl {
+  margin: 0;
+  padding: 1rem;
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+.mapa-boton {
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.mapa-boton:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+/* El bus: un disco del color de su empresa, con una punta en el borde que señala el rumbo. */
+.bus-marca {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.bus-marca-cuerpo {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--c);
+  border: 2px solid oklch(1 0 0);
+  box-shadow: 0 1px 5px oklch(0 0 0 / 0.45);
+  transition: width 160ms, height 160ms, margin 160ms;
+}
+.bus-marca-rumbo {
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+}
+.bus-marca-rumbo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 7px solid var(--c);
+  filter: drop-shadow(0 -1px 0 oklch(1 0 0));
+}
+.bus-marca-cuerpo.quieto {
+  opacity: 0.8;
+}
+.bus-marca-cuerpo.activo {
+  width: 34px;
+  height: 34px;
+  margin: -4px;
+  outline: 3px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bus-marca-cuerpo {
+    transition: none;
+  }
+}
+
+/* El número de tarifas de un trayecto, a medio camino de su tramo. */
+.tarifa-numero {
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--jade);
+  color: var(--sobre-jade, oklch(1 0 0));
+  border: 2px solid oklch(1 0 0);
+  box-shadow: 0 1px 6px oklch(0 0 0 / 0.35);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tarifa-numero:hover {
+  filter: brightness(1.1);
+}
