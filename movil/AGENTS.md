@@ -1,8 +1,10 @@
 # AGENTS.md — App móvil del personal
 
 Shell nativo con Capacitor (ADR-060). **No tiene pantallas propias**: su WebView carga el frontend
-desplegado (`frontend/`) y abre en `/chat`. Lo que se ve en el teléfono se cambia en `frontend/`; aquí
-solo vive lo nativo (permisos, ícono, plugins).
+desplegado y abre en `/chat`. Hoy ese frontend es `frontend/`; las pantallas nuevas de las tres apps viven
+en `web/` (`(agencia)`, `(piloto)` y el chat) y llegan al teléfono, sin reinstalar, cuando `web/`
+reemplace a `frontend/` en el despliegue. Aquí solo vive lo nativo (permisos, ícono, plugins, la
+pantalla de «sin conexión»).
 
 El mismo proyecto arma **tres apps** (ADR-085, ADR-086): la del personal (por defecto) y la de pilotos, con
 `FDN_APP=piloto` al sincronizar y `-PfdnApp=piloto` en Gradle (las dos juntas): paquete
@@ -33,7 +35,7 @@ cambio de `movil/` (artefactos `fdn-movil-debug`, `fdn-piloto-debug` y `fdn-agen
 | Ruta | Qué es |
 |---|---|
 | `capacitor.config.ts` | Id de la app, servidor (`FDN_APP_URL`), arranque en `/chat`, pantalla de error |
-| `www/index.html` | Lo único empaquetado: «Sin conexión» con reintento. Sin dependencias ni plugins |
+| `www/index.html` | Lo único empaquetado: «Sin conexión» con reintento automático, con el nombre de cada app y la letra de letrero (`www/letrero.woff2`, OFL). Sin dependencias ni plugins |
 | `android/` | Proyecto nativo generado por Capacitor, en git. `app/src/main/assets/` es generado por `sync` (fuera de git) |
 | `recursos/iconos.py` | Ícono adaptable, redondo y arranque desde los íconos de la PWA |
 
@@ -53,14 +55,19 @@ Hacen falta dos archivos de un proyecto de Firebase; sin ellos todo compila y fu
 4. Recompilar el APK. En la app: Mi cuenta → Notificaciones.
 
 El ícono de la barra de estado es `res/drawable/ic_notificacion.xml`; el canal `chat` lo crea la app al
-activarlas (`frontend/src/core/chat/pushNativo.ts`).
+activarlas (`frontend/src/core/chat/pushNativo.ts`; en `web/`, `src/lib/pwa/nativo.ts`).
 
 ## Reglas
 
 - Un APK apunta a un solo servidor, siempre por HTTPS. Para probar contra `make dev` en la red local, el
   teléfono tiene que confiar en el certificado de Caddy (o usar `make vps`, que tiene uno público).
-- Un plugin nativo se suma aquí (`npm install @capacitor/…` + `npm run sync`) y se usa desde `frontend/`
-  preguntando antes `window.Capacitor?.isNativePlatform()`: el mismo código corre en el navegador.
+- Un plugin nativo se suma aquí (`npm install @capacitor/…` + `npm run sync`) y se usa desde el frontend
+  preguntando antes `window.Capacitor?.isNativePlatform()`: el mismo código corre en el navegador. Un APK
+  instalado antes de sumar el plugin no lo tiene: el frontend tiene que seguir andando sin él.
+- Plugins: `app` (botón atrás), `push-notifications` (FCM) y `haptics` (vibración corta al confirmar una
+  venta o un reporte; `web/src/lib/pwa/telefono.svelte.ts`). Las barras del sistema van de borde a borde
+  con `SystemBars`, que trae `@capacitor/core`; la conexión se lee de los eventos `online`/`offline` de
+  la WebView, sin plugin.
 - No hay Web Push ni `window.print()` dentro del WebView (ADR-060, consecuencias). Las notificaciones del
   chat llegan por FCM (ADR-061).
 - La firma de publicación (keystore) no va en git.

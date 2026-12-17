@@ -43,9 +43,21 @@ const config: CapacitorConfig = {
     errorPath: 'index.html',
     allowNavigation: [new URL(url).host],
   },
+  // El fondo de la WebView mientras carga la primera pantalla: el gris del andén de
+  // `web/src/app.css`, así no hay un destello blanco entre el arranque y la app.
+  backgroundColor: '#f1f4f5',
   android: {
     // Solo HTTPS, también en desarrollo (Caddy ya lo sirve así).
     allowMixedContent: false,
+  },
+  plugins: {
+    // De borde a borde: la página se dibuja bajo las barras del sistema (ya usa
+    // `viewport-fit=cover` y `env(safe-area-inset-*)`), y el frontend elige el
+    // color de sus íconos con la apariencia (`web/src/lib/pwa/telefono.svelte.ts`).
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+    },
   },
 }
 
