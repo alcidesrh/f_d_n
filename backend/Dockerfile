@@ -88,17 +88,16 @@ COPY --link frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/
 CMD [ "frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--watch" ]
 
 # Página web pública (ADR-021): se compila aquí, no en el host, para que un `git pull` baste.
-# Contextos `pagina` y `frontend` (compose.prod.yaml); solo se recompila si cambian.
+# Contexto `sitio` (compose.prod.yaml); solo se recompila si cambia.
 FROM node:24-alpine AS pagina_build
 
-WORKDIR /build/pagina
+WORKDIR /build/sitio
 
-COPY --from=pagina package.json package-lock.json ./
+COPY --from=sitio package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
-# La página reutiliza archivos del frontend por alias (../frontend/src).
-COPY --from=frontend src /build/frontend/src
-COPY --from=pagina . ./
+COPY --from=sitio . ./
+ENV SITIO_SALIDA=/build/backend/public/pagina
 RUN npm run build
 
 FROM frankenphp_base AS frankenphp_prod_builder

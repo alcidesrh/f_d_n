@@ -10,7 +10,7 @@ Guía para asistentes IA que trabajan en este repo.
 
 **Descripcion**: Un grupo de empresas brindan un servicio de buses para el transporte de pasajeros en trayectos largos, medianos y cortos. También proveen un servicio secundario de envío de paquetes o encomiendas que son recibidas y entregadas siempre en las estaciones de los trayectos. Los trayectos pueden ser itinerarios exclusivos de una empresa o pueden estar compartido en cuyo caso las empresas involucradas se alternan los días para dar el servicio. Cada empresa gestiona un flujo de datos independiente propio de la empresa como las finanzas, su inventario de buses, estaciones y empleados. Sin embargo todas operan y gestionan el negocio de la misma manera y no hay procesos personalizados.
 
-Monorepo con `backend/` (Symfony 8 + API Platform), `frontend/` (Vue 3 + Vite), `pagina/` (página web pública de venta de boletos, Vue 3; se sirve desde el backend en `/pagina`) y `movil/` (app móvil del personal: shell de Capacitor que carga el frontend desplegado, ADR-060).
+Monorepo con `backend/` (Symfony 8 + API Platform), `frontend/` (Vue 3 + Vite), `sitio/` (página web pública de venta de boletos, SvelteKit; se sirve desde el backend en `/pagina`; reemplaza a `pagina/`, que queda solo como referencia) y `movil/` (app móvil del personal: shell de Capacitor que carga el frontend desplegado, ADR-060).
 Orquestación vía Docker Compose (`compose.yaml` + overrides).
 
 ### Domain terminology
@@ -27,7 +27,7 @@ Despliegue
 | ---------- | ------------------------------------------------------------------- | ------ |
 | `backend`  | FrankenPHP/Caddy, PHP 8.4, Symfony 8, API Platform (REST + GraphQL) | 80/443 |
 | `frontend` | Vue 3, Vite 8, PrimeVue 4, FormKit 2                                | 9000   |
-| `pagina/` (no es servicio) | Vue 3, PrimeVue 4, FormKit 2, Tailwind 4; se compila en `backend/public/pagina` y la sirve el backend en `/pagina` | (dev 9100) |
+| `sitio/` (no es servicio) | Svelte 5, SvelteKit (adapter-static), Tailwind 4, bits-ui, MapLibre; se compila en `backend/public/pagina` y la sirve el backend en `/pagina` | (dev 9100) |
 | `database` | PostgreSQL 16                                                       | 5432   |
 
 - Un solo entity manager (PostgreSQL). El SQL Server del legado solo lo lee y escribe la sincronización (`App\Sincronizacion`, ADR-042), con PDO (ADR-056).
@@ -58,13 +58,14 @@ Despliegue
 | `make -s e2e-token`   | Token Bearer de la cuenta de pruebas para `curl` |
 | `make mapas`          | Prepara el mapa base y el grafo de Valhalla (ADR-055; la primera vez y cada mes) |
 
-### Página web (en `pagina/`)
+### Página web (en `sitio/`)
 
 | Comando             | Descripción |
 | ------------------- | ----------- |
-| `npm run dev`       | Dev server en 9100 bajo `/pagina/`, proxy de `/api` a `PAGINA_BACKEND` (por defecto `https://localhost`) |
-| `npm run build`     | type-check + build a `backend/public/pagina` + prerender por idioma y `sitemap.xml` (en producción: `make pagina`, o `make deploy` si cambió) |
-| `npm run test:unit` | Vitest |
+| `npm run dev`       | Dev server bajo `/pagina/`, proxy de `/api`, Mercure y `/mapas` a `PAGINA_BACKEND` (por defecto `https://localhost`) |
+| `npm run build`     | build a `build/` (o a `SITIO_SALIDA`) + prerender por idioma y `sitemap.xml` (en producción: `make pagina`, que escribe en `backend/public/pagina`, o `make deploy` si cambió) |
+| `npm run check`     | svelte-check (tipos) |
+| `npm test`          | Vitest |
 
 ### Frontend (en `frontend/`)
 

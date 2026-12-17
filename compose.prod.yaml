@@ -12,8 +12,7 @@ services:
       target: frankenphp_prod
       # La página web pública se compila dentro de la imagen (backend/Dockerfile, pagina_build).
       additional_contexts:
-        pagina: ./pagina
-        frontend: ./frontend
+        sitio: ./sitio
     restart: unless-stopped
     env_file: .env.prod.local
     environment:

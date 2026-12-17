@@ -110,7 +110,7 @@ deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, ve
 	if cambio backend/composer.lock; then $(MAKE) -s vendor; fi; \
 	if cambio backend/migrations; then $(MAKE) -s migraciones desde=$$antes || { echo "Deploy detenido antes de compilar y reiniciar. Resuelto, retoma con: make deploy desde=$$antes" >&2; exit 1; }; fi; \
 	if cambio frontend; then $(MAKE) -s front; fi; \
-	if cambio pagina frontend/src; then $(MAKE) -s pagina; fi; \
+	if cambio sitio; then $(MAKE) -s pagina; fi; \
 	if cambio backend/Dockerfile frontend/Dockerfile; then $(MAKE) -s imagen; else $(MAKE) -s reiniciar; fi
 
 # Corren antes de reiniciar PHP, en un contenedor aparte (PROD_CONSOLA), y solo si todas las pendientes
@@ -143,8 +143,8 @@ front: ## Instala las dependencias del frontend (bun.lock, sin cambiarlo) y comp
 # Un PAGINA_BACKEND del entorno tiene prioridad; sin .env.prod.local queda el valor del script.
 PROD_DOMINIO = $(patsubst https://%,%,$(firstword $(shell sed -n 's/^SERVER_NAME=//p' .env.prod.local 2>/dev/null | tr ",\"'" '   ')))
 
-pagina: ## Compila la página web pública en backend/public/pagina
-	cd pagina && $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
+pagina: ## Compila la página web pública (sitio/) en backend/public/pagina
+	cd sitio && npm ci --no-audit --no-fund && SITIO_SALIDA=$(CURDIR)/backend/public/pagina $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
 
 vendor: prod-env ## Instala las dependencias de PHP en backend/vendor (tras cambiar composer.lock)
 	$(DOCKER) run --rm -v $(CURDIR)/backend:/app -w /app composer:2 install --no-interaction --no-progress --no-scripts --ignore-platform-reqs
