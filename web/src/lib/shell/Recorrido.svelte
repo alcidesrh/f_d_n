@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Las últimas cuatro pantallas visitadas en la cabecera, sin repetir: cada una
+   * Las últimas tres pantallas visitadas en la cabecera, sin repetir: cada una
    * con su ícono y su nombre; la actual al final y sin enlace. Se guardan en la
    * pestaña (sessionStorage), así sobreviven a recargar la página.
    */
@@ -25,7 +25,7 @@
   })
 
   /** En pantallas angostas se ven menos pasos: siempre la actual, luego de atrás hacia adelante. */
-  const VISIBLE = ['flex', 'hidden sm:flex', 'hidden lg:flex', 'hidden xl:flex']
+  const VISIBLE = ['flex', 'hidden md:flex', 'hidden xl:flex']
   const visible = (i: number) => VISIBLE[pasos.length - 1 - i] ?? 'hidden'
 </script>
 

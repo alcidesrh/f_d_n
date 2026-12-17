@@ -13,7 +13,7 @@ export interface Paso {
   icono: string
 }
 
-export const MAXIMO_PASOS = 4
+export const MAXIMO_PASOS = 3
 
 export function anotarPaso(pasos: readonly Paso[], paso: Paso, maximo = MAXIMO_PASOS): Paso[] {
   return [...pasos.filter((p) => p.pantalla !== paso.pantalla), paso].slice(-maximo)

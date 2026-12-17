@@ -19,6 +19,7 @@
   import Buscador from '#lib/shell/Buscador.svelte'
   import Cuenta from '#lib/shell/Cuenta.svelte'
   import Recorrido from '#lib/shell/Recorrido.svelte'
+  import LogoFdn from '#lib/shell/LogoFdn.svelte'
   import Reloj from '#lib/shell/Reloj.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
   import BarraLateral from '#lib/shell/BarraLateral.svelte'
@@ -134,80 +135,87 @@
 <!-- La cabecera va de borde a borde; las barras laterales empiezan debajo de ella. -->
 <div class="flex min-h-dvh flex-col">
   <Suplantacion />
-  <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-linea bg-cabecera/90 px-3 backdrop-blur sm:px-5">
-    <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:hidden" aria-label="Abrir el menú" onclick={() => (menuAbierto = true)}>
-      <Icono nombre="menu" />
-    </button>
-    {#if paneles.izquierda.modo === 'cerrado'}
-      <button
-        class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
-        title="Mostrar el menú"
-        aria-label="Mostrar el menú"
-        transition:crecer
-        onclick={() => paneles.izquierda.volver()}>
-        <GlifoPanel modo="abierto" lado="izquierda" />
+  <!-- Tres columnas: las dos de los lados miden lo mismo, así el reloj queda en el centro exacto. -->
+  <header class="sticky top-0 z-30 grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-linea bg-cabecera/90 px-3 backdrop-blur sm:px-5">
+    <div class="flex min-w-0 items-center gap-2">
+      <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:hidden" aria-label="Abrir el menú" onclick={() => (menuAbierto = true)}>
+        <Icono nombre="menu" />
       </button>
-    {/if}
-    <h1 class="sr-only">{titulo}</h1>
-    <div class="flex min-w-0 flex-1 items-center gap-3">
-      <Reloj class="flex-none" />
-      <span class="h-7 w-px flex-none bg-linea-2" aria-hidden="true"></span>
+      {#if paneles.izquierda.modo === 'cerrado'}
+        <button
+          class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
+          title="Mostrar el menú"
+          aria-label="Mostrar el menú"
+          transition:crecer
+          onclick={() => paneles.izquierda.volver()}>
+          <GlifoPanel modo="abierto" lado="izquierda" />
+        </button>
+      {/if}
+      <a href="/" class="flex-none rounded-md" aria-label="Fuentes del Norte, inicio" title="Fuentes del Norte">
+        <LogoFdn class="h-8" aria-hidden="true" />
+      </a>
+      <h1 class="sr-only">{titulo}</h1>
       <Recorrido />
     </div>
 
-    <IndicadorSincronizacion />
+    <Reloj class="hidden sm:flex" />
 
-    {#if estacion && !acceso.datos?.agencia}
+    <div class="flex min-w-0 items-center justify-end gap-2">
+      <IndicadorSincronizacion />
+
+      {#if acceso.datos?.agencia}
+        <span class="hidden h-9 items-center gap-2 rounded-md border border-linea px-3 text-sm sm:inline-flex">
+          <Icono nombre="store-outline" tam={18} class="text-canal-agencia" />{acceso.datos.agencia.nombre}
+        </span>
+      {/if}
+
       <button
-        class="hidden h-9 items-center gap-2 rounded-md border border-linea-2 bg-papel px-3 text-sm hover:bg-realce sm:inline-flex"
-        disabled={acceso.estaciones.length < 2}
-        title="Estación de trabajo"
-        onclick={() => (acceso.eligiendoEstacion = true)}>
-        <Icono nombre="storefront-outline" tam={18} class="text-jade" />
-        {estacion.nombre}
+        class="hidden h-9 w-56 items-center gap-2 rounded-md border border-linea-2 bg-papel px-3 text-sm text-tinta-3 hover:border-tinta-3 xl:flex"
+        onclick={() => (buscando = true)}>
+        <Icono nombre="search" tam={18} />
+        <span class="flex-1 text-left">Ir a una pantalla</span>
+        <kbd class="text-xs">Ctrl K</kbd>
       </button>
-    {:else if acceso.datos?.agencia}
-      <span class="hidden h-9 items-center gap-2 rounded-md border border-linea px-3 text-sm sm:inline-flex">
-        <Icono nombre="store-outline" tam={18} class="text-canal-agencia" />{acceso.datos.agencia.nombre}
-      </span>
-    {/if}
+      <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce xl:hidden" aria-label="Ir a una pantalla (Ctrl K)" title="Ir a una pantalla (Ctrl K)" onclick={() => (buscando = true)}>
+        <Icono nombre="search" />
+      </button>
 
-    <button
-      class="hidden h-9 w-56 items-center gap-2 rounded-md border border-linea-2 bg-papel px-3 text-sm text-tinta-3 hover:border-tinta-3 md:flex"
-      onclick={() => (buscando = true)}>
-      <Icono nombre="search" tam={18} />
-      <span class="flex-1 text-left">Ir a una pantalla</span>
-      <kbd class="text-xs">Ctrl K</kbd>
-    </button>
-    <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce md:hidden" aria-label="Ir a una pantalla" onclick={() => (buscando = true)}>
-      <Icono nombre="search" />
-    </button>
-
-    {#each cabecera as item (item.id)}
-      <a href={destinoDeItem(item)} class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce sm:grid" title={item.label} aria-label={item.label}>
-        <Icono nombre={item.icon ?? 'arrow-forward'} />
+      {#each cabecera as item (item.id)}
+        <a href={destinoDeItem(item)} class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce sm:grid" title={item.label} aria-label={item.label}>
+          <Icono nombre={item.icon ?? 'arrow-forward'} />
+        </a>
+      {/each}
+      <a href="/chat" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Mensajes" aria-label={chat.noLeidos ? `Mensajes, ${chat.noLeidos} sin leer` : 'Mensajes'}>
+        <Icono nombre={page.url.pathname.startsWith('/chat') ? 'chat' : 'chat-outline'} />
+        <Insignia n={chat.noLeidos} class="top-1 right-0.5" />
       </a>
-    {/each}
-    <a href="/chat" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Mensajes" aria-label={chat.noLeidos ? `Mensajes, ${chat.noLeidos} sin leer` : 'Mensajes'}>
-      <Icono nombre={page.url.pathname.startsWith('/chat') ? 'chat' : 'chat-outline'} />
-      <Insignia n={chat.noLeidos} class="top-1 right-0.5" />
-    </a>
-    <a href="/correo" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Correo" aria-label={correo.noLeidos ? `Correo, ${correo.noLeidos} sin leer` : 'Correo'}>
-      <Icono nombre={page.url.pathname.startsWith('/correo') ? 'mail' : 'mail-outline'} />
-      <Insignia n={correo.noLeidos} class="top-1 right-0.5" />
-    </a>
-    <Campana />
-    <Cuenta ayuda={destinoAyuda} />
-    {#if derecha.length && paneles.derecha.modo === 'cerrado'}
-      <button
-        class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
-        title="Mostrar la administración"
-        aria-label="Mostrar la administración"
-        transition:crecer={{ lado: 'inicio' }}
-        onclick={() => paneles.derecha.volver()}>
-        <GlifoPanel modo="abierto" lado="derecha" />
-      </button>
-    {/if}
+      <a href="/correo" class="relative hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid" title="Correo" aria-label={correo.noLeidos ? `Correo, ${correo.noLeidos} sin leer` : 'Correo'}>
+        <Icono nombre={page.url.pathname.startsWith('/correo') ? 'mail' : 'mail-outline'} />
+        <Insignia n={correo.noLeidos} class="top-1 right-0.5" />
+      </a>
+      <Campana />
+      <Cuenta ayuda={destinoAyuda} />
+      {#if estacion && !acceso.datos?.agencia}
+        <button
+          class="grid size-10 place-items-center rounded-md text-jade hover:bg-realce disabled:cursor-default disabled:hover:bg-transparent"
+          disabled={acceso.estaciones.length < 2}
+          title="Estación de trabajo: {estacion.nombre}{acceso.estaciones.length < 2 ? '' : '. Pulse para cambiarla'}"
+          aria-label="Estación de trabajo: {estacion.nombre}"
+          onclick={() => (acceso.eligiendoEstacion = true)}>
+          <Icono nombre="home-pin-outline" />
+        </button>
+      {/if}
+      {#if derecha.length && paneles.derecha.modo === 'cerrado'}
+        <button
+          class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
+          title="Mostrar la administración"
+          aria-label="Mostrar la administración"
+          transition:crecer={{ lado: 'inicio' }}
+          onclick={() => paneles.derecha.volver()}>
+          <GlifoPanel modo="abierto" lado="derecha" />
+        </button>
+      {/if}
+    </div>
   </header>
 
   <div class="flex min-h-0 flex-1">
