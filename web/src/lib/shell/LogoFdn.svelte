@@ -1,24 +1,37 @@
+<script lang="ts" module>
+  let siguiente = 0
+</script>
+
 <script lang="ts">
   /**
-   * Las siglas de Fuentes del Norte en una placa de asfalto, con una raya de carril
-   * bajo cada letra. Letras trazadas (no dependen de que cargue la fuente) y colores
-   * de los tokens, así que sigue al tema claro u oscuro.
+   * Las siglas de Fuentes del Norte en claro y oscuro: una placa partida en
+   * diagonal, oscura a la izquierda y clara a la derecha, y las letras invierten
+   * su color al cruzar el corte. Usa la tinta y el papel del tema, así que en el
+   * tema oscuro el logo se da vuelta solo. Letras trazadas: no dependen de que
+   * cargue la fuente.
    */
   import type { SVGAttributes } from 'svelte/elements'
 
   let { class: clase = '', ...resto }: SVGAttributes<SVGSVGElement> = $props()
+
+  const id = `logo-fdn-${++siguiente}`
+  /** El corte en diagonal: pasa por el centro de la D. */
+  const OSCURO = 'M0 0H35L26 29H0Z'
+  const CLARO = 'M35 0H61V29H26Z'
+  const LETRAS = 'M10 7.5h11v4h-7v1.6h5v4h-5v4.4h-4zM25 7.5h5.5a5.5 5.5 0 0 1 5.5 5.5v3a5.5 5.5 0 0 1-5.5 5.5H25zm4 4v6h1.5a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5zM40 7.5h4l3 8v-8h4v14h-4l-3-8v8h-4z'
 </script>
 
 <svg viewBox="0 0 61 29" class={clase} role="img" aria-label="FDN" {...resto}>
-  <rect width="61" height="29" rx="6" fill="var(--color-asfalto)" />
-  <g fill="var(--color-sobre-asfalto)">
-    <path d="M10 6h11v4h-7v1.6h5v4h-5V20h-4z" />
-    <path fill-rule="evenodd" d="M25 6h5.5a5.5 5.5 0 0 1 5.5 5.5v3a5.5 5.5 0 0 1-5.5 5.5H25zm4 4v6h1.5a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5z" />
-    <path d="M40 6h4l3 8V6h4v14h-4l-3-8v8h-4z" />
+  <defs>
+    <clipPath id="{id}-placa"><rect width="61" height="29" rx="6" /></clipPath>
+    <clipPath id="{id}-oscuro"><path d={OSCURO} /></clipPath>
+    <clipPath id="{id}-claro"><path d={CLARO} /></clipPath>
+  </defs>
+  <g clip-path="url(#{id}-placa)">
+    <path d={OSCURO} fill="var(--color-tinta)" />
+    <path d={CLARO} fill="var(--color-papel)" />
+    <path d={LETRAS} fill-rule="evenodd" fill="var(--color-papel)" clip-path="url(#{id}-oscuro)" />
+    <path d={LETRAS} fill-rule="evenodd" fill="var(--color-tinta)" clip-path="url(#{id}-claro)" />
   </g>
-  <g fill="var(--color-jade-asfalto)">
-    <rect x="10" y="23" width="11" height="1.6" rx="0.8" />
-    <rect x="25" y="23" width="11" height="1.6" rx="0.8" />
-    <rect x="40" y="23" width="11" height="1.6" rx="0.8" />
-  </g>
+  <rect x="0.5" y="0.5" width="60" height="28" rx="5.5" fill="none" stroke="var(--color-tinta)" />
 </svg>

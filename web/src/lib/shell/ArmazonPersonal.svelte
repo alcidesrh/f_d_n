@@ -194,7 +194,6 @@
         <Insignia n={correo.noLeidos} class="top-1 right-0.5" />
       </a>
       <Campana />
-      <Cuenta ayuda={destinoAyuda} />
       {#if estacion && !acceso.datos?.agencia}
         <button
           class="grid size-10 place-items-center rounded-md text-jade hover:bg-realce disabled:cursor-default disabled:hover:bg-transparent"
@@ -205,6 +204,7 @@
           <Icono nombre="home-pin-outline" />
         </button>
       {/if}
+      <Cuenta ayuda={destinoAyuda} />
       {#if derecha.length && paneles.derecha.modo === 'cerrado'}
         <button
           class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"
