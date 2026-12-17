@@ -104,13 +104,14 @@ prod-build: prod-env ## Construye las imágenes de producción y levanta el stac
 PROD_PHP = backend worker worker-pesadas programador
 
 # `set -e`: si un paso falla (pull, build, migración), el deploy se detiene antes de los siguientes y no reinicia PHP con código viejo.
-deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, vendor, migraciones, front, página, imagen y reinicio de PHP (`desde=<commit>` retoma uno detenido)
+deploy: prod-env ## Actualiza producción: git pull y, según lo que cambió, vendor, migraciones, front, página, frontend nuevo (web), imagen y reinicio de PHP (`desde=<commit>` retoma uno detenido)
 	@set -e; antes=$(or $(desde),$$(git rev-parse HEAD)); git pull --ff-only || { echo "Deploy detenido: git pull --ff-only falló (¿cambios locales sin commit?). No se reinició nada." >&2; exit 1; }; \
 	cambio() { git diff --quiet "$$antes" HEAD -- "$$@" || return 0; return 1; }; \
 	if cambio backend/composer.lock; then $(MAKE) -s vendor; fi; \
 	if cambio backend/migrations; then $(MAKE) -s migraciones desde=$$antes || { echo "Deploy detenido antes de compilar y reiniciar. Resuelto, retoma con: make deploy desde=$$antes" >&2; exit 1; }; fi; \
 	if cambio frontend; then $(MAKE) -s front; fi; \
 	if cambio pagina frontend/src; then $(MAKE) -s pagina; fi; \
+	if cambio web; then $(MAKE) -s web; fi; \
 	if cambio backend/Dockerfile frontend/Dockerfile; then $(MAKE) -s imagen; else $(MAKE) -s reiniciar; fi
 
 # Corren antes de reiniciar PHP, en un contenedor aparte (PROD_CONSOLA), y solo si todas las pendientes
@@ -146,8 +147,8 @@ PROD_DOMINIO = $(patsubst https://%,%,$(firstword $(shell sed -n 's/^SERVER_NAME
 pagina: ## Compila la página web pública en backend/public/pagina
 	cd pagina && $(if $(PAGINA_BACKEND),,$(if $(PROD_DOMINIO),PAGINA_BACKEND=https://$(PROD_DOMINIO))) npm run build
 
-web: ## Compila el frontend nuevo (web/) en backend/public/web; lo sirve Caddy en fdn3.duckdns.org
-	cd web && npm install && npm run build
+web: ## Compila el frontend nuevo (web/) en backend/public/web; lo sirve Caddy en fdn3.duckdns.org. `npm ci`: instala lo del package-lock sin cambiarlo, así el próximo `git pull --ff-only` de deploy no se detiene
+	cd web && npm ci && npm run build
 
 vendor: prod-env ## Instala las dependencias de PHP en backend/vendor (tras cambiar composer.lock)
 	$(DOCKER) run --rm -v $(CURDIR)/backend:/app -w /app composer:2 install --no-interaction --no-progress --no-scripts --ignore-platform-reqs
