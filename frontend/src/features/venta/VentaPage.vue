@@ -78,14 +78,18 @@
           <Transition name="croquis" mode="out-in" @enter="alMostrarCroquis">
             <!-- Hasta tener la salida y su ocupación, el esqueleto: ni carrocería vacía ni asientos que se ocupan de golpe. -->
             <div v-if="store.detalle && !store.cargandoDetalle" :key="`salida-${store.salidaId}`" class="flex flex-col gap-5 text-sm">
-              <div class="flex items-start justify-center gap-3 overflow-x-auto">
-                <BusMap :elementos="store.detalle?.croquis ?? []" :estado="store.estadoAsiento" interactivo inspeccionable tamano="md" class="justify-center" @asiento="(a) => a.id != null && store.alternarAsiento(a.id)" @ocupado="verOcupado" />
-                <AsientoOcupadoPopover ref="detalleAsiento" @anular="(b) => (anular = [b.id])" @reasignar="(b) => void store.iniciarReasignacion([b.id])" />
-                <BusMapLegend :items="leyenda" :conteos="conteos" vertical />
+              <div class="pantalla">
+                <div class="flex items-start justify-center gap-3 overflow-x-auto">
+                  <BusMap ref="mapa" :elementos="store.detalle?.croquis ?? []" :estado="store.estadoAsiento" interactivo inspeccionable tablero tamano="md" class="justify-center" @asiento="(a) => a.id != null && store.alternarAsiento(a.id)" @ocupado="verOcupado" />
+                  <AsientoOcupadoPopover ref="detalleAsiento" @anular="(b) => (anular = [b.id])" @reasignar="(b) => void store.iniciarReasignacion([b.id])" />
+                  <BusMapLegend :items="leyenda" :conteos="conteos" vertical tablero />
+                </div>
+                <!-- Ocupación como la barra de autonomía de un tablero. -->
+                <div class="ocupacion" role="meter" aria-label="Asientos ocupados" :aria-valuenow="store.ocupados.length" aria-valuemin="0" :aria-valuemax="store.asientosCroquis.length" :aria-valuetext="`${store.ocupados.length} de ${store.asientosCroquis.length} asientos ocupados`">
+                  <span class="ocupacion__pista"><span class="ocupacion__nivel" :style="{ width: `${porcentajeOcupado}%` }" /></span>
+                  <span class="ocupacion__lectura">{{ store.ocupados.length }} / {{ store.asientosCroquis.length }}</span>
+                </div>
               </div>
-              <Divider align="center" class="my-0! before:border-surface-400!" type="dashed">
-                <span class="text-xs font-bold text-surface-500">{{ store.ocupados.length }} / {{ store.asientosCroquis.length }}</span>
-              </Divider>
               <div class="flex items-center justify-between gap-3">
                 <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold tabular-nums" :class="store.totalAsientos ? 'bg-primary text-primary-contrast' : 'bg-surface-200 text-muted-color'" aria-live="polite">
                   <span class="text-base leading-none">{{ store.totalAsientos }}</span>
@@ -116,9 +120,9 @@
               </template>
             </div>
             <div v-else key="vacio" class="relative flex flex-col gap-5 tex-sm">
-              <div class="flex items-start justify-center gap-3">
-                <CroquisPlaceholder />
-                <BusMapLegend :items="leyenda" vertical class="opacity-40" />
+              <div class="pantalla flex-row! items-start justify-center gap-3">
+                <CroquisPlaceholder tablero />
+                <BusMapLegend :items="leyenda" vertical tablero class="opacity-40" />
               </div>
               <div v-if="!store.cargandoDetalle" class="absolute inset-0 grid place-items-center p-4 -ml-[11px] mr-[20px]">
                 <p class="m-0 flex items-center gap-2 rounded-full bg-surface-0 px-4 py-2 text-center text-sm text-muted-color shadow-md">
@@ -245,6 +249,20 @@ const confirm = useConfirm();
 /** Boletos que se están anulando (desde el detalle del asiento). */
 const anular = ref<number[]>([]);
 const detalleAsiento = ref<InstanceType<typeof AsientoOcupadoPopover> | null>(null);
+const mapa = ref<InstanceType<typeof BusMap> | null>(null);
+const porcentajeOcupado = computed(() => (store.asientosCroquis.length ? Math.min(100, (store.ocupados.length / store.asientosCroquis.length) * 100) : 0));
+/** Asientos de la salida abierta que se liberaron al anular: sus pasajeros salen al cerrarse el diálogo. */
+let porDespedir: number[] = [];
+watch(
+  () => anular.value.length === 0,
+  (cerrado) => {
+    if (!cerrado || !porDespedir.length) return;
+    const asientos = porDespedir;
+    porDespedir = [];
+    // Después de que se va el diálogo, para que se vea salir al pasajero.
+    window.setTimeout(() => mapa.value?.despedir(asientos), 220);
+  },
+);
 const verOcupado = (a: AsientoCroquis, e: MouseEvent) => {
   if (store.salidaId && a.id != null) void detalleAsiento.value?.abrir(e, store.salidaId, a.id);
 };
@@ -451,7 +469,8 @@ const fechaHoraCorta = (iso: string) =>
   }).format(new Date(iso));
 
 /** Se anuló algo desde el detalle del asiento: el croquis y las salidas se vuelven a leer. */
-function alAnular() {
+function alAnular(_r: unknown, asientos: Array<{ salida: number; asiento: number }>) {
+  porDespedir = asientos.filter((a) => a.salida === store.salidaId).map((a) => a.asiento);
   void store.cargarSalidas();
   if (store.salidaId) void store.elegirSalida(store.salidaId).then(() => notify.success("Croquis actualizado"));
 }
@@ -501,6 +520,56 @@ const consecuenciaFallo = computed(() => {
 </script>
 
 <style scoped>
+/*
+ * Pantalla del croquis: como la de un tablero de auto, un vidrio apenas
+ * iluminado desde arriba que contiene el bus, la leyenda y la ocupación.
+ */
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.125rem 0.75rem 0.875rem;
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--p-text-color) 9%, transparent);
+  background:
+    radial-gradient(120% 65% at 50% 0%, color-mix(in srgb, var(--p-primary-color) 9%, transparent), transparent 72%),
+    color-mix(in srgb, var(--p-text-color) 2.5%, var(--p-content-background));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--p-content-background) 70%, transparent),
+    inset 0 -18px 30px -30px color-mix(in srgb, var(--p-text-color) 45%, transparent);
+}
+/* Ocupación: la barra de autonomía del tablero, en diez tramos. */
+.ocupacion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.375rem;
+}
+.ocupacion__pista {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--p-text-color) 9%, transparent);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+}
+.ocupacion__nivel {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--p-primary-color) 45%, var(--p-content-background)), var(--p-primary-color));
+  transition: width 0.45s var(--ease, ease);
+}
+.ocupacion__lectura {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocupacion__nivel {
+    transition: none;
+  }
+}
 .croquis-enter-active,
 .croquis-leave-active {
   transition:

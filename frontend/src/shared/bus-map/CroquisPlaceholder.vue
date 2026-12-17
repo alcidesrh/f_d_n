@@ -6,7 +6,7 @@
 -->
 <template>
   <div class="croquis-muestra" aria-hidden="true">
-    <BusMap :elementos="maqueta" :rejilla="rejilla" tamano="md" class="justify-center">
+    <BusMap :elementos="maqueta" :rejilla="rejilla" tamano="md" :tablero="tablero" class="justify-center">
       <template #celda="{ elemento }">
         <span v-if="elemento?.tipo === 'asiento'" class="croquis-muestra__asiento" />
         <span v-else-if="elemento" class="croquis-muestra__senal" />
@@ -17,6 +17,8 @@
 
 <script setup lang="ts">
 import BusMap from "./BusMap.vue";
+
+defineProps<{ /** La carrocería del croquis de tablero (venta). */ tablero?: boolean }>();
 import type { ElementoCroquis, Rejilla } from "@/core/croquis/types";
 
 const rejilla: Record<number, Rejilla> = { 1: { filas: 14, columnas: 5 } };
