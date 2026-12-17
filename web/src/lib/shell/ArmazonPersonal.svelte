@@ -18,7 +18,7 @@
   import { clavesDeRuta } from '#lib/dominio/ayuda/reglas.ts'
   import Buscador from '#lib/shell/Buscador.svelte'
   import Cuenta from '#lib/shell/Cuenta.svelte'
-  import LogoFdn from '#lib/shell/LogoFdn.svelte'
+  import Recorrido from '#lib/shell/Recorrido.svelte'
   import Reloj from '#lib/shell/Reloj.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
   import BarraLateral from '#lib/shell/BarraLateral.svelte'
@@ -134,9 +134,9 @@
 <div class="flex min-h-dvh">
   <BarraLateral panel={paneles.izquierda} menus={izquierda} titulo="Menú principal" nombre="el menú">
     {#snippet marca(compacto: boolean)}
-      <a href="/" class="flex min-w-0 items-center {compacto ? 'justify-center' : 'h-14 pr-2 pl-3.5'}" aria-label="Fuentes del Norte, inicio" title="Fuentes del Norte">
-        <LogoFdn class="flex-none {compacto ? 'w-10' : 'h-8'}" data-flip="marca" aria-hidden="true" />
-      </a>
+      <div class="flex min-w-0 items-center {compacto ? 'justify-center' : 'h-14 pr-2 pl-3.5'}">
+        <Reloj {compacto} data-flip="marca" />
+      </div>
     {/snippet}
     {#snippet vacio()}
       {#if menus.cargados}<p class="px-3 py-4 text-sm text-tinta-3">Tu menú está vacío. Pide a tu administrador que te asigne uno.</p>{/if}
@@ -160,7 +160,7 @@
         </button>
       {/if}
       <h1 class="sr-only">{titulo}</h1>
-      <div class="min-w-0 flex-1"><Reloj /></div>
+      <div class="min-w-0 flex-1"><Recorrido /></div>
 
       <IndicadorSincronizacion />
 
