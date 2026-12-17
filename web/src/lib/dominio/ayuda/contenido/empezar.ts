@@ -29,7 +29,7 @@ export const guiasEmpezar: Guia[] = [
       'Menú de la izquierda y administración de la derecha: arriba de cada una, sus botones la dejan con textos, solo con íconos (el nombre sale al pasar sobre el ícono) u oculta; oculta, el botón de la cabecera la trae de vuelta como estaba. En el teléfono, el menú es un cajón que se abre con «Más».',
       'Cada grupo del menú se abre y se cierra con un toque; abrir uno cierra el que estaba abierto a su lado.',
       'Migas de pan (en el centro de la cabecera): muestran por dónde llegó a la pantalla actual. Cada una lo lleva de vuelta.',
-      'Reloj (arriba a la izquierda): la hora del sistema.',
+      'Reloj (arriba a la izquierda, sobre las letras FDN): la hora del sistema; un clic lo lleva al inicio.',
       'Botones de la derecha: mensajes, autorizaciones (campana), estación de trabajo y su nombre de usuario con la foto, que abre Mi cuenta, Instalar app, Ayuda y Cerrar sesión.',
     ],
     ojo: [
