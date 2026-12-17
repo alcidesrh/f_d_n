@@ -3,32 +3,120 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Fuentes del Norte</title>
+    <title>Sin conexión</title>
+    <!--
+      Lo único que va dentro del APK (ADR-060): la pantalla que se ve cuando el
+      servidor no responde. Sin red no hay nada más que cargar, así que todo va
+      aquí: los colores de «la terminal» del frontend (web/src/app.css, en hex
+      para WebViews viejas) y su letra de letrero (Big Shoulders, licencia OFL
+      en letrero-LICENCIA.txt). Reintenta sola al volver la red y cada 15 s.
+    -->
     <style>
-      :root { color-scheme: light dark; }
+      @font-face {
+        font-family: Letrero;
+        src: url(letrero.woff2) format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: light dark;
+        --anden: #f1f4f5; --tinta: #1d2a2e; --tinta-2: #4a5b60;
+        --jade: #0e7458; --sobre-jade: #fff; --asfalto: #1d2a2e; --sobre-asfalto: #e4eaeb; --ambar: #e3a63a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --anden: #11181a; --tinta: #e4eaeb; --tinta-2: #a9b5b8;
+          --jade: #45c49b; --sobre-jade: #072118; --asfalto: #0b1012;
+        }
+      }
+      * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; }
       body {
-        display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box;
-        font: 16px/1.5 system-ui, sans-serif; text-align: center;
-        background: light-dark(#f8fafc, #0f172a); color: light-dark(#0f172a, #f1f5f9);
+        display: flex; flex-direction: column; min-height: 100%;
+        padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        font: 17px/1.5 system-ui, sans-serif; background: var(--anden); color: var(--tinta);
+        -webkit-tap-highlight-color: transparent;
       }
-      h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
-      p { margin: 0 0 1.5rem; color: light-dark(#475569, #94a3b8); }
+      .tablero {
+        background: var(--asfalto); color: var(--sobre-asfalto);
+        padding: calc(2rem + env(safe-area-inset-top)) 1.5rem 1.75rem; border-radius: 0 0 1rem 1rem;
+      }
+      .app { margin: 0 0 1.25rem; font-size: 0.9375rem; opacity: 0.75; }
+      h1 { margin: 0; font: 800 3.5rem/0.95 Letrero, system-ui, sans-serif; letter-spacing: 0.01em; }
+      .estado { display: flex; align-items: center; gap: 0.5rem; margin: 1rem 0 0; font-size: 0.9375rem; }
+      .luz { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--ambar); flex: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .luz { animation: parpadeo 1.6s ease-in-out infinite; }
+      }
+      @keyframes parpadeo { 50% { opacity: 0.25; } }
+      main { flex: 1; display: flex; flex-direction: column; padding: 1.5rem; gap: 1rem; max-width: 34rem; width: 100%; margin: 0 auto; }
+      p { margin: 0; color: var(--tinta-2); }
+      ul { margin: 0; padding: 0 0 0 1.25rem; color: var(--tinta-2); }
+      li + li { margin-top: 0.25rem; }
+      .abajo { margin-top: auto; display: flex; flex-direction: column; gap: 0.75rem; }
       button {
-        font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.5rem;
-        border: 0; border-radius: .5rem; background: #2563eb; color: #fff;
+        font: inherit; font-weight: 600; min-height: 3.5rem; width: 100%;
+        border: 0; border-radius: 0.625rem; background: var(--jade); color: var(--sobre-jade);
       }
+      button:active { filter: brightness(0.92); }
+      button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+      .cuenta { text-align: center; font-size: 0.875rem; font-variant-numeric: tabular-nums; min-height: 1.3em; }
     </style>
   </head>
   <body>
+    <header class="tablero">
+      <p class="app" id="app">Fuentes del Norte</p>
+      <h1>Sin señal</h1>
+      <p class="estado"><span class="luz" aria-hidden="true"></span><span id="estado">Esperando la red</span></p>
+    </header>
     <main>
-      <h1>Sin conexión</h1>
-      <p>No se pudo abrir Fuentes del Norte. Revise la señal o el wifi e intente de nuevo.</p>
-      <button type="button" onclick="history.length > 1 ? history.back() : location.reload()">Reintentar</button>
+      <p>El teléfono no llega al servidor, así que la app no pudo abrir.</p>
+      <ul>
+        <li>Revise que tenga datos o wifi.</li>
+        <li>Si el wifi no tiene internet, apáguelo y use los datos.</li>
+      </ul>
+      <div class="abajo">
+        <p class="cuenta" id="cuenta" aria-live="polite"></p>
+        <button type="button" id="reintentar">Reintentar ahora</button>
+      </div>
     </main>
     <script>
-      // Al volver la red, reintenta solo.
-      addEventListener('online', function () { history.length > 1 ? history.back() : location.reload() })
+      ;(function () {
+        // La misma marca que lee el frontend (web/src/lib/dominio/apps.ts).
+        var ua = navigator.userAgent
+        var nombre = ua.indexOf('FDN-Piloto/') >= 0 ? 'FDN Pilotos' : ua.indexOf('FDN-Agencia/') >= 0 ? 'FDN Agencias' : 'Fuentes del Norte'
+        document.getElementById('app').textContent = nombre
+
+        var estado = document.getElementById('estado')
+        var cuenta = document.getElementById('cuenta')
+        var ESPERA = 15
+        var quedan = ESPERA
+
+        function reintentar() {
+          estado.textContent = 'Intentando…'
+          if (history.length > 1) history.back()
+          else location.reload()
+        }
+
+        function pintar() {
+          estado.textContent = navigator.onLine ? 'El servidor no respondió' : 'Esperando la red'
+          cuenta.textContent = navigator.onLine ? 'Se intenta de nuevo en ' + quedan + ' s' : 'Se intentará al volver la red'
+        }
+
+        pintar()
+        setInterval(function () {
+          if (!navigator.onLine) return pintar()
+          quedan -= 1
+          if (quedan <= 0) {
+            quedan = ESPERA
+            reintentar()
+          } else pintar()
+        }, 1000)
+
+        document.getElementById('reintentar').addEventListener('click', reintentar)
+        addEventListener('online', reintentar)
+        addEventListener('offline', pintar)
+      })()
     </script>
   </body>
 </html>

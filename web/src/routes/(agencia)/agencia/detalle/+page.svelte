@@ -13,6 +13,7 @@
   import Campo from '#lib/ui/Campo.svelte'
   import { control } from '#lib/ui/estilos.ts'
   import ClienteBuscador from '#lib/venta/ClienteBuscador.svelte'
+  import { vibrar } from '#lib/pwa/telefono.svelte.ts'
 
   /** El correo del cliente, para no escribirlo (no se usa solo). */
   const sugerido = $derived(v.cliente?.email && !v.cliente.comodin && v.correo.trim() === '' ? v.cliente.email : '')
@@ -33,7 +34,9 @@
 
   async function vender() {
     const r = await v.vender()
-    if (r) void goto('/agencia/resultado')
+    if (!r) return
+    void vibrar(r.error ? 'aviso' : 'exito')
+    void goto('/agencia/resultado')
   }
 
   onMount(() => {
@@ -82,8 +85,8 @@
     </Campo>
 
     <footer class="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-auto flex justify-between gap-2 bg-anden py-2">
-      <Boton onclick={atras}>Atrás</Boton>
-      <Boton variante="principal" icono="confirmation-number" class="flex-1" disabled={!v.listoParaVender} ocupado={v.vendiendo} onclick={vender}>
+      <Boton tam="lg" onclick={atras}>Atrás</Boton>
+      <Boton variante="principal" tam="lg" icono="confirmation-number" class="flex-1" disabled={!v.listoParaVender} ocupado={v.vendiendo} onclick={vender}>
         Vender {v.total ? v.total.texto : ''}
       </Boton>
     </footer>

@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * Las salidas del piloto: el mes con los días en que tiene salida marcados y,
-   * debajo, las del día elegido (de piloto o de copiloto del bus). Lo asignado
+   * las del día elegido (de piloto o de copiloto del bus). Primero las del
+   * día, que es lo que se mira de un vistazo antes de salir; debajo, el mes. Lo asignado
    * cambia sin avisar a esta pantalla: se vuelve a pedir cada 5 minutos y al
    * volver a la app.
    */
@@ -86,14 +87,42 @@
 </script>
 
 <div class="flex flex-col gap-5">
+  <section class="flex flex-col gap-2" aria-live="polite">
+    <h2 class="text-lg font-semibold first-letter:uppercase">{tituloDia}</h2>
+    {#if error}
+      <p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{error}</p>
+    {:else if cargando && !salidas.length}
+      <div class="h-20 animate-pulse rounded-lg bg-realce" aria-hidden="true"></div>
+    {:else if !delDia.length}
+      <p class="rounded-lg border border-dashed border-linea-2 px-4 py-6 text-center text-sm text-tinta-3">No tiene salidas este día.</p>
+    {:else}
+      <ol class="flex flex-col gap-2">
+        {#each delDia as s (s.id)}
+          {@const anulada = s.estado === 'cancelada'}
+          <li class="flex min-h-16 items-center gap-4 rounded-lg border border-linea bg-papel p-3 {anulada ? 'opacity-70' : ''}">
+            <span class="letrero w-24 flex-none text-3xl font-bold tabular-nums {anulada ? 'line-through' : ''}">{horaGuatemala(s.fecha)}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium {anulada ? 'line-through' : ''}">{s.origen ?? '?'} a {s.destino ?? '?'}</span>
+              <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-2">
+                <span>Bus {s.bus ?? 'sin asignar'}</span>
+                {#if s.copiloto}<span class="rounded bg-realce px-1.5 text-xs">De copiloto</span>{/if}
+                <span class="rounded px-1.5 text-xs font-medium {tonoEstado[s.estado]}">{ESTADOS[s.estado]}</span>
+              </span>
+            </span>
+          </li>
+        {/each}
+      </ol>
+    {/if}
+  </section>
+
   <section class="rounded-lg border border-linea bg-papel p-3" aria-label="Calendario">
     <div class="mb-2 flex items-center gap-1">
       <h2 class="flex-1 pl-1 font-semibold first-letter:uppercase">{nombreMes}</h2>
       {#if mes.anio !== hoy.getFullYear() || mes.mes !== hoy.getMonth() || elegido !== aDia(hoy)}
-        <button type="button" class="h-9 rounded-md px-3 text-sm text-jade hover:bg-realce" onclick={irAHoy}>Hoy</button>
+        <button type="button" class="h-12 rounded-md px-3 font-medium text-jade hover:bg-realce" onclick={irAHoy}>Hoy</button>
       {/if}
-      <button type="button" class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Mes anterior" onclick={() => moverMes(-1)}><Icono nombre="chevron-left" /></button>
-      <button type="button" class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Mes siguiente" onclick={() => moverMes(1)}><Icono nombre="chevron-right" /></button>
+      <button type="button" class="grid size-12 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Mes anterior" onclick={() => moverMes(-1)}><Icono nombre="chevron-left" /></button>
+      <button type="button" class="grid size-12 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Mes siguiente" onclick={() => moverMes(1)}><Icono nombre="chevron-right" /></button>
     </div>
     <div class="grid grid-cols-7 text-center" role="grid" aria-busy={cargando}>
       {#each SEMANA as d, i (i)}<span class="pb-1 text-xs text-tinta-3" role="columnheader" aria-label={NOMBRES_SEMANA[i]}>{d}</span>{/each}
@@ -117,31 +146,4 @@
     </div>
   </section>
 
-  <section class="flex flex-col gap-2" aria-live="polite">
-    <h2 class="font-semibold first-letter:uppercase">{tituloDia}</h2>
-    {#if error}
-      <p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{error}</p>
-    {:else if cargando && !salidas.length}
-      <div class="h-20 animate-pulse rounded-lg bg-realce" aria-hidden="true"></div>
-    {:else if !delDia.length}
-      <p class="rounded-lg border border-dashed border-linea-2 px-4 py-6 text-center text-sm text-tinta-3">No tiene salidas este día.</p>
-    {:else}
-      <ol class="flex flex-col gap-2">
-        {#each delDia as s (s.id)}
-          {@const anulada = s.estado === 'cancelada'}
-          <li class="flex items-center gap-4 rounded-lg border border-linea bg-papel p-3 {anulada ? 'opacity-70' : ''}">
-            <span class="letrero w-24 flex-none text-xl font-bold tabular-nums {anulada ? 'line-through' : ''}">{horaGuatemala(s.fecha)}</span>
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium {anulada ? 'line-through' : ''}">{s.origen ?? '?'} a {s.destino ?? '?'}</span>
-              <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-2">
-                <span>Bus {s.bus ?? 'sin asignar'}</span>
-                {#if s.copiloto}<span class="rounded bg-realce px-1.5 text-xs">De copiloto</span>{/if}
-                <span class="rounded px-1.5 text-xs font-medium {tonoEstado[s.estado]}">{ESTADOS[s.estado]}</span>
-              </span>
-            </span>
-          </li>
-        {/each}
-      </ol>
-    {/if}
-  </section>
 </div>

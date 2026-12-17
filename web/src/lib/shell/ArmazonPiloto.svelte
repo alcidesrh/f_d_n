@@ -1,8 +1,11 @@
 <script lang="ts">
   /**
-   * El armazón de la app de pilotos (la que carga el APK `FDN-Piloto`):
-   * cabecera corta y cuatro pestañas abajo. El piloto solo lee sus avisos,
-   * reporta una afectación del bus, ve sus salidas y escribe por el chat.
+   * El armazón de la app de pilotos (la que carga el APK `FDN-Piloto`), la
+   * «cabina»: se lee de un vistazo, en el bus, a pleno sol o de noche. Contraste
+   * alto y oscuro de noche (`apariencia.cabina`), objetivos de 56 px o más,
+   * cuatro pestañas abajo y «Urgente», en rojo, a un toque desde cualquiera
+   * de ellas. El piloto solo lee sus avisos, reporta una afectación del bus,
+   * ve sus salidas y escribe por el chat.
    */
   import { apariencia } from '#lib/estado/apariencia.svelte.ts'
   import { page } from '$app/state'
@@ -13,6 +16,7 @@
   import { avisoDelTelefono, type EstadoPush } from '#lib/dominio/pwa/pwa.ts'
   import { sesion } from '#lib/estado/sesion.svelte.ts'
   import { esAppNativa, progresoNativo } from '#lib/pwa/nativo.ts'
+  import { conexion } from '#lib/pwa/telefono.svelte.ts'
   import { push } from '#lib/pwa/push.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Icono from '#lib/ui/Icono.svelte'
@@ -30,6 +34,8 @@
   const activa = (href: string) => (href === '/piloto' ? ruta === '/piloto' : ruta.startsWith(href))
   const insignia = (href: string) => (href === '/piloto' ? chat.noLeidosAvisos : href === '/chat' ? chat.noLeidosConversaciones : 0)
   const titulo = $derived(page.data.pantalla?.titulo ?? 'Pilotos')
+  /** «Urgente» abre el reporte con la urgencia ya puesta; en el reporte mismo no hace falta. */
+  const conUrgente = $derived(!ruta.startsWith('/piloto/reportar'))
 
   /**
    * Sin notificaciones el piloto no se entera de sus salidas: se piden al entrar
@@ -67,23 +73,35 @@
   }
 
   onMount(() => {
+    apariencia.cabina(true)
+    conexion.iniciar()
     void apariencia.sincronizar()
     void chat.iniciar().then(async () => {
       if (esAppNativa()) await asegurarPush()
       else await push.revisar().catch(() => undefined)
     })
+    return () => apariencia.cabina(false)
   })
 </script>
 
 <div class="flex min-h-dvh flex-col">
   <header class="sticky top-0 z-30 border-b border-linea bg-cabecera/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-    <div class="mx-auto flex h-14 w-full max-w-xl items-center gap-3 px-4">
-      <Icono nombre="directions-bus-outline" class="text-jade" />
-      <h1 class="min-w-0 flex-1 truncate text-lg leading-tight font-semibold">{titulo}</h1>
-      <button type="button" class="grid size-10 shrink-0 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Cerrar sesión" title="Cerrar sesión" onclick={() => sesion.logout()}>
+    <div class="mx-auto flex h-16 w-full max-w-xl items-center gap-2 px-4">
+      <h1 class="min-w-0 flex-1 truncate text-xl leading-tight font-semibold">{titulo}</h1>
+      {#if conUrgente}
+        <a href="/piloto/reportar?urgente=1" class="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-lg bg-rojo px-4 font-semibold text-white active:brightness-90">
+          <Icono nombre="emergency" tam={22} />Urgente
+        </a>
+      {/if}
+      <button type="button" class="grid size-12 shrink-0 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Cerrar sesión" title="Cerrar sesión" onclick={() => sesion.logout()}>
         <Icono nombre="logout" />
       </button>
     </div>
+    {#if !conexion.enLinea}
+      <div class="border-t border-linea bg-asfalto text-sobre-asfalto" role="status">
+        <p class="mx-auto flex w-full max-w-xl items-center gap-2 px-4 py-2 text-sm"><Icono nombre="signal-disconnected" tam={18} class="text-ambar-asfalto" />Sin señal. Lo que envíe saldrá cuando vuelva la red.</p>
+      </div>
+    {/if}
     {#if avisoTelefono}
       <div class="border-t border-linea bg-ambar-suave" role="status">
         <div class="mx-auto flex w-full max-w-xl items-center gap-3 px-4 py-2">
@@ -106,8 +124,9 @@
   <div class="mx-auto grid max-w-xl grid-cols-4">
     {#each PESTANAS as p (p.href)}
       {@const actual = activa(p.href)}
-      <a href={p.href} class="flex h-16 flex-col items-center justify-center gap-1 text-xs {actual ? 'font-medium text-jade' : 'text-tinta-2'}" aria-current={actual ? 'page' : undefined}>
-        <span class="relative"><Icono nombre={actual ? p.icono.replace('-outline', '') : p.icono} tam={22} /><Insignia n={insignia(p.href)} class="-top-1.5 -right-3" /></span>{p.texto}
+      <a href={p.href} class="relative flex h-[4.25rem] flex-col items-center justify-center gap-1 text-sm {actual ? 'font-semibold text-tinta' : 'text-tinta-2'}" aria-current={actual ? 'page' : undefined}>
+        {#if actual}<span class="absolute inset-x-5 top-0 h-1 rounded-b-full bg-jade" aria-hidden="true"></span>{/if}
+        <span class="relative"><Icono nombre={actual ? p.icono.replace('-outline', '') : p.icono} tam={26} class={actual ? 'text-jade' : ''} /><Insignia n={insignia(p.href)} class="-top-1.5 -right-3" /></span>{p.texto}
       </a>
     {/each}
   </div>

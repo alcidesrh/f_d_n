@@ -13,6 +13,7 @@
   import { horaDeSalida, nombreRuta } from '#lib/dominio/agencia/app-venta.ts'
   import { conteosPorEstado, fecha, hora } from '#lib/dominio/venta/modelo.ts'
   import Boton from '#lib/ui/Boton.svelte'
+  import { vibrar } from '#lib/pwa/telefono.svelte.ts'
 
   const tipo = $derived<TipoTramo>(page.url.searchParams.get('tramo') === 'regreso' ? 'regreso' : 'ida')
   const tramo = $derived(v.tramos[tipo])
@@ -60,7 +61,11 @@
       {/if}
     {:else}
       <div class="overflow-x-auto rounded-lg border border-linea bg-papel p-4">
-        <Croquis elementos={tramo.detalle.croquis} {estado} interactivo onasiento={(a) => a.id != null && v.alternarAsiento(tipo, a.id)} />
+        <Croquis elementos={tramo.detalle.croquis} {estado} interactivo onasiento={(a) => {
+          if (a.id == null) return
+          v.alternarAsiento(tipo, a.id)
+          void vibrar('toque')
+        }} />
       </div>
       <Leyenda estados={['disponible', 'seleccionado', 'ocupado', 'ocupado-agencia', 'ocupado-web', 'reservado']} conteos={conteosPorEstado(tramo.detalle.croquis, estado)} />
       {#if tramo.errorCotizacion}<p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{tramo.errorCotizacion}</p>{/if}
@@ -72,8 +77,8 @@
         <span class="letrero text-xl font-bold text-jade-asfalto tabular-nums">{tramo.cotizacion?.total.texto ?? '—'}</span>
       </span>
       <span class="flex gap-2">
-        <button type="button" class="h-10 rounded-md px-3 text-sm text-sobre-asfalto hover:bg-white/10" onclick={atras}>Atrás</button>
-        <Boton variante="principal" disabled={!puedeSeguir} onclick={siguiente}>Siguiente</Boton>
+        <button type="button" class="h-12 rounded-md px-3 text-sobre-asfalto hover:bg-white/10" onclick={atras}>Atrás</button>
+        <Boton variante="principal" tam="lg" disabled={!puedeSeguir} onclick={siguiente}>Siguiente</Boton>
       </span>
     </footer>
   </div>

@@ -15,6 +15,8 @@ import { request } from '#lib/api/http.ts'
 import { fetchCuenta } from '#lib/cuenta/api.ts'
 import { conModo, modoDeLaCuenta, type Modo } from '#lib/dominio/apariencia/cuenta.ts'
 import { AJUSTES, ajustesDeLaCuenta, esOpcion, conAjustes, deFabrica, iguales, NOMBRES_CSS, normalizar, variablesCss, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
+import { esDeNoche } from '#lib/dominio/apariencia/cabina.ts'
+import { pintarBarras } from '#lib/pwa/telefono.svelte.ts'
 import { resolverColor } from '#lib/ui/colores.ts'
 import { antesDeCerrarSesion, sesion } from './sesion.svelte.ts'
 
@@ -37,6 +39,14 @@ class Apariencia {
   #remota: unknown = null
   #temporizador: ReturnType<typeof setTimeout> | undefined
   #registrado = false
+  /**
+   * La app de pilotos se lee en una cabina, a pleno sol o de noche: con el
+   * modo «Como el equipo» se oscurece de noche (hora de Guatemala) aunque el
+   * teléfono siga en claro, y con el contraste de fábrica lo sube. Lo que el
+   * piloto elija en Apariencia gana.
+   */
+  #cabina = $state(false)
+  #relojCabina: ReturnType<typeof setInterval> | undefined
 
   iniciar() {
     const guardado = localStorage.getItem(CLAVE)
@@ -133,8 +143,19 @@ class Apariencia {
     }
   }
 
+  /** Encender o apagar la cabina (lo hace el armazón de la app de pilotos). */
+  cabina(si: boolean) {
+    if (si === this.#cabina) return
+    this.#cabina = si
+    clearInterval(this.#relojCabina)
+    // Cada diez minutos: al anochecer cambia sola, sin recargar.
+    if (si) this.#relojCabina = setInterval(() => this.#aplicar(), 10 * 60 * 1000)
+    this.#aplicar()
+  }
+
   get oscuro() {
-    return this.modo === 'oscuro' || (this.modo === 'sistema' && Boolean(this.#consulta?.matches))
+    if (this.modo !== 'sistema') return this.modo === 'oscuro'
+    return (this.#cabina && esDeNoche(new Date())) || Boolean(this.#consulta?.matches)
   }
 
   #local(modo: Modo) {
@@ -166,12 +187,14 @@ class Apariencia {
     const oscuro = this.oscuro
     raiz.classList.toggle('oscuro', oscuro)
     const css = variablesCss(this.ajustes)
+    if (this.#cabina && this.ajustes.contraste === deFabrica().contraste) css['--ap-contraste'] = '1'
     for (const nombre of NOMBRES_CSS) {
       if (nombre in css) raiz.style.setProperty(nombre, css[nombre]!)
       else raiz.style.removeProperty(nombre)
     }
     // La barra del navegador, del color del fondo de la página.
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolverColor(getComputedStyle(raiz).backgroundColor) ?? (oscuro ? 'oklch(0.203 0.012 225.9)' : 'oklch(0.965 0.002 165.1)'))
+    void pintarBarras(oscuro)
   }
 }
 

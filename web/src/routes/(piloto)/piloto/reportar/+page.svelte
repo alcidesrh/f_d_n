@@ -4,20 +4,24 @@
    * grandes para el teléfono. Qué pasa (el bus, algo externo o los
    * pasajeros), el detalle, la urgencia y el resumen para enviar. Cae sobre
    * el bus que conduce y la atiende logística; cuando la resuelven, le llega
-   * un aviso.
+   * un aviso. «Urgente» (arriba, en cualquier pestaña) abre aquí con
+   * `?urgente=1`: la urgencia ya puesta, el piloto solo dice qué pasa.
    */
+  import { page } from '$app/state'
   import { textoDeError } from '#lib/api/http.ts'
-  import { cuerpo, etiquetaTipo, etiquetaUrgencia, faltaEnPaso, MAX_DETALLE, PASOS, TIPOS, URGENCIAS, vacio, type TipoReportePiloto } from '#lib/dominio/piloto/reporte.ts'
+  import { cuerpo, etiquetaTipo, etiquetaUrgencia, faltaEnPaso, MAX_DETALLE, PASOS, TIPOS, URGENCIAS, vacio, type BorradorReporte, type TipoReportePiloto } from '#lib/dominio/piloto/reporte.ts'
   import type { ParaReportarPiloto } from '#lib/dominio/piloto/tipos.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { fetchParaReportarPiloto, reportarAfectacionPiloto } from '#lib/piloto/api.ts'
+  import { vibrar } from '#lib/pwa/telefono.svelte.ts'
   import Boton from '#lib/ui/Boton.svelte'
   import Icono from '#lib/ui/Icono.svelte'
   import { control } from '#lib/ui/estilos.ts'
 
   let datos = $state.raw<ParaReportarPiloto | null>(null)
   let error = $state('')
-  let b = $state(vacio())
+  const conUrgencia = (): BorradorReporte => ({ ...vacio(), urgencia: page.url.searchParams.has('urgente') ? 'urgente' : null })
+  let b = $state(conUrgencia())
   let paso = $state(0)
   let intento = $state(false)
   let enviando = $state(false)
@@ -61,12 +65,19 @@
     enviando = true
     try {
       enviada = (await reportarAfectacionPiloto(cuerpo(b))).id
+      void vibrar('exito')
     } catch (e) {
+      void vibrar('aviso')
       avisos.error(textoDeError(e) || 'No se pudo enviar la afectación.')
     } finally {
       enviando = false
     }
   }
+
+  /** Tocaron «Urgente» estando ya en un reporte: se le pone la urgencia sin perder lo escrito. */
+  $effect(() => {
+    if (page.url.searchParams.has('urgente') && enviada === null) b.urgencia = 'urgente'
+  })
 
   function reiniciar() {
     b = vacio()
@@ -105,11 +116,14 @@
       <Boton onclick={reiniciar}>Reportar otra</Boton>
     </div>
   {:else}
+    {#if b.urgencia === 'urgente'}
+      <p class="flex items-center gap-2 rounded-lg bg-rojo px-4 py-3 font-semibold text-white"><Icono nombre="emergency" tam={22} />Reporte urgente: logística y administración reciben la alerta enseguida.</p>
+    {/if}
     <ol class="grid grid-cols-4 gap-1.5" aria-label="Pasos">
       {#each PASOS as nombre, i (nombre)}
         <li class="flex flex-col gap-1.5" aria-current={i === paso ? 'step' : undefined}>
-          <span class="h-1 rounded-full {i < paso ? 'bg-jade' : i === paso ? 'bg-asfalto' : 'bg-linea'}"></span>
-          <span class="text-xs {i === paso ? 'font-semibold text-tinta' : 'text-tinta-3'}">{nombre}</span>
+          <span class="h-1.5 rounded-full {i < paso ? 'bg-jade' : i === paso ? 'bg-asfalto' : 'bg-linea'}"></span>
+          <span class="text-sm {i === paso ? 'font-semibold text-tinta' : 'text-tinta-3'}">{nombre}</span>
         </li>
       {/each}
     </ol>
@@ -139,7 +153,7 @@
           <div class="grid grid-cols-2 gap-2">
             {#each datos.partes as p (p)}
               {@const marcada = b.partes.includes(p)}
-              <button type="button" class="flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm {marcada ? 'border-jade bg-jade-suave font-medium' : 'border-linea bg-papel hover:border-linea-2'}" aria-pressed={marcada} onclick={() => alternarParte(p)}>
+              <button type="button" class="flex min-h-14 items-center gap-2 rounded-lg border px-3 py-2 text-left {marcada ? 'border-jade bg-jade-suave font-medium' : 'border-linea bg-papel hover:border-linea-2'}" aria-pressed={marcada} onclick={() => alternarParte(p)}>
                 <Icono nombre={marcada ? 'check-box' : 'check-box-outline-blank'} tam={20} class={marcada ? 'text-jade' : 'text-tinta-3'} />{p}
               </button>
             {/each}
@@ -188,12 +202,12 @@
 
     {#if intento && falta}<p class="text-sm text-rojo" role="alert">{falta}</p>{/if}
 
-    <div class="flex gap-2">
-      {#if paso > 0}<Boton class="flex-1" tam="lg" disabled={enviando} onclick={atras}>Atrás</Boton>{/if}
+    <div class="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex gap-2 bg-anden py-2">
+      {#if paso > 0}<Boton class="h-14! flex-1" tam="lg" disabled={enviando} onclick={atras}>Atrás</Boton>{/if}
       {#if paso < PASOS.length - 1}
-        <Boton class="flex-1" tam="lg" variante="principal" onclick={siguiente}>Siguiente</Boton>
+        <Boton class="h-14! flex-1" tam="lg" variante="principal" onclick={siguiente}>Siguiente</Boton>
       {:else}
-        <Boton class="flex-1" tam="lg" variante="principal" icono="send-outline" ocupado={enviando} onclick={enviar}>Enviar a logística</Boton>
+        <Boton class="h-14! flex-1" tam="lg" variante="principal" icono="send-outline" ocupado={enviando} onclick={enviar}>Enviar a logística</Boton>
       {/if}
     </div>
   {/if}

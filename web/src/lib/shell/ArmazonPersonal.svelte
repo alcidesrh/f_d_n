@@ -3,7 +3,9 @@
    * El armazón de la app del personal: menú de la izquierda y administración
    * de la derecha (los que arma el backend), cada uno con textos, solo íconos
    * u oculto; una cabecera de una línea con la estación de trabajo, la
-   * búsqueda de pantallas y la cuenta; en el teléfono, una barra abajo.
+   * búsqueda de pantallas y la cuenta; en el teléfono, una barra abajo. En la
+   * app del personal (el APK, que abre en el chat) esa barra pone el chat
+   * primero: Mensajes, Avisos, Inicio y el menú completo.
    */
   import { apariencia } from '#lib/estado/apariencia.svelte.ts'
   import { afterNavigate } from '$app/navigation'
@@ -48,10 +50,34 @@
   import { detenerActividad, iniciarActividad, navegar as anotarNavegacion } from '#lib/actividad/captura.ts'
   import Insignia from '#lib/chat/Insignia.svelte'
   import Icono from '#lib/ui/Icono.svelte'
+  import { esAppNativa } from '#lib/pwa/nativo.ts'
 
   let { children } = $props()
 
   let buscando = $state(false)
+
+  interface Acceso {
+    href: string
+    icono: string
+    texto: string
+    insignia?: number
+    actual: boolean
+  }
+  const ruta = $derived(page.url.pathname)
+  const rutaAvisos = $derived(chat.canalAvisos ? `/chat/${chat.canalAvisos}` : null)
+  const enAvisos = $derived(rutaAvisos !== null && ruta === rutaAvisos)
+  const accesos = $derived.by((): Acceso[] => {
+    const inicio = { href: '/', icono: 'dashboard-outline', texto: 'Inicio', actual: ruta === '/' }
+    if (esAppNativa()) {
+      return [
+        { href: '/chat', icono: 'chat-outline', texto: 'Mensajes', insignia: chat.noLeidosConversaciones, actual: ruta.startsWith('/chat') && !enAvisos },
+        ...(rutaAvisos ? [{ href: rutaAvisos, icono: 'notifications-outline', texto: 'Avisos', insignia: chat.noLeidosAvisos, actual: enAvisos }] : []),
+        inicio,
+      ]
+    }
+    const venta = acceso.puede('venta.vender') ? { href: '/venta', icono: 'confirmation-number-outline', texto: 'Vender' } : { href: '/boletos', icono: 'receipt-outline', texto: 'Boletos' }
+    return [inicio, { ...venta, actual: ruta.startsWith(venta.href) }, { href: '/chat', icono: 'chat-outline', texto: 'Mensajes', insignia: chat.noLeidos, actual: ruta.startsWith('/chat') }]
+  })
   let menuAbierto = $state(false)
 
   const izquierda = $derived(menus.areas.sidebar_left)
@@ -235,17 +261,19 @@
   </div>
 </div>
 
-<!-- Teléfono: lo de siempre a mano, el resto en «Más». -->
-<nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Accesos rápidos">
-  {#each [{ href: '/', icono: 'dashboard-outline', texto: 'Inicio' }, ...(acceso.puede('venta.vender') ? [{ href: '/venta', icono: 'confirmation-number-outline', texto: 'Vender' }] : [{ href: '/boletos', icono: 'receipt-outline', texto: 'Boletos' }]), { href: '/chat', icono: 'chat-outline', texto: 'Mensajes' }] as a (a.href)}
-    {@const actual = a.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(a.href)}
-    <a href={a.href} class="flex h-16 flex-col items-center justify-center gap-1 text-xs {actual ? 'text-jade' : 'text-tinta-2'}" aria-current={actual ? 'page' : undefined}>
-      <span class="relative"><Icono nombre={actual ? a.icono.replace('-outline', '') : a.icono} tam={22} />{#if a.href === '/chat'}<Insignia n={chat.noLeidos} class="-top-1.5 -right-3" />{/if}</span>{a.texto}
-    </a>
-  {/each}
-  <button class="flex h-16 flex-col items-center justify-center gap-1 text-xs text-tinta-2" onclick={() => (menuAbierto = true)}>
-    <Icono nombre="menu" tam={22} />Más
-  </button>
+<!-- Teléfono: lo de siempre a mano, el resto en el menú. -->
+<nav class="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Accesos rápidos">
+  <div class="grid" style:grid-template-columns="repeat({accesos.length + 1}, minmax(0, 1fr))">
+    {#each accesos as a (a.href)}
+      <a href={a.href} class="relative flex h-16 flex-col items-center justify-center gap-1 text-xs {a.actual ? 'font-semibold text-tinta' : 'text-tinta-2'}" aria-current={a.actual ? 'page' : undefined}>
+        {#if a.actual}<span class="absolute inset-x-6 top-0 h-1 rounded-b-full bg-jade" aria-hidden="true"></span>{/if}
+        <span class="relative"><Icono nombre={a.actual ? a.icono.replace('-outline', '') : a.icono} tam={22} class={a.actual ? 'text-jade' : ''} />{#if a.insignia}<Insignia n={a.insignia} class="-top-1.5 -right-3" />{/if}</span>{a.texto}
+      </a>
+    {/each}
+    <button class="flex h-16 flex-col items-center justify-center gap-1 text-xs text-tinta-2" aria-haspopup="dialog" onclick={() => (menuAbierto = true)}>
+      <Icono nombre="menu" tam={22} />Menú
+    </button>
+  </div>
 </nav>
 
 {#if menuAbierto}
