@@ -10,10 +10,10 @@
    * se degrada como la deja el cincel.
    */
   const SOMBRA = [
-    [1.25, 0.3],
-    [0.95, 0.45],
-    [0.65, 0.65],
-    [0.38, 0.9],
+    [1.25, 0.18],
+    [0.95, 0.28],
+    [0.65, 0.42],
+    [0.38, 0.6],
   ]
   const LUZ = [
     [0.8, 0.25],
@@ -28,10 +28,10 @@
    * a la apariencia que elija cada quien.
    */
   const TONOS = [
-    '--fdn-hondo: color-mix(in oklch, var(--color-cabecera) 25%, black)',
-    '--fdn-fondo-alto: color-mix(in oklch, var(--color-cabecera) 62%, black)',
-    '--fdn-fondo-banda: color-mix(in oklch, var(--color-cabecera) 80%, black)',
-    '--fdn-fondo-bajo: color-mix(in oklch, var(--color-cabecera) 50%, black)',
+    '--fdn-hondo: color-mix(in oklch, var(--color-cabecera) 48%, black)',
+    '--fdn-fondo-alto: color-mix(in oklch, var(--color-cabecera) 84%, black)',
+    '--fdn-fondo-banda: color-mix(in oklch, var(--color-cabecera) 95%, black)',
+    '--fdn-fondo-bajo: color-mix(in oklch, var(--color-cabecera) 76%, black)',
   ].join(';')
 </script>
 
@@ -40,7 +40,7 @@
    * Las siglas de Fuentes del Norte talladas a cincel en la propia barra de la
    * cabecera, sin chapa: las letras están hundidas en el mismo material. La luz
    * viene de arriba a la izquierda, así que dentro de cada letra la pared de
-   * arriba y de la izquierda cae en sombra honda y la de abajo y de la derecha
+   * arriba y de la izquierda cae en sombra, sin oscurecer de más, y la de abajo y de la derecha
    * brilla en blanco; el fondo del corte tiene una franja de reflejo como el
    * metal pulido. Letras
    * trazadas: no dependen de que cargue la fuente.

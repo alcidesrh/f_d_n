@@ -135,7 +135,7 @@
 <!-- La cabecera va de borde a borde; las barras laterales empiezan debajo de ella. -->
 <div class="flex min-h-dvh flex-col">
   <Suplantacion />
-  <!-- Tres columnas: las dos de los lados miden lo mismo, así el reloj queda en el centro exacto. -->
+  <!-- Tres columnas: las dos de los lados miden lo mismo, así el recorrido queda en el centro exacto. -->
   <header class="sticky top-0 z-30 grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-linea bg-cabecera/90 px-3 backdrop-blur sm:px-5">
     <div class="flex min-w-0 items-center gap-2">
       <button class="grid size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:hidden" aria-label="Abrir el menú" onclick={() => (menuAbierto = true)}>
@@ -155,10 +155,10 @@
         <LogoFdn class="h-8" aria-hidden="true" />
       </a>
       <h1 class="sr-only">{titulo}</h1>
-      <Recorrido />
+      <Reloj class="ml-1 hidden sm:flex" />
     </div>
 
-    <Reloj class="hidden sm:flex" />
+    <Recorrido />
 
     <div class="flex min-w-0 items-center justify-end gap-2">
       <IndicadorSincronizacion />
