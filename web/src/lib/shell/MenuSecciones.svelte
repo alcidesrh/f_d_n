@@ -16,7 +16,7 @@
   import { alternar } from '#lib/dominio/paneles/modos.ts'
   import type { NavMenu } from '#lib/estado/menus.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
-  import { contieneActivo } from './arbol.ts'
+  import { contieneDestino, destinoActivo } from './arbol.ts'
   import { duracionPanel } from './movimiento.ts'
   import NavArbol from './NavArbol.svelte'
 
@@ -41,13 +41,16 @@
     ocultarTexto?: () => void
   } = $props()
 
+  // Una sola opción marcada entre todas las secciones: la más precisa para la ruta.
+  const activo = $derived(destinoActivo(menus.flatMap((m) => m.items), page.url.pathname))
+
   // La primera vez que llegan los menús, abre la sección de la pantalla actual.
   let revisado = false
   $effect(() => {
     if (revisado || !menus.length) return
     revisado = true
     untrack(() => {
-      if (seccion === null) seccion = menus.find((m) => contieneActivo(m.items, page.url.pathname))?.id ?? null
+      if (seccion === null) seccion = menus.find((m) => contieneDestino(m.items, activo))?.id ?? null
     })
   })
 
@@ -63,7 +66,7 @@
 </script>
 
 {#if menus.length === 1}
-  <NavArbol items={menus[0]!.items} {compacto} {etiquetas} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
+  <NavArbol items={menus[0]!.items} {compacto} {etiquetas} {lado} {activo} {alNavegar} {mostrarTexto} {ocultarTexto} />
 {:else}
   <div class="flex flex-col">
     {#each menus as menu (menu.id)}
@@ -93,7 +96,7 @@
         </button>
         {#if abierta}
           <div transition:slide={{ duration: duracionPanel(220) }}>
-            <NavArbol items={menu.items} {compacto} {etiquetas} {lado} {alNavegar} {mostrarTexto} {ocultarTexto} />
+            <NavArbol items={menu.items} {compacto} {etiquetas} {lado} {activo} {alNavegar} {mostrarTexto} {ocultarTexto} />
           </div>
         {/if}
       </section>

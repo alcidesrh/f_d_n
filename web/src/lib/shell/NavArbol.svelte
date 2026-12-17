@@ -16,7 +16,7 @@
   import { alternar } from '#lib/dominio/paneles/modos.ts'
   import { destinoDeItem, type NavItem } from '#lib/estado/menus.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
-  import { contieneActivo, esActivo } from './arbol.ts'
+  import { contieneDestino, destinoActivo, esDestino } from './arbol.ts'
   import { duracionPanel } from './movimiento.ts'
   import NavArbol from './NavArbol.svelte'
 
@@ -29,8 +29,11 @@
     alNavegar,
     mostrarTexto,
     ocultarTexto,
+    activo,
   }: {
     items: NavItem[]
+    /** El destino marcado, calculado arriba con todos los menús; sin él, con estos ítems. */
+    activo?: string | null
     nivel?: number
     compacto?: boolean
     /** Si se ven los textos; al pasar a «solo íconos» se apagan antes de que cambie la estructura. */
@@ -42,7 +45,8 @@
   } = $props()
 
   const ruta = $derived(page.url.pathname)
-  let abierto = $state<number | null>(untrack(() => items.find((i) => i.children.length && contieneActivo(i.children, page.url.pathname))?.id ?? null))
+  const destino = $derived(activo !== undefined ? activo : destinoActivo(items, ruta))
+  let abierto = $state<number | null>(untrack(() => items.find((i) => i.children.length && contieneDestino(i.children, destino))?.id ?? null))
   let flotante = $state<number | null>(null)
 
   const sangria = (n: number) => `${0.625 + n * 0.75}rem`
@@ -68,7 +72,7 @@
     {@const icono = item.icon ?? (grupo ? 'folder-outline' : 'circle-outline')}
     <li>
       {#if grupo && compacto}
-        {@const dentro = contieneActivo(item.children, ruta)}
+        {@const dentro = contieneDestino(item.children, destino)}
         <Popover.Root open={flotante === item.id} onOpenChange={(v) => (flotante = v ? item.id : null)}>
           <Popover.Trigger
             class="{fila} {dentro || flotante === item.id ? 'bg-jade-suave text-tinta' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
@@ -80,7 +84,7 @@
           <Popover.Portal>
             <Popover.Content side={lado === 'izquierda' ? 'right' : 'left'} align="start" sideOffset={10} collisionPadding={12} class="z-50 w-60 rounded-lg border border-linea-2 bg-papel p-2 shadow-xl">
               <p class="px-2.5 pt-1 pb-2 text-xs font-medium text-tinta-3">{item.label}</p>
-              <NavArbol items={item.children} alNavegar={() => { flotante = null; alNavegar?.() }} />
+              <NavArbol items={item.children} activo={destino} alNavegar={() => { flotante = null; alNavegar?.() }} />
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -101,11 +105,11 @@
         </button>
         {#if esta && etiquetas}
           <div transition:slide={{ duration: duracionPanel(200) }}>
-            <NavArbol items={item.children} nivel={nivel + 1} {etiquetas} {alNavegar} />
+            <NavArbol items={item.children} nivel={nivel + 1} activo={destino} {etiquetas} {alNavegar} />
           </div>
         {/if}
       {:else if href}
-        {@const actual = esActivo(href, ruta)}
+        {@const actual = esDestino(href, destino)}
         <a
           {href}
           onclick={alNavegar}

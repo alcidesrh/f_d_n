@@ -7,9 +7,35 @@ export function esActivo(href: string | null, ruta: string): boolean {
   return camino === '/' ? ruta === '/' : ruta === camino || ruta.startsWith(`${camino}/`)
 }
 
-/** Si alguno de los ítems (o sus hijos) lleva a la pantalla de `ruta`. */
-export function contieneActivo(items: NavItem[], ruta: string): boolean {
-  return items.some((i) => esActivo(destinoDeItem(i), ruta) || contieneActivo(i.children, ruta))
+const camino = (href: string) => href.split(/[?#]/)[0]!
+
+/**
+ * El destino del menú que marca la pantalla de `ruta`: de los que la contienen,
+ * el más largo. Así en /encomiendas/registrar se marca «Registrar» y no también
+ * «Buscar» (/encomiendas), que es su padre en la ruta pero otro ítem del menú.
+ */
+export function destinoActivo(items: NavItem[], ruta: string): string | null {
+  let mejor: string | null = null
+  const recorrer = (lista: NavItem[]) => {
+    for (const i of lista) {
+      const href = destinoDeItem(i)
+      if (href && esActivo(href, ruta)) {
+        const c = camino(href)
+        if (mejor === null || c.length > mejor.length) mejor = c
+      }
+      recorrer(i.children)
+    }
+  }
+  recorrer(items)
+  return mejor
+}
+
+/** Si el ítem lleva al destino marcado. */
+export const esDestino = (href: string | null, destino: string | null): boolean => href !== null && destino !== null && camino(href) === destino
+
+/** Si alguno de los ítems (o sus hijos) lleva al destino marcado. */
+export function contieneDestino(items: NavItem[], destino: string | null): boolean {
+  return destino !== null && items.some((i) => esDestino(destinoDeItem(i), destino) || contieneDestino(i.children, destino))
 }
 
 /**
