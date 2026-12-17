@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest'
+import { AZUL, maximos, sinAtajos, sinChoques, sinPicos, tramoDeRuta, tramosUnicos, trayectoria, vista, type DatosMapa, type RutaMapa } from './mapaRutas'
+
+const parada = (e: number, s = true, b = true) => ({ e, s, b })
+const ruta = (id: number, ids: number[]): RutaMapa => ({ id, nombre: `R${id}`, paradas: ids.map((e) => parada(e)) })
+
+// 1 —— 2 —— 3 —— 4      (4 inactivo: solo forma)
+//       \
+//        5 —— 6
+const datos: DatosMapa = {
+  enclaves: [
+    { id: 1, nombre: 'Uno', lat: 14, lng: -90, estacion: true },
+    { id: 2, nombre: 'Dos', lat: 14.5, lng: -90, estacion: true },
+    { id: 3, nombre: 'Tres', lat: 15, lng: -90, estacion: true },
+    { id: 4, nombre: 'Cuatro', lat: 15.5, lng: -90, estacion: false },
+    { id: 5, nombre: 'Cinco', lat: 14.5, lng: -89, estacion: true },
+    { id: 6, nombre: 'Seis', lat: 14.5, lng: -88, estacion: true },
+  ],
+  rutas: [ruta(1, [1, 2, 3, 4]), ruta(2, [4, 3, 2, 1]), ruta(3, [1, 2, 5, 6]), ruta(4, [1, 2, 3])],
+}
+
+describe('tramosUnicos', () => {
+  it('cuenta cada tramo una vez, en cualquier sentido', () => {
+    expect(tramosUnicos([[1, 2, 3], [3, 2, 1], [2, 5]])).toEqual([[1, 2], [2, 3], [2, 5]])
+  })
+})
+
+describe('sinAtajos', () => {
+  const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
+  it('quita el tramo directo cuando la red ya pasa por los enclaves de en medio', () => {
+    expect(sinAtajos([[1, 2], [2, 3], [1, 3]], porId)).toEqual([[1, 2], [2, 3]])
+  })
+  it('deja el tramo si el rodeo es mucho más largo', () => {
+    // 1 → 5 directo (~121 km) contra 1 → 2 → 5 (~56 + ~107 km)
+    expect(sinAtajos([[1, 2], [2, 5], [1, 5]], porId)).toEqual([[1, 2], [2, 5], [1, 5]])
+  })
+})
+
+describe('sinPicos', () => {
+  const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
+  it('quita la parada que hace ir lejos y volver (mal ubicada u ordenada en los datos)', () => {
+    expect(sinPicos([1, 6, 2, 3], porId)).toEqual([1, 2, 3])
+  })
+  it('deja los rodeos razonables y las puntas', () => {
+    expect(sinPicos([1, 5, 3], porId)).toEqual([1, 5, 3])
+    expect(sinPicos([6, 1, 2], porId)).toEqual([6, 1, 2])
+  })
+})
+
+describe('tramoDeRuta', () => {
+  it('corta la ruta entre origen y destino', () => {
+    expect(tramoDeRuta(datos.rutas[0]!, 2, 3)).toEqual([2, 3])
+  })
+  it('no sirve en sentido contrario', () => {
+    expect(tramoDeRuta(datos.rutas[0]!, 3, 1)).toBeNull()
+  })
+  it('respeta dónde se puede subir y bajar', () => {
+    const r: RutaMapa = { id: 9, nombre: 'R9', paradas: [parada(1), parada(2, false, true), parada(3, true, false)] }
+    expect(tramoDeRuta(r, 2, 3)).toBeNull()
+    expect(tramoDeRuta(r, 1, 3)).toBeNull()
+    expect(tramoDeRuta(r, 1, 2)).toEqual([1, 2])
+  })
+  it('solo con origen va hasta la última parada donde se baja', () => {
+    const r: RutaMapa = { id: 9, nombre: 'R9', paradas: [parada(1), parada(2), parada(3, true, false)] }
+    expect(tramoDeRuta(r, 1, null)).toEqual([1, 2])
+  })
+})
+
+describe('maximos', () => {
+  it('quita los repetidos y los que son el principio de otro', () => {
+    expect(maximos([[1, 2], [1, 2, 3], [1, 2, 3], [1, 5]])).toEqual([[1, 2, 3], [1, 5]])
+  })
+})
+
+describe('trayectoria', () => {
+  const porId = new Map(datos.enclaves.map((e) => [e.id, e]))
+  it('el camino de la mayoría aunque una ruta tenga sus paradas en otro orden', () => {
+    expect(trayectoria([[1, 2, 3], [1, 2, 3], [1, 5, 2, 3]], porId)).toEqual([1, 2, 3])
+  })
+  it('a igual coincidencia, el más corto', () => {
+    expect(trayectoria([[1, 5, 3], [1, 2, 3]], porId)).toEqual([1, 2, 3])
+  })
+  it('sin caminos, nada', () => {
+    expect(trayectoria([], porId)).toBeNull()
+  })
+})
+
+describe('sinChoques', () => {
+  const mapa = [0, 0, 200, 100] as const
+  it('cada etiqueta en el primer lugar libre: si a la derecha choca o se sale, a la izquierda; si no cabe, se esconde', () => {
+    expect(
+      sinChoques(
+        [
+          [[100, 40, 60, 12]],
+          [[110, 45, 60, 12], [20, 45, 60, 12]],
+          [[180, 10, 60, 12], [110, 10, 60, 12]],
+          [[100, 40, 20, 12], [40, 40, 20, 12]],
+        ],
+        mapa,
+      ),
+    ).toEqual([0, 1, 1, -1])
+  })
+
+  it('esquiva lo ocupado (los botones del mapa)', () => {
+    expect(sinChoques([[[0, 0, 20, 12], [40, 0, 20, 12]]], mapa, 2, [[0, 0, 30, 30]])).toEqual([1])
+  })
+})
+
+describe('vista', () => {
+  it('sin búsqueda: nada fijo, las rutas de hoy para el ciclo (la ida y la vuelta una vez) con todos sus enclaves', () => {
+    const v = vista({ ...datos, hoy: [1, 2, 3] }, null, null)
+    expect(v.hoy).toBe(true)
+    expect([v.red, v.caminos, v.puntos, v.extremos]).toEqual([[], [], [], []])
+    expect(v.ciclo.map((r) => r.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
+    expect(v.ciclo.map((r) => r.nombre)).toEqual(['Uno ⇄ Cuatro', 'Uno → Seis'])
+    expect(v.ciclo[0]!.paradas.map((e) => e.nombre)).toEqual(['Uno', 'Dos', 'Tres', 'Cuatro'])
+  })
+
+  it('cada ruta de hoy se dibuja desde el centro de la red hacia afuera', () => {
+    const v = vista({ ...datos, rutas: [ruta(1, [3, 2, 1]), ruta(2, [1, 5, 6])], hoy: [1, 2] }, null, null)
+    expect(v.ciclo.map((r) => r.clave)).toEqual(['1-2-3', '1-5-6'])
+    expect(v.ciclo[0]!.nombre).toBe('Tres → Uno')
+  })
+
+  it('solo con destino no hay ciclo', () => {
+    const v = vista({ ...datos, hoy: [1, 2, 3] }, null, 3)
+    expect(v.hoy).toBe(false)
+    expect(v.ciclo).toEqual([])
+  })
+
+  it('sin búsqueda y sin salidas hoy: la red una sola vez y un punto donde empieza y termina cada ruta', () => {
+    const v = vista(datos, null, null)
+    expect(v.hoy).toBe(false)
+    expect(v.caminos).toEqual([])
+    expect(v.red.flat()).toHaveLength(7) // 1-2-3-4 en una línea (4 puntos) + 2-5-6 (3)
+    expect(v.puntos.map((e) => e.id).sort()).toEqual([1, 3, 6]) // 4 es inactivo; 2 y 5 son de paso
+    expect(v.extremos).toEqual([])
+  })
+
+  it('con origen y destino: la trayectoria una vez, con sus paradas y sus nombres', () => {
+    const v = vista(datos, 1, 3)
+    expect(v.caminos).toHaveLength(1) // las rutas 1 y 4 hacen el mismo camino
+    expect(v.caminos[0]!.lineas).toEqual([[[14, -90], [14.5, -90], [15, -90]]])
+    expect(v.caminos[0]!.color).toBe(AZUL)
+    expect(v.puntos.map((e) => e.id)).toEqual([1, 2, 3])
+    expect(v.extremos.map((e) => e.nombre)).toEqual(['Uno', 'Tres'])
+    expect(v.intermedios.map((e) => e.nombre)).toEqual(['Dos'])
+    expect(v.sinRutas).toBe(false)
+  })
+
+  it('un tramo intermedio de una ruta larga', () => {
+    const v = vista(datos, 2, 6)
+    expect(v.puntos.map((e) => e.id)).toEqual([2, 5, 6])
+    expect(v.intermedios.map((e) => e.id)).toEqual([5])
+  })
+
+  it('varias rutas por caminos distintos: se dibuja uno solo', () => {
+    const d: DatosMapa = { ...datos, rutas: [ruta(1, [1, 2, 3]), ruta(2, [1, 5, 3]), ruta(3, [1, 2, 3])] }
+    expect(vista(d, 1, 3).caminos.map((c) => c.clave)).toEqual(['1-2-3'])
+  })
+
+  it('sin ruta que los una: avisa', () => {
+    const v = vista(datos, 6, 1)
+    expect(v.sinRutas).toBe(true)
+    expect(v.caminos).toEqual([])
+    expect(v.puntos.map((e) => e.id)).toEqual([6, 1])
+  })
+
+  it('solo con origen: el ciclo pasa un camino por destino final, desde el origen', () => {
+    const v = vista(datos, 1, null)
+    // Rutas 1 (1-2-3-4) y 4 (1-2-3, principio de la 1) y 3 (1-2-5-6): quedan dos caminos.
+    expect(v.ciclo.map((r) => r.clave)).toEqual(['1-2-3-4', '1-2-5-6'])
+    expect(v.ciclo.map((r) => r.nombre)).toEqual(['Uno → Cuatro', 'Uno → Seis'])
+    expect([v.red, v.caminos, v.puntos, v.extremos]).toEqual([[], [], [], []])
+    expect(v.hoy).toBe(false)
+  })
+
+  it('solo con origen: con salidas hoy, solo las de hoy', () => {
+    const v = vista({ ...datos, hoy: [3] }, 1, null)
+    expect(v.ciclo.map((r) => r.clave)).toEqual(['1-2-5-6'])
+    expect(v.hoy).toBe(true)
+  })
+
+  it('solo con origen y sin rutas que salgan de ahí: el punto y la red', () => {
+    const v = vista(datos, 6, null)
+    expect(v.ciclo).toEqual([])
+    expect(v.extremos.map((e) => e.id)).toEqual([6])
+  })
+})
