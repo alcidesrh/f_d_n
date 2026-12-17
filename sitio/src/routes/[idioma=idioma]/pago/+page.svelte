@@ -18,6 +18,7 @@
   import { usarIdioma } from '#lib/i18n/contexto.ts'
   import Cabeza from '#lib/marco/Cabeza.svelte'
   import DesafioBanco from '#lib/pago/DesafioBanco.svelte'
+  import Procesando from '#lib/pago/Procesando.svelte'
   import ResumenCompra from '#lib/pago/ResumenCompra.svelte'
   import Icono from '#lib/ui/Icono.svelte'
 
@@ -400,15 +401,7 @@
   {/if}
 </div>
 
-{#if pagando && !desafio}
-  <div class="fixed inset-0 z-[100] grid place-items-center bg-papel/60 p-4 backdrop-blur-md" role="status" aria-label={lengua.t('pago.pagando')}>
-    <div class="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-      <p class="font-semibold text-flota">{lengua.t('pago.pagando')}</p>
-      <div class="progreso h-1 w-full overflow-hidden rounded-full bg-flota-suave"><span></span></div>
-      <p class="text-sm text-tinta">{lengua.t('pago.noCierre')}</p>
-    </div>
-  </div>
-{/if}
+{#if pagando && !desafio}<Procesando texto={lengua.t('pago.pagando')} />{/if}
 {#if desafio}
   <DesafioBanco url={desafio.url} campos={desafio.campos} ancho={desafio.ancho} alto={desafio.alto} alTerminar={desafio.fin} />
 {/if}
@@ -450,28 +443,5 @@
   }
   .seccion-titulo .hora {
     font-size: 1.5rem;
-  }
-  .progreso span {
-    display: block;
-    width: 40%;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--color-flota);
-    animation: avanza 1.2s ease-in-out infinite;
-  }
-  @keyframes avanza {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(250%);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .progreso span {
-      animation: none;
-      width: 100%;
-      opacity: 0.6;
-    }
   }
 </style>
