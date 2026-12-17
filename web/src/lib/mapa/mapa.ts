@@ -35,6 +35,8 @@ class AvisoSinFondo {
 
 export interface OpcionesMapa {
   pasoZoom?: number
+  /** La vista con la que arranca, calculada con el tamaño del contenedor en ese momento. */
+  vista?: () => { centro: [number, number]; zoom: number }
 }
 
 export function montarMapa(el: HTMLElement, alListo: (mapa: MapaLibre) => void, opciones: OpcionesMapa = {}): () => void {
@@ -57,12 +59,13 @@ export function montarMapa(el: HTMLElement, alListo: (mapa: MapaLibre) => void, 
     manifiesto = await cargarManifiesto()
     if (!vivo) return
     tema = temaDeLaApp()
+    const vista = opciones.vista?.()
     try {
       mapa = new maplibregl.Map({
         container: el,
         style: estiloBase(manifiesto, tema, location.origin),
-        center: CENTRO,
-        zoom: ZOOM_INICIAL,
+        center: vista?.centro ?? CENTRO,
+        zoom: vista?.zoom ?? ZOOM_INICIAL,
         locale: LOCALE_ES,
         attributionControl: { compact: true },
         dragRotate: false,

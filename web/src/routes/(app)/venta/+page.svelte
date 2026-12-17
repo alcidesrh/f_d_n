@@ -332,37 +332,6 @@
         </div>
       {/if}
 
-      {#if !v.reasignacion}
-        <div class="flex flex-wrap items-center gap-3">
-          <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
-            <input type="checkbox" class="size-4 accent-jade" checked={v.idaVuelta} onchange={(e) => void v.fijarIdaVuelta(e.currentTarget.checked)} />
-            Ida y vuelta
-          </label>
-          {#if v.idaVuelta}
-            <div class="flex rounded-lg border border-linea-2 bg-papel p-0.5" role="radiogroup" aria-label="Viaje que se está eligiendo">
-              {#each ['ida', 'regreso'] as const as s (s)}
-                {@const activo = v.sentido === s}
-                {@const n = v.grupos.filter((g) => g.sentido === s).reduce((t, g) => t + g.asientos.length, 0)}
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={activo}
-                  class="flex h-9 items-center gap-2 rounded-md px-3 text-sm transition-colors mov-150 {activo ? 'bg-jade text-sobre-jade' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
-                  onclick={() => cambiarSentido(s)}>
-                  <Icono nombre={s === 'ida' ? 'arrow-forward' : 'arrow-back'} tam={16} />
-                  <span class="font-semibold">{s === 'ida' ? 'Ida' : 'Regreso'}</span>
-                  <span class="{activo ? 'text-sobre-jade/80' : 'text-tinta-3'} tabular-nums">{diaCorto(v.fechaDe(s) ?? (s === 'regreso' ? v.fechaDe('ida') : null))}</span>
-                  {#if n}<span class="grid min-w-5 place-items-center rounded-full px-1 text-xs font-semibold tabular-nums {activo ? 'bg-sobre-jade/20' : 'bg-jade-suave text-jade'}" aria-label="{n} asientos">{n}</span>{/if}
-                </button>
-              {/each}
-            </div>
-            {#if v.sentido === 'regreso' && (estacion(v.estacionId) || estacion(v.destinoId))}
-              <p class="text-sm text-tinta-2">De {estacion(v.estacionId) ?? 'cualquier estación'} a {estacion(v.destinoId) ?? 'cualquier estación'}</p>
-            {/if}
-          {/if}
-        </div>
-      {/if}
-
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex flex-col gap-1.5">
           <span class="text-sm font-medium text-tinta-2">{v.idaVuelta && v.sentido === 'regreso' ? 'Día del regreso' : 'Día de salida'}</span>
@@ -378,13 +347,48 @@
         </div>
       </div>
 
-      {#if v.empresas.length > 1}
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Empresas">
-          {#each v.empresas as e (e.id)}
-            {@const activa = v.empresaIds.includes(e.id)}
-            <button class="h-8 rounded-full border px-3 text-sm transition-colors {activa ? 'border-tinta bg-tinta text-papel' : 'border-linea-2 text-tinta-2 hover:bg-realce'}" aria-pressed={activa}
-              onclick={() => (v.empresaIds = activa ? v.empresaIds.filter((x) => x !== e.id) : [...v.empresaIds, e.id])}>{e.nombre}</button>
-          {/each}
+      {#if !v.reasignacion || v.empresas.length > 1}
+        <!-- Ida y vuelta a la izquierda; el filtro de empresas, al extremo derecho. -->
+        <div class="flex flex-wrap items-center gap-3">
+          {#if !v.reasignacion}
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                <input type="checkbox" class="size-4 accent-jade" checked={v.idaVuelta} onchange={(e) => void v.fijarIdaVuelta(e.currentTarget.checked)} />
+                Ida y vuelta
+              </label>
+              {#if v.idaVuelta}
+                <div class="flex rounded-lg border border-linea-2 bg-papel p-0.5" role="radiogroup" aria-label="Viaje que se está eligiendo">
+                  {#each ['ida', 'regreso'] as const as s (s)}
+                    {@const activo = v.sentido === s}
+                    {@const n = v.grupos.filter((g) => g.sentido === s).reduce((t, g) => t + g.asientos.length, 0)}
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={activo}
+                      class="flex h-9 items-center gap-2 rounded-md px-3 text-sm transition-colors mov-150 {activo ? 'bg-jade text-sobre-jade' : 'text-tinta-2 hover:bg-realce hover:text-tinta'}"
+                      onclick={() => cambiarSentido(s)}>
+                      <Icono nombre={s === 'ida' ? 'arrow-forward' : 'arrow-back'} tam={16} />
+                      <span class="font-semibold">{s === 'ida' ? 'Ida' : 'Regreso'}</span>
+                      <span class="{activo ? 'text-sobre-jade/80' : 'text-tinta-3'} tabular-nums">{diaCorto(v.fechaDe(s) ?? (s === 'regreso' ? v.fechaDe('ida') : null))}</span>
+                      {#if n}<span class="grid min-w-5 place-items-center rounded-full px-1 text-xs font-semibold tabular-nums {activo ? 'bg-sobre-jade/20' : 'bg-jade-suave text-jade'}" aria-label="{n} asientos">{n}</span>{/if}
+                    </button>
+                  {/each}
+                </div>
+                {#if v.sentido === 'regreso' && (estacion(v.estacionId) || estacion(v.destinoId))}
+                  <p class="text-sm text-tinta-2">De {estacion(v.estacionId) ?? 'cualquier estación'} a {estacion(v.destinoId) ?? 'cualquier estación'}</p>
+                {/if}
+              {/if}
+            </div>
+          {/if}
+          {#if v.empresas.length > 1}
+            <div class="ml-auto flex flex-wrap justify-end gap-2" role="group" aria-label="Empresas">
+              {#each v.empresas as e (e.id)}
+                {@const activa = v.empresaIds.includes(e.id)}
+                <button class="h-8 rounded-full border px-3 text-sm transition-colors {activa ? 'border-tinta bg-tinta text-papel' : 'border-linea-2 text-tinta-2 hover:bg-realce'}" aria-pressed={activa}
+                  onclick={() => (v.empresaIds = activa ? v.empresaIds.filter((x) => x !== e.id) : [...v.empresaIds, e.id])}>{e.nombre}</button>
+              {/each}
+            </div>
+          {/if}
         </div>
       {/if}
 

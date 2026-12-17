@@ -7,6 +7,9 @@
   import { appInstalable } from '#lib/pwa/app.svelte.ts'
   import Icono from '#lib/ui/Icono.svelte'
 
+  /** La guía de la pantalla actual (o todas, desde la ayuda misma). */
+  let { ayuda = '/ayuda' }: { ayuda?: string } = $props()
+
   const nombre = $derived(sesion.user ?? '')
   const iniciales = $derived(nombre.slice(0, 2).toUpperCase())
   const MODOS: Array<{ valor: Modo; texto: string; icono: string }> = [
@@ -27,6 +30,9 @@
         <p class="font-medium">{nombre}</p>
         {#if acceso.estacionTrabajo}<p class="text-sm text-tinta-3">{acceso.estacionTrabajo.nombre}</p>{/if}
       </div>
+      <DropdownMenu.Item class={item} onSelect={() => void goto(ayuda)}>
+        <Icono nombre="help-outline" tam={19} />Ayuda de esta pantalla
+      </DropdownMenu.Item>
       <DropdownMenu.Item class={item} onSelect={() => void goto('/mi-cuenta')}>
         <Icono nombre="account-circle-outline" tam={19} />Mi cuenta
       </DropdownMenu.Item>

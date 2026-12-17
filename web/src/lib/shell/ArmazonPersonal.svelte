@@ -18,6 +18,8 @@
   import { clavesDeRuta } from '#lib/dominio/ayuda/reglas.ts'
   import Buscador from '#lib/shell/Buscador.svelte'
   import Cuenta from '#lib/shell/Cuenta.svelte'
+  import LogoFdn from '#lib/shell/LogoFdn.svelte'
+  import Reloj from '#lib/shell/Reloj.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
   import BarraLateral from '#lib/shell/BarraLateral.svelte'
   import GlifoPanel from '#lib/shell/GlifoPanel.svelte'
@@ -131,9 +133,9 @@
 
 <div class="flex min-h-dvh">
   <BarraLateral panel={paneles.izquierda} menus={izquierda} titulo="Menú principal" nombre="el menú">
-    {#snippet marca(compacto: boolean, textos: boolean)}
-      <a href="/" class="flex min-w-0 items-center gap-2 font-semibold tracking-tight {compacto ? 'justify-center' : 'h-14 pr-2 pl-3.5'}" aria-label={compacto ? 'Fuentes del Norte, inicio' : undefined} title={compacto ? 'Fuentes del Norte' : undefined}>
-        <img src="/favicon.svg" alt="" class="size-7 flex-none" data-flip="marca" />{#if !compacto}<span class="flex min-w-0 flex-col text-sm leading-tight transition-opacity mov-150 {textos ? '' : 'opacity-0'}"><span class="truncate">Fuentes</span><span class="truncate">del Norte</span></span>{/if}
+    {#snippet marca(compacto: boolean)}
+      <a href="/" class="flex min-w-0 items-center {compacto ? 'justify-center' : 'h-14 pr-2 pl-3.5'}" aria-label="Fuentes del Norte, inicio" title="Fuentes del Norte">
+        <LogoFdn class="flex-none {compacto ? 'w-10' : 'h-8'}" data-flip="marca" aria-hidden="true" />
       </a>
     {/snippet}
     {#snippet vacio()}
@@ -157,7 +159,8 @@
           <GlifoPanel modo="abierto" lado="izquierda" />
         </button>
       {/if}
-      <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{titulo}</h1>
+      <h1 class="sr-only">{titulo}</h1>
+      <div class="min-w-0 flex-1"><Reloj /></div>
 
       <IndicadorSincronizacion />
 
@@ -200,11 +203,8 @@
         <Icono nombre={page.url.pathname.startsWith('/correo') ? 'mail' : 'mail-outline'} />
         <Insignia n={correo.noLeidos} class="top-1 right-0.5" />
       </a>
-      <a href={destinoAyuda} class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce sm:grid" title="Ayuda de esta pantalla" aria-label="Ayuda de esta pantalla">
-        <Icono nombre={page.url.pathname.startsWith('/ayuda') ? 'help' : 'help-outline'} />
-      </a>
       <Campana />
-      <Cuenta />
+      <Cuenta ayuda={destinoAyuda} />
       {#if derecha.length && paneles.derecha.modo === 'cerrado'}
         <button
           class="hidden size-10 place-items-center rounded-md text-tinta-2 hover:bg-realce lg:grid"

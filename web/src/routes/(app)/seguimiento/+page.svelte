@@ -19,6 +19,7 @@
   import type { BusEnRecorrido, FiltroSeguimiento, PosicionEstimada, RespuestaSeguimiento, TelefonoEnVivo } from '#lib/dominio/seguimiento/types.ts'
   import { BLANCO, Etiquetas, asegurarCapas, encuadrar, fijarDatos, globoAlPasar } from '#lib/mapa/capas.ts'
   import { aLngLat, coleccion, linea, lineas, punto, type LatLng } from '#lib/mapa/geo.ts'
+  import { GUATEMALA, altoDelMapa, vistaDeCaja } from '#lib/mapa/encuadre.ts'
   import { montarMapa } from '#lib/mapa/mapa.ts'
   import { maplibregl } from '#lib/mapa/maplibre.ts'
   import { fetchBusesEnRecorrido, fetchLlegadas } from '#lib/seguimiento/api.ts'
@@ -36,6 +37,7 @@
   const TONO_ATRASO: Record<Puntualidad, string> = { a_tiempo: 'bg-jade-suave text-jade', atrasado: 'bg-ambar-suave text-ambar', adelantado: 'bg-canal-estacion-suave text-canal-estacion', sin_dato: 'bg-realce text-tinta-2' }
 
   let contenedor: HTMLElement
+  let marco: HTMLElement
   let mapa: MapaLibre | null = null
   let etiquetas: Etiquetas | null = null
 
@@ -49,6 +51,9 @@
   let estimadas = $state.raw(new Map<number, PosicionEstimada>())
   let llegadas = $state.raw<Llegadas | null>(null)
   let maximizado = $state(false)
+  let altoMapa = $state<number | null>(null)
+  /** El mapa sigue mostrando el país entero: al cambiar de tamaño se vuelve a encajar. */
+  let vistaPais = true
   let nombres = $state(false)
   let oscuro = $state(false)
 
@@ -72,6 +77,9 @@
   const elegido = $derived(visibles.find((b) => b.salidaId === elegidoId) ?? null)
   const elegidoPos = $derived(elegido ? (estimadas.get(elegido.salidaId) ?? null) : null)
   const elegidoProxima = $derived(elegido ? proximaParada(elegido, ahora) : null)
+  // Bajo el mapa: con un bus elegido, su ficha a la izquierda y las listas a la derecha.
+  const lado = $derived(!maximizado && elegido ? '@4xl:col-start-2' : '')
+  const lista = $derived(maximizado ? 'flex flex-col gap-1.5' : `grid gap-1.5 ${elegido ? '@6xl:grid-cols-2' : '@2xl:grid-cols-2 @6xl:grid-cols-3'}`)
   const color = (rampa: string) => colorEmpresa(rampa, oscuro)
   const conteo = $derived(`${visibles.length} ${visibles.length === 1 ? 'bus' : 'buses'} ${filtro.soloGps ? 'con GPS' : 'en recorrido'}`)
 
@@ -178,6 +186,7 @@
   }
 
   function enfocarTelefono(x: TelefonoEnVivo) {
+    vistaPais = false
     if (mapa) mapa.flyTo({ center: aLngLat([x.posicion.lat, x.posicion.lng]), zoom: Math.max(mapa.getZoom(), 14), duration: 600 })
   }
 
@@ -230,6 +239,7 @@
 
   function enfocar(lista: BusEnRecorrido[], animado = true) {
     if (!mapa) return
+    vistaPais = false
     if (lista.length === 0) {
       const tel = telefonos.flatMap((x) => [[x.posicion.lat, x.posicion.lng] as LatLng, ...(estelas.get(x.dispositivo)?.puntos ?? [])])
       encuadrar(mapa, tel, { margen: 40, maxZoom: 14, animar: animado })
@@ -244,7 +254,9 @@
     refrescarVista()
     const b = elegido
     const p = b ? estimadas.get(b.salidaId) : null
-    if (centrar && b && p && mapa) mapa.flyTo({ center: aLngLat(posicionEnArco(b, p, arcoDe(b))), zoom: Math.max(mapa.getZoom(), 8), duration: 600 })
+    if (!centrar || !b || !p || !mapa) return
+    vistaPais = false
+    mapa.flyTo({ center: aLngLat(posicionEnArco(b, p, arcoDe(b))), zoom: Math.max(mapa.getZoom(), 8), duration: 600 })
   }
 
   function alternarEmpresa(id: number) {
@@ -286,7 +298,6 @@
     try {
       const r = await fetchBusesEnRecorrido(silencioso)
       if (mia !== carga) return
-      const primera = datos === null
       registrarLecturas(r)
       datos = r
       desfaseMs = r.generado * 1000 - Date.now()
@@ -296,7 +307,6 @@
       if (elegidoId !== null && !r.buses.some((b) => b.salidaId === elegidoId)) elegidoId = null
       refrescarVista()
       dibujarTelefonos()
-      if (primera) enfocar(visibles, false)
       void cargarLlegadas()
     } catch (e) {
       if (mia !== carga) return
@@ -313,6 +323,29 @@
     dibujarTrayectorias()
     dibujarTelefonos()
     void cargar(false)
+  }
+
+  const MARGEN_PAIS = 16
+  const ALTO_MINIMO = 352
+
+  /** El alto sale del ancho: el país entero, sin pasar de lo que cabe en la ventana bajo la cabecera. */
+  function medirAlto() {
+    if (maximizado || !marco) return
+    const maximo = Math.max(ALTO_MINIMO, window.innerHeight - 112)
+    altoMapa = altoDelMapa(marco.clientWidth, GUATEMALA, { margen: MARGEN_PAIS, minimo: ALTO_MINIMO, maximo })
+  }
+
+  /** Centro y zoom con los que el país cabe entero en el mapa tal como mide ahora. */
+  const vistaInicial = () => vistaDeCaja(contenedor.clientWidth, contenedor.clientHeight, GUATEMALA, MARGEN_PAIS)
+
+  function reencajar() {
+    medirAlto()
+    requestAnimationFrame(() => {
+      if (!mapa || !vistaPais) return
+      mapa.resize()
+      const v = vistaInicial()
+      mapa.jumpTo({ center: v.centro, zoom: v.zoom })
+    })
   }
 
   function alternarMaximizado() {
@@ -340,6 +373,10 @@
   })
 
   onMount(() => {
+    medirAlto()
+    const tamano = new ResizeObserver(reencajar)
+    tamano.observe(marco)
+    window.addEventListener('resize', reencajar)
     oscuro = document.documentElement.classList.contains('oscuro')
     const tema = new MutationObserver(() => (oscuro = document.documentElement.classList.contains('oscuro')))
     tema.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
@@ -349,10 +386,12 @@
       etiquetas = new Etiquetas(m)
       prepararCapas(m)
       globoAlPasar(m, 'seg-estaciones', (p) => (nombres ? null : `${escapar(String(p.nombre ?? ''))}${p.exacta ? '' : `<br><small>${escapar(String(p.nota ?? ''))}</small>`}`))
+      m.on('movestart', (e) => {
+        if (e.originalEvent) vistaPais = false
+      })
       refrescarVista()
       dibujarTelefonos()
-      if (datos) enfocar(visibles, false)
-    })
+    }, { vista: vistaInicial })
 
     const visible = () => document.visibilityState === 'visible'
     let ultima = Date.now()
@@ -378,6 +417,8 @@
     return () => {
       clearInterval(consulta)
       clearInterval(animacion)
+      tamano.disconnect()
+      window.removeEventListener('resize', reencajar)
       tema.disconnect()
       window.removeEventListener('keydown', alTeclear)
       document.removeEventListener('visibilitychange', alVolver)
@@ -393,7 +434,7 @@
 
 <svelte:head><title>Buses en recorrido</title></svelte:head>
 
-<div class="@container flex flex-col gap-4 {maximizado ? 'fixed inset-0 z-50 overflow-auto bg-anden p-3' : ''}">
+<div class="@container flex flex-col gap-4 {maximizado ? 'fixed inset-0 z-50 overflow-auto bg-anden p-3' : 'px-4 py-5 md:px-6'}">
   <header class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <h1 class="letrero text-3xl font-bold">Buses en recorrido</h1>
@@ -439,9 +480,10 @@
     <p class="rounded-md bg-ambar-suave p-3 text-sm text-ambar">{datos.sinTrazado} {datos.sinTrazado === 1 ? 'salida no aparece' : 'salidas no aparecen'} en el mapa porque las estaciones de su ruta no tienen ubicación.</p>
   {/if}
 
-  <div class="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem] {maximizado ? 'min-h-0 flex-1 grid-rows-[minmax(18rem,1fr)_auto] @4xl:grid-rows-1' : ''}">
-    <div class="relative min-h-0">
-      <div bind:this={contenedor} class="w-full overflow-hidden rounded-lg border border-linea bg-realce {maximizado ? 'h-full min-h-72' : 'h-[clamp(22rem,62dvh,46rem)]'}" role="application" aria-label="Mapa de buses en recorrido"></div>
+  <!-- El mapa ocupa todo el ancho; la lista va debajo (a un lado solo en pantalla completa). -->
+  <div class="grid grid-cols-1 gap-4 {maximizado ? 'min-h-0 flex-1 grid-rows-[minmax(18rem,1fr)_auto] @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:grid-rows-1' : ''}">
+    <div bind:this={marco} class="relative min-h-0">
+      <div bind:this={contenedor} class="w-full overflow-hidden rounded-lg border border-linea bg-realce {maximizado ? 'h-full min-h-72' : ''}" style:height={maximizado ? null : altoMapa ? `${altoMapa}px` : 'clamp(22rem,62dvh,46rem)'} role="application" aria-label="Mapa de buses en recorrido"></div>
       {#if datos && !cargando && visibles.length === 0 && telefonos.length === 0}
         <p class="pointer-events-none absolute inset-x-4 top-1/2 mx-auto w-fit max-w-md -translate-y-1/2 rounded-md bg-papel/95 px-4 py-3 text-center text-sm shadow-lg">
           {filtro.soloGps ? 'Ningún bus está enviando GPS' : 'No hay buses en recorrido'}{hayFiltro ? ' con este filtro' : ' en este momento'}.
@@ -450,10 +492,10 @@
       {/if}
     </div>
 
-    <aside class="flex min-h-0 flex-col gap-3 {maximizado ? 'overflow-y-auto' : ''}">
+    <aside class={maximizado ? 'flex min-h-0 flex-col gap-3 overflow-y-auto' : `grid items-start gap-3 ${elegido ? '@4xl:grid-cols-[24rem_minmax(0,1fr)]' : ''}`}>
       {#if elegido}
         {@const p = elegidoPos}
-        <article class="overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto" aria-label="El bus elegido">
+        <article class="overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto {maximizado ? '' : '@4xl:row-span-4'}" aria-label="El bus elegido">
           <div class="flex flex-col gap-3 p-4">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -510,7 +552,7 @@
       {/if}
 
       {#if telefonos.length}
-        <ul class="flex flex-col gap-1.5" aria-label="Teléfonos de prueba">
+        <ul class="{lista} {lado}" aria-label="Teléfonos de prueba">
           {#each telefonos as x (x.dispositivo)}
             <li class="flex items-center gap-1">
               <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border border-dashed border-linea-2 p-2.5 text-left text-sm hover:bg-realce" onclick={() => enfocarTelefono(x)}>
@@ -527,7 +569,7 @@
       {/if}
 
       {#if visibles.length}
-        <ul class="flex flex-col gap-1.5 {maximizado ? '' : '@4xl:max-h-[30rem] @4xl:overflow-y-auto'}" aria-label="Buses en recorrido">
+        <ul class="{lista} {lado}" aria-label="Buses en recorrido">
           {#each visibles as b (b.salidaId)}
             {@const activo = b.salidaId === elegidoId}
             <li>
@@ -544,9 +586,9 @@
         </ul>
       {/if}
       {#if filtro.soloGps && simulados > 0 && visibles.length > 0}
-        <p class="text-xs text-tinta-2">{simulados === 1 ? 'Otro bus va' : `Otros ${simulados} van`} sin GPS. Apaga «Solo con GPS» para verlos con su posición simulada.</p>
+        <p class="text-xs text-tinta-2 {lado}">{simulados === 1 ? 'Otro bus va' : `Otros ${simulados} van`} sin GPS. Apaga «Solo con GPS» para verlos con su posición simulada.</p>
       {:else if !filtro.soloGps}
-        <p class="text-xs text-tinta-2"><Icono nombre="info-outline" tam={14} class="mr-1 align-[-2px]" />Sin GPS, la posición es una simulación con la hora de salida, la distancia y una velocidad media. Se cambia por la del GPS cuando el bus la envía.</p>
+        <p class="text-xs text-tinta-2 {lado}"><Icono nombre="info-outline" tam={14} class="mr-1 align-[-2px]" />Sin GPS, la posición es una simulación con la hora de salida, la distancia y una velocidad media. Se cambia por la del GPS cuando el bus la envía.</p>
       {/if}
     </aside>
   </div>

@@ -338,7 +338,7 @@
 
 <svelte:head><title>Reproducir trayectorias GPS</title></svelte:head>
 
-<div class="@container flex flex-col gap-4 {maximizado ? 'fixed inset-0 z-50 overflow-auto bg-anden p-3' : ''}">
+<div class="@container flex flex-col gap-4 {maximizado ? 'fixed inset-0 z-50 overflow-auto bg-anden p-3' : 'px-4 py-5 md:px-6'}">
   <header class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <a href="/seguimiento" class="text-sm text-tinta-2 hover:text-tinta">Buses en recorrido</a>
