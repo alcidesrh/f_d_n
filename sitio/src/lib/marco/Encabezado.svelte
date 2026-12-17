@@ -6,6 +6,7 @@
    */
   import { Dialog } from 'bits-ui'
   import { page } from '$app/state'
+  import InstalarApp from '#lib/app/InstalarApp.svelte'
   import { carrito } from '#lib/compra/carrito.svelte.ts'
   import { usarIdioma } from '#lib/i18n/contexto.ts'
   import Icono from '#lib/ui/Icono.svelte'
@@ -67,7 +68,10 @@
                 </a>
               {/each}
             </nav>
-            <div class="mt-auto border-t border-linea pt-4 sm:hidden"><Idiomas /></div>
+            <div class="mt-auto flex flex-col gap-4">
+              <InstalarApp donde="menu" alElegir={() => (menu = false)} />
+              <div class="border-t border-linea pt-4 sm:hidden"><Idiomas /></div>
+            </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

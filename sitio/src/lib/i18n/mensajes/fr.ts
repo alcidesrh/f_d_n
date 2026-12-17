@@ -488,6 +488,14 @@ const fr: typeof es = {
     hoy: "Auj.",
     otra: "Autre date",
   },
+  app: {
+    instalar: 'Installer l’application',
+    tituloIos: 'Ajoutez l’application à votre écran d’accueil',
+    paso1: 'Touchez Partager dans la barre du navigateur.',
+    paso2: 'Choisissez « Sur l’écran d’accueil ».',
+    paso3: 'Touchez « Ajouter ». L’icône apparaît à côté de vos autres applications.',
+    entendido: 'Compris',
+  },
 }
 
 export default fr

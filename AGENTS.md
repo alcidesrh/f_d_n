@@ -67,6 +67,8 @@ Despliegue
 | `npm run check`     | svelte-check (tipos) |
 | `npm test`          | Vitest |
 
+Se instala como app del teléfono (PWA, sin APK): `static/manifest.webmanifest` e íconos `app-*.png`, el trabajador en `src/service-worker/` (guarda la compilación y, sin red, muestra `static/sin-conexion/index.html`; no toca la API ni el pago) y el botón «Instalar la app» del menú y el pie (`src/lib/app/`; en iPhone muestra los pasos de «Compartir»). El trabajador se revisa con `npx svelte-check --tsconfig src/service-worker/tsconfig.json`.
+
 ### Frontend (en `frontend/`)
 
 | Comando             | Descripción              |

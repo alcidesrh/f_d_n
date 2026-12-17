@@ -488,6 +488,14 @@ const de: typeof es = {
     hoy: "Heute",
     otra: "Anderes Datum",
   },
+  app: {
+    instalar: 'App installieren',
+    tituloIos: 'Fügen Sie die App zum Home-Bildschirm hinzu',
+    paso1: 'Tippen Sie in der Browserleiste auf Teilen.',
+    paso2: 'Wählen Sie „Zum Home-Bildschirm“.',
+    paso3: 'Tippen Sie auf „Hinzufügen“. Das Symbol erscheint neben Ihren anderen Apps.',
+    entendido: 'Verstanden',
+  },
 }
 
 export default de

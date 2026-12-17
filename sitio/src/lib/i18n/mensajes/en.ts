@@ -488,6 +488,14 @@ const en: typeof es = {
     hoy: "Today",
     otra: "Other date",
   },
+  app: {
+    instalar: 'Install the app',
+    tituloIos: 'Add the app to your Home Screen',
+    paso1: 'Tap Share in the browser bar.',
+    paso2: 'Choose “Add to Home Screen”.',
+    paso3: 'Tap “Add”. The icon appears next to your other apps.',
+    entendido: 'Got it',
+  },
 }
 
 export default en

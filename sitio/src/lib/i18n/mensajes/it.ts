@@ -488,6 +488,14 @@ const it: typeof es = {
     hoy: "Oggi",
     otra: "Altra data",
   },
+  app: {
+    instalar: 'Installa l’app',
+    tituloIos: 'Aggiungi l’app alla schermata Home',
+    paso1: 'Tocca Condividi nella barra del browser.',
+    paso2: 'Scegli «Aggiungi alla schermata Home».',
+    paso3: 'Tocca «Aggiungi». L’icona compare accanto alle altre app.',
+    entendido: 'Ho capito',
+  },
 }
 
 export default it

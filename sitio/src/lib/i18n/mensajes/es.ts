@@ -557,4 +557,12 @@ export default {
     hoy: "Hoy",
     otra: "Otra fecha",
   },
+  app: {
+    instalar: "Instalar la app",
+    tituloIos: "Agregue la app a su pantalla de inicio",
+    paso1: "Toque Compartir en la barra del navegador.",
+    paso2: "Elija «Agregar a pantalla de inicio».",
+    paso3: "Toque «Agregar». El ícono queda junto a sus otras apps.",
+    entendido: "Entendido",
+  },
 };

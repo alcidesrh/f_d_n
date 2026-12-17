@@ -1,0 +1,18 @@
+{
+  "id": "/pagina/",
+  "name": "Transportes Fuente del Norte",
+  "short_name": "Fuente del Norte",
+  "description": "Boletos de bus en línea: escoja la salida y el asiento, pague con tarjeta y reciba su boleto.",
+  "lang": "es",
+  "start_url": "/pagina/",
+  "scope": "/pagina/",
+  "display": "standalone",
+  "background_color": "#f7fafe",
+  "theme_color": "#0f2d57",
+  "categories": ["travel"],
+  "icons": [
+    { "src": "/pagina/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pagina/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pagina/app-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

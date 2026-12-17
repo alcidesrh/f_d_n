@@ -1,5 +1,7 @@
 <script lang="ts">
   import { browser } from '$app/env'
+  import { instalacion } from '#lib/app/instalacion.svelte.ts'
+  import PasosIos from '#lib/app/PasosIos.svelte'
   import { crearLengua, ponerLengua } from '#lib/i18n/contexto.ts'
   import { guardarIdioma } from '#lib/i18n/idiomas.ts'
   import Encabezado from '#lib/marco/Encabezado.svelte'
@@ -9,6 +11,8 @@
 
   const lengua = $derived(crearLengua(data.idioma, data.mensajes))
   ponerLengua(() => lengua)
+  // Antes de montar: el aviso de instalación del navegador llega una sola vez.
+  if (browser) instalacion.iniciar()
 
   $effect(() => {
     if (browser) {
@@ -28,3 +32,4 @@
   </main>
   <Pie />
 </div>
+<PasosIos />

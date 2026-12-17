@@ -52,6 +52,9 @@ import i_puerta from 'virtual:icono/door-front-outline'
 import i_volante from 'virtual:icono/trip-origin'
 import i_corona from 'virtual:icono/workspace-premium-outline'
 import i_ida_vuelta from 'virtual:icono/sync-alt'
+import i_instalar from 'virtual:icono/install-mobile'
+import i_compartir_ios from 'virtual:icono/ios-share'
+import i_agregar from 'virtual:icono/add-box-outline'
 
 export const ICONOS = {
   'flecha-der': i_flecha_der,
@@ -103,6 +106,9 @@ export const ICONOS = {
   'volante': i_volante,
   'corona': i_corona,
   'ida-vuelta': i_ida_vuelta,
+  'instalar': i_instalar,
+  'compartir-ios': i_compartir_ios,
+  'agregar': i_agregar,
 } as const
 
 export type NombreIcono = keyof typeof ICONOS

@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Pie: contacto, enlaces y lo que conviene saber de la venta en línea. */
   import { onMount } from 'svelte'
+  import InstalarApp from '#lib/app/InstalarApp.svelte'
   import { configuracion } from '#lib/compra/catalogos.svelte.ts'
   import { usarIdioma } from '#lib/i18n/contexto.ts'
   import { CONTACTO } from '#lib/i18n/contenido/index.ts'
@@ -24,6 +25,7 @@
           <li class="flex gap-2.5"><Icono nombre="reloj" tam={18} class="mt-0.5 opacity-70" />{lengua.t('pie.cierre', { minutos: configuracion.valor.cierreMinutos })}</li>
         {/if}
       </ul>
+      <InstalarApp donde="pie" />
     </section>
 
     <section>
