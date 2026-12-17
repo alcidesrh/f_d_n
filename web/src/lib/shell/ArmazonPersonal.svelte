@@ -21,7 +21,6 @@
   import Buscador from '#lib/shell/Buscador.svelte'
   import Cuenta from '#lib/shell/Cuenta.svelte'
   import Recorrido from '#lib/shell/Recorrido.svelte'
-  import LogoFdn from '#lib/shell/LogoFdn.svelte'
   import Reloj from '#lib/shell/Reloj.svelte'
   import EstacionDialogo from '#lib/shell/EstacionDialogo.svelte'
   import BarraLateral from '#lib/shell/BarraLateral.svelte'
@@ -53,6 +52,9 @@
   import { esAppNativa } from '#lib/pwa/nativo.ts'
 
   let { children } = $props()
+
+  /** Las letras FDN que se ven tenues detrás del reloj, como una sombra grande. */
+  const LETRAS_FDN = 'M10 7.5h11v4h-7v1.6h5v4h-5v4.4h-4zM25 7.5h5.5a5.5 5.5 0 0 1 5.5 5.5v3a5.5 5.5 0 0 1-5.5 5.5H25zm4 4v6h1.5a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5zM40 7.5h4l3 8v-8h4v14h-4l-3-8v8h-4z'
 
   let buscando = $state(false)
 
@@ -177,11 +179,14 @@
           <GlifoPanel modo="abierto" lado="izquierda" />
         </button>
       {/if}
-      <a href="/" class="flex-none rounded-md" aria-label="Fuentes del Norte, inicio" title="Fuentes del Norte">
-        <LogoFdn class="h-8" aria-hidden="true" />
+      <a href="/" class="relative isolate flex h-11 flex-none items-center rounded-md px-2">
+        <span class="sr-only">Fuentes del Norte, ir al inicio. </span>
+        <svg viewBox="8 5.5 46 18.5" class="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-12 -translate-x-1/2 -translate-y-1/2 text-tinta opacity-[0.08] blur-[0.5px]" aria-hidden="true">
+          <path d={LETRAS_FDN} fill="currentColor" fill-rule="evenodd" />
+        </svg>
+        <Reloj />
       </a>
       <h1 class="sr-only">{titulo}</h1>
-      <Reloj class="ml-1 hidden sm:flex" />
     </div>
 
     <Recorrido />
