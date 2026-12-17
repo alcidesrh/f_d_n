@@ -223,6 +223,8 @@ const en: typeof es = {
     dolares: 'US dollars',
     totalDetalle: '{asientos} seat in total | {asientos} seat in total | {asientos} seats in total',
     facturaQuetzales: 'Your bank charges in dollars; the invoice is issued in quetzales.',
+    requerido: "Please fill in this field",
+    emailInvalido: "Enter a valid email address",
   },
   compra: {
     posponerTitulo: 'Need to postpone your trip or change the date?',

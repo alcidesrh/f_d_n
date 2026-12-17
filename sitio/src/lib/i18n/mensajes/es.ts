@@ -242,6 +242,8 @@ export default {
       "{asientos} asiento en total | {asientos} asiento en total | {asientos} asientos en total",
     facturaQuetzales:
       "Su banco cobra en dólares; la factura se emite en quetzales.",
+    requerido: "Escriba este dato",
+    emailInvalido: "Escriba un correo válido",
   },
   compra: {
     posponerTitulo: "¿Necesita posponer su viaje o cambiar la fecha?",
