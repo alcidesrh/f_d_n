@@ -7,6 +7,7 @@
   import { diasEntre, dosPlantas, hora, horaViaje, libresPorClase } from '#lib/dominio/venta/modelo.ts'
   import type { Importe, ParadaViaje, SalidaResumen } from '#lib/dominio/venta/types.ts'
   import Icono from '#lib/ui/Icono.svelte'
+  import { diaDe, horaSube, salidasPorDia } from './tablero.ts'
 
   let {
     salidas,
@@ -25,20 +26,11 @@
   } = $props()
 
   const ZONA = 'America/Guatemala'
-  const diaDe = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(iso))
   const nombreDia = (iso: string) => new Intl.DateTimeFormat('es-GT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA }).format(new Date(iso))
+  const diaCorto = (iso: string) => new Intl.DateTimeFormat('es-GT', { weekday: 'short', day: 'numeric', timeZone: ZONA }).format(new Date(iso))
 
-  /** Por día (con un rango puede haber varios). */
-  const dias = $derived.by(() => {
-    const grupos: { dia: string; nombre: string; salidas: SalidaResumen[] }[] = []
-    for (const s of salidas) {
-      const d = diaDe(s.salida)
-      const ultimo = grupos.at(-1)
-      if (ultimo?.dia === d) ultimo.salidas.push(s)
-      else grupos.push({ dia: d, nombre: nombreDia(s.salida), salidas: [s] })
-    }
-    return grupos
-  })
+  /** Por el día en que sube el pasajero (con un rango, o pasada la medianoche, puede haber varios). */
+  const dias = $derived(salidasPorDia(salidas).map((g) => ({ ...g, nombre: nombreDia(g.iso) })))
 
   const punta = (r: SalidaResumen, cual: 'sube' | 'baja'): ParadaViaje =>
     r.viaje?.[cual] ?? (cual === 'sube' ? { ...r.ruta.origen, hora: r.salida, aprox: false } : { ...r.ruta.destino, hora: null, aprox: false })
@@ -127,7 +119,7 @@
                 <span class="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-tinta-2">
                   {#if r.empresa}<span class="truncate">{titulo(r.empresa.nombre)}</span>{/if}
                   {#if r.bus}<span class="text-tinta-3">Bus {r.bus.codigo}{r.bus.gama ? `, ${r.bus.gama}` : ''}</span>{/if}
-                  {#if subeEnRuta(r)}<span class="text-tinta-3">viene de {r.ruta.origen.nombre} ({hora(r.salida)})</span>{/if}
+                  {#if subeEnRuta(r)}<span class="text-tinta-3">viene de {r.ruta.origen.nombre} ({diaDe(r.salida) !== diaDe(horaSube(r)) ? `${diaCorto(r.salida)}, ` : ''}{hora(r.salida)})</span>{/if}
                   {#if a}
                     <span class="rounded-sm px-1.5 py-px text-xs font-semibold {a.tono === 'ambar' ? 'bg-ambar-suave text-ambar' : a.tono === 'rojo' ? 'bg-rojo-suave text-rojo' : 'bg-realce text-tinta-2'}">{a.texto}</span>
                   {/if}
