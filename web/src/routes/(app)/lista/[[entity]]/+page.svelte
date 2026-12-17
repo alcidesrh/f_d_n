@@ -9,17 +9,19 @@
   import { DropdownMenu } from 'bits-ui'
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { HttpError, textoDeError } from '#lib/api/http.ts'
   import { humanizar } from '#lib/dominio/entidades/formulario.ts'
   import {
     aFiltrosDelServidor,
+    anchoDeColumna,
     capacidadesDelListado,
     columnasDe,
     densidadDe,
     direccionDe,
     entidadDeSlug,
     filtroVacio,
+    filtrosYOrdenVigentes,
     opcionesDelListado,
     ordenParaPedir,
     seleccionesDe,
@@ -161,7 +163,13 @@
       if (e.name === 'BoletoAsiento') void permisosBoleto.cargar()
       void chat.cargarRecursos().catch(() => {})
       const v = vistaDe(e.name)
-      vista = { ...v, tam: v.tam ?? opcionesLista?.pageSize ?? TAM_PAGINA, modo: v.modo ?? (opcionesLista?.filterMode === 'or' ? 'o' : 'y') }
+      vista = {
+        ...v,
+        // Lo que ya no se filtra ni se ordena (cambió la configuración) deja de aplicarse.
+        ...filtrosYOrdenVigentes(columnas, v.filtros, v.orden),
+        tam: v.tam ?? opcionesLista?.pageSize ?? TAM_PAGINA,
+        modo: v.modo ?? (opcionesLista?.filterMode === 'or' ? 'o' : 'y'),
+      }
       await cargar()
     } catch (e) {
       if (mio === preparacion) error = textoDeError(e)
@@ -209,6 +217,15 @@
     clearTimeout(espera)
     if (inmediato) void cargar()
     else espera = setTimeout(cargar, 400)
+  }
+
+  /** El embudo de una columna: abre los filtros y lleva el foco a su control. */
+  async function abrirFiltro(c: Columna) {
+    vista.filtrosAbiertos = true
+    await tick()
+    const ancho = document.getElementById(`filtro-col-${c.campo}`)
+    const caja = ancho && ancho.offsetParent !== null ? ancho : document.getElementById(`filtro-${c.campo}`)
+    caja?.focus()
   }
 
   function quitarFiltros() {
@@ -363,6 +380,26 @@
   {/if}
 {/snippet}
 
+{#snippet controlFiltro(c: Columna, fid: string, etiqueta?: string)}
+  {@const v = vista.filtros[c.campo]}
+  {#if c.tipo === 'relacion'}
+    <SelectorRelacion id={fid} destino={c.destino} multiple={c.muchos} buscarEnServidor={c.autocompletar} valor={(v as string | string[] | null) ?? (c.muchos ? [] : null)} placeholder="Cualquiera" onelegir={(x) => filtrar(c.campo, x, true)} />
+  {:else if c.tipo === 'booleano'}
+    <select id={fid} class={seleccion} aria-label={etiqueta} value={v === undefined || v === null ? '' : String(v)} onchange={(e) => filtrar(c.campo, e.currentTarget.value, true)}>
+      <option value="">Cualquiera</option><option value="true">Sí</option><option value="false">No</option>
+    </select>
+  {:else if c.tipo === 'fecha'}
+    {@const r = (v as RangoFechas | undefined) ?? {}}
+    <div class="flex items-center gap-2">
+      <input id={fid} type="date" class={control} aria-label="{c.titulo}, desde" value={r.desde ?? ''} onchange={(e) => filtrar(c.campo, { ...r, desde: e.currentTarget.value || undefined }, true)} />
+      <span class="text-tinta-3">a</span>
+      <input type="date" class={control} aria-label="{c.titulo}, hasta" min={r.desde} value={r.hasta ?? ''} onchange={(e) => filtrar(c.campo, { ...r, hasta: e.currentTarget.value || undefined }, true)} />
+    </div>
+  {:else}
+    <input id={fid} class={control} aria-label={etiqueta} placeholder={etiqueta ? 'Filtrar' : undefined} inputmode={c.tipo === 'numero' ? 'numeric' : undefined} value={(v as string) ?? ''} oninput={(e) => filtrar(c.campo, e.currentTarget.value)} />
+  {/if}
+{/snippet}
+
 {#snippet marca(f: Fila)}
   <input type="checkbox" class="size-4 accent-jade" aria-label="Elegir {textoDeCelda(entidad!, f, columnas[0]?.campo ?? 'id') || `registro ${numeroDe(f)}`}" checked={elegidos.has(idDe(f))} onchange={(e) => elegir(f, e.currentTarget.checked)} />
 {/snippet}
@@ -461,34 +498,19 @@
     </header>
 
     {#if entidad && vista.filtrosAbiertos && filtrables.length}
-      <section aria-label="Filtros" class="rounded-lg border border-linea bg-papel p-4">
-        <div class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
+      <!-- En pantallas anchas los filtros van en la cabecera de la tabla, bajo cada columna. -->
+      <section aria-label="Filtros" class="rounded-lg border border-linea bg-papel p-4 {activos ? '' : '@3xl:hidden'}">
+        <div class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @3xl:hidden">
           {#each filtrables as c (c.campo)}
-            {@const v = vista.filtros[c.campo]}
             {@const fid = `filtro-${c.campo}`}
             <div class="flex flex-col gap-1.5">
               <label for={fid} class="text-sm font-medium text-tinta-2">{c.titulo}</label>
-              {#if c.tipo === 'relacion'}
-                <SelectorRelacion id={fid} destino={c.destino} multiple={c.muchos} valor={(v as string | string[] | null) ?? (c.muchos ? [] : null)} placeholder="Cualquiera" onelegir={(x) => filtrar(c.campo, x, true)} />
-              {:else if c.tipo === 'booleano'}
-                <select id={fid} class={seleccion} value={v === undefined || v === null ? '' : String(v)} onchange={(e) => filtrar(c.campo, e.currentTarget.value, true)}>
-                  <option value="">Cualquiera</option><option value="true">Sí</option><option value="false">No</option>
-                </select>
-              {:else if c.tipo === 'fecha'}
-                {@const r = (v as RangoFechas | undefined) ?? {}}
-                <div class="flex items-center gap-2">
-                  <input id={fid} type="date" class={control} aria-label="{c.titulo}, desde" value={r.desde ?? ''} onchange={(e) => filtrar(c.campo, { ...r, desde: e.currentTarget.value || undefined }, true)} />
-                  <span class="text-tinta-3">a</span>
-                  <input type="date" class={control} aria-label="{c.titulo}, hasta" min={r.desde} value={r.hasta ?? ''} onchange={(e) => filtrar(c.campo, { ...r, hasta: e.currentTarget.value || undefined }, true)} />
-                </div>
-              {:else}
-                <input id={fid} class={control} inputmode={c.tipo === 'numero' ? 'numeric' : undefined} value={(v as string) ?? ''} oninput={(e) => filtrar(c.campo, e.currentTarget.value)} />
-              {/if}
+              {@render controlFiltro(c, fid)}
             </div>
           {/each}
         </div>
         {#if activos}
-          <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-linea pt-3">
+          <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-linea pt-3 @3xl:mt-0 @3xl:border-0 @3xl:pt-0">
             {#if activos > 1 && combina}
               <Segmentado etiqueta="Cómo se combinan los filtros" opciones={[{ id: 'y', nombre: 'Que cumplan todos' }, { id: 'o', nombre: 'Que cumplan alguno' }]} valor={vista.modo} onelegir={(m) => ((vista.modo = m as 'y' | 'o'), (vista.pagina = 1), cargar())} />
             {/if}
@@ -546,16 +568,43 @@
                 {/if}
                 {#each columnas as c (c.campo)}
                   {@const d = direccionDe(vista.orden, c.campo)}
-                  <th scope="col" class="px-3 py-2.5 font-medium text-tinta-2" aria-sort={d === 'asc' ? 'ascending' : d === 'desc' ? 'descending' : undefined} style:width={c.ancho && /^\d/.test(c.ancho) ? c.ancho : undefined}>
-                    {#if c.ordenable}
-                      <button type="button" class="group -mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-tinta {d ? 'text-tinta' : ''}" onclick={() => ordenar(c)}>
-                        {c.titulo}<Icono nombre={d === 'desc' ? 'arrow-downward' : 'arrow-upward'} tam={16} class={d ? '' : 'opacity-0 group-hover:opacity-40'} />
-                      </button>
-                    {:else}{c.titulo}{/if}
+                  <th scope="col" class="px-3 py-2.5 font-medium text-tinta-2" aria-sort={d === 'asc' ? 'ascending' : d === 'desc' ? 'descending' : undefined} style:width={anchoDeColumna(c.ancho)}>
+                    <span class="inline-flex items-center gap-0.5">
+                      {#if c.ordenable}
+                        <button
+                          type="button"
+                          class="group -mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-tinta {d ? 'text-tinta' : ''}"
+                          aria-label="{c.titulo}: {d === 'asc' ? 'de menor a mayor, pulsa para invertir' : d === 'desc' ? 'de mayor a menor, pulsa para quitar el orden' : 'pulsa para ordenar'}"
+                          title={d === 'desc' ? 'Quitar el orden' : d === 'asc' ? 'De mayor a menor' : 'Ordenar'}
+                          onclick={() => ordenar(c)}>
+                          {c.titulo}<Icono nombre={d === 'desc' ? 'arrow-downward' : d === 'asc' ? 'arrow-upward' : 'swap-vert'} tam={16} class={d ? 'text-jade' : 'text-tinta-3 group-hover:text-tinta-2'} />
+                        </button>
+                      {:else}{c.titulo}{/if}
+                      {#if c.filtrable}
+                        {@const conFiltro = !filtroVacio(vista.filtros[c.campo])}
+                        <button
+                          type="button"
+                          class="grid size-7 place-items-center rounded hover:bg-realce {conFiltro ? 'text-jade' : 'text-tinta-3 hover:text-tinta-2'}"
+                          aria-label="Filtrar por {c.titulo}"
+                          title={conFiltro ? 'Filtrado' : 'Filtrar'}
+                          onclick={() => abrirFiltro(c)}><Icono nombre={conFiltro ? 'filter-alt' : 'filter-alt-outline'} tam={16} /></button>
+                      {/if}
+                    </span>
                   </th>
                 {/each}
                 {#if permisos.editar || permisos.eliminar}<th scope="col" class="w-24"><span class="sr-only">Acciones</span></th>{/if}
               </tr>
+              {#if vista.filtrosAbiertos && filtrables.length}
+                <tr class="border-b border-linea-2 bg-papel" aria-label="Filtros por columna">
+                  {#if seleccionando}<td></td>{/if}
+                  {#each columnas as c (c.campo)}
+                    <td class="px-2 py-2 align-top font-normal">
+                      {#if c.filtrable}{@render controlFiltro(c, `filtro-col-${c.campo}`, `Filtrar ${c.titulo}`)}{/if}
+                    </td>
+                  {/each}
+                  {#if permisos.editar || permisos.eliminar}<td></td>{/if}
+                </tr>
+              {/if}
             </thead>
             <tbody>
               {#each filas as f, i (idDe(f) || i)}

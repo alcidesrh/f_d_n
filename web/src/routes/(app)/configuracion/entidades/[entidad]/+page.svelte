@@ -28,10 +28,12 @@
     type RolOpcion,
   } from '#lib/dominio/entidades/editorConfiguracion.ts'
   import { entidadDeSlug } from '#lib/dominio/entidades/listado.ts'
+  import { fetchConfiguracion } from '#lib/entidades/api.ts'
   import * as api from '#lib/entidades/configuracionApi.ts'
   import { esquema } from '#lib/entidades/esquema.svelte.ts'
   import FilaCampoConfig from '#lib/entidades/FilaCampoConfig.svelte'
   import ListadoDialogo from '#lib/entidades/ListadoDialogo.svelte'
+  import { olvidarVista } from '#lib/entidades/vistas.ts'
   import { avisos } from '#lib/estado/avisos.svelte.ts'
   import { enlace } from '#lib/pantallas.ts'
   import Boton from '#lib/ui/Boton.svelte'
@@ -52,6 +54,8 @@
   let configs = $state.raw<ConfigListadoDto[]>([])
   let roles = $state.raw<RolOpcion[]>([])
   let listadoId = $state<number | null>(null)
+  /** La configuración del listado que le toca a quien edita (la que ve en /lista). */
+  let suya = $state<number | null>(null)
   let columnas = $state<ColumnaDto[]>([])
   let opciones = $state<OpcionesListado>({})
   let huellaColumnas = $state('')
@@ -77,7 +81,12 @@
     const r = roles.find((x) => x.id === id)
     return r ? (r.descripcion ?? r.nombre) : `Rol ${id}`
   }
-  const detalle = (c: ConfigListadoDto | null) => (!c ? '' : c.porDefecto ? 'Por defecto: la ven los usuarios sin un rol asociado a otra.' : `La ven: ${c.roles.map(nombreRol).join(', ')}.`)
+  const detalle = (c: ConfigListadoDto | null) => {
+    if (!c) return ''
+    const quienes = c.porDefecto ? 'Por defecto: la ven los usuarios sin un rol asociado a otra.' : `La ven: ${c.roles.map(nombreRol).join(', ')}.`
+    if (suya === null || configs.length < 2) return quienes
+    return `${quienes} ${c.id === suya ? 'Es la que ves tú.' : `Tú ves «${configs.find((x) => x.id === suya)?.nombre ?? 'otra'}»: los cambios en esta no se notan en tu listado.`}`
+  }
 
   function ponerCampos(c: CampoFormularioDto[] | undefined) {
     campos = ordenar(c)
@@ -105,11 +114,13 @@
     try {
       const [clases] = await Promise.all([api.fetchEntidadesConfigurables(), esquema.asegurar()])
       if (!clases.includes(e)) throw new Error(`${e} no tiene configuración guardada.`)
-      const [config, listados] = await Promise.all([api.fetchConfiguracionEntidad(e), api.fetchListados(e)])
+      const [config, listados, vigente] = await Promise.all([api.fetchConfiguracionEntidad(e), api.fetchListados(e), fetchConfiguracion(e)])
       if (n !== pedido) return
       if (!config) throw new Error(`${e} no tiene configuración guardada.`)
       ponerCampos(config.formFields)
-      ponerListados(listados, null)
+      // Abre la que se ve en el listado de quien edita: lo que cambie ahí lo ve al volver.
+      suya = vigente?.listConfig?.id ?? null
+      ponerListados(listados, suya)
     } catch (err) {
       if (n !== pedido) return
       error = textoDeError(err)
@@ -156,6 +167,11 @@
     else ponerListados({ configuraciones: configs, roles }, id)
   }
 
+  /** Cambiar roles, crear o eliminar puede cambiar cuál le toca a quien edita. */
+  async function actualizarSuya() {
+    suya = (await fetchConfiguracion(entidad))?.listConfig?.id ?? null
+  }
+
   async function guardarListadoDatos(datos: { nombre: string; roles: number[] }) {
     if (dialogo === 'crear') {
       const r = await api.crearListado(entidad, { ...datos, desde: listadoId ?? undefined })
@@ -168,6 +184,7 @@
       roles = r.roles
       avisos.exito('Configuración guardada.')
     }
+    void actualizarSuya()
   }
 
   async function eliminarListado() {
@@ -177,6 +194,7 @@
     try {
       ponerListados(await api.eliminarListado(entidad, c.id), null)
       avisos.exito(`Configuración «${c.nombre}» eliminada.`)
+      void actualizarSuya()
       confirmando = null
     } catch (e) {
       avisos.error(textoDeError(e))
@@ -194,6 +212,8 @@
         ponerListados(await api.guardarListado(entidad, listadoId, { columnas: columnas.map(columnaPayload), listOptions: opcionesPayload(opciones) }))
       }
       version++
+      // El listado vuelve a abrir con lo configurado (filas por página, densidad, filtros y orden).
+      olvidarVista(entidad)
       avisos.exito(`Configuración de ${entidad} guardada.`)
     } catch (e) {
       avisos.error(`No se guardó: ${textoDeError(e)}`)

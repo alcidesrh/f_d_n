@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EntitySchema, EntityFieldSchema } from './tipos.ts'
-import { aFiltrosDelServidor, argsDeFiltro, columnasDe, entidadDeSlug, opcionesDelListado, ordenParaPedir, siguienteOrden, slugDeEntidad, textoDeCelda, tituloDeColumna } from './listado.ts'
+import { aFiltrosDelServidor, anchoDeColumna, argsDeFiltro, columnasDe, entidadDeSlug, filtrosYOrdenVigentes, opcionesDelListado, ordenParaPedir, siguienteOrden, slugDeEntidad, textoDeCelda, tituloDeColumna } from './listado.ts'
 
 const campo = (name: string, namedType: string, o: Partial<EntityFieldSchema> = {}): EntityFieldSchema => ({
   name, type: namedType, namedType, kind: 'SCALAR', required: false, isList: false, isRelation: false, isSubcollection: false, enumValues: [], ...o,
@@ -26,13 +26,46 @@ describe('columnas del listado', () => {
   it('con configuración, las visibles en su orden, y solo las que la entidad tiene', () => {
     const cols = columnasDe(bus, [
       { field: 'empresa', position: 2, filterable: true },
-      { field: 'placa', position: 1, label: 'Placa del bus', filterable: true },
+      { field: 'placa', position: 1, label: 'Placa del bus', filterable: true, sortable: true },
       { field: 'nombre', visible: false },
       { field: 'borrado', position: 0 },
     ])
     expect(cols.map((c) => c.campo)).toEqual(['placa', 'empresa'])
     expect(cols[0]).toMatchObject({ titulo: 'Placa del bus', ordenable: true, filtrable: true, tipo: 'texto' })
     expect(cols[1]).toMatchObject({ titulo: 'Empresa', ordenable: false, tipo: 'relacion', destino: 'Empresa' })
+  })
+  it('ordenar y filtrar solo lo marcado en la configuración, como el listado anterior', () => {
+    const cols = columnasDe(bus, [
+      { field: 'placa', position: 1, sortable: true, filterable: true },
+      { field: 'nombre', position: 2, sortable: null, filterable: null },
+      { field: 'asientos', position: 3, sortable: false, filterable: false },
+    ])
+    expect(cols.map((c) => [c.campo, c.ordenable, c.filtrable])).toEqual([
+      ['placa', true, true],
+      ['nombre', false, false],
+      ['asientos', false, false],
+    ])
+  })
+  it('autocompletar solo en relaciones marcadas', () => {
+    const cols = columnasDe(bus, [
+      { field: 'empresa', position: 1, filterable: true, autocomplete: true },
+      { field: 'placa', position: 2, autocomplete: true },
+    ])
+    expect(cols.map((c) => c.autocompletar)).toEqual([true, false])
+  })
+  it('la vista pierde filtros y orden de columnas que ya no se filtran ni ordenan', () => {
+    const cols = columnasDe(bus, [
+      { field: 'placa', position: 1, sortable: true, filterable: true },
+      { field: 'nombre', position: 2 },
+    ])
+    expect(filtrosYOrdenVigentes(cols, { placa: 'P-1', nombre: 'x' }, [{ nombre: 'ASC' }])).toEqual({ filtros: { placa: 'P-1' }, orden: [] })
+    expect(filtrosYOrdenVigentes(cols, {}, [{ placa: 'DESC' }]).orden).toEqual([{ placa: 'DESC' }])
+  })
+  it('ancho de la columna: presets y longitudes; fracción o nada, flexible', () => {
+    expect(anchoDeColumna('md')).toBe('13rem')
+    expect(anchoDeColumna('160px')).toBe('160px')
+    expect(anchoDeColumna('2fr')).toBeUndefined()
+    expect(anchoDeColumna(null)).toBeUndefined()
   })
   it('título legible del nombre del campo', () => {
     expect(tituloDeColumna({ field: 'fechaSalida' })).toBe('Fecha salida')

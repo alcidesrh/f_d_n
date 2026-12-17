@@ -19,3 +19,6 @@ export const vistaDe = (entidad: string): VistaListado =>
   vistas.get(entidad) ?? { filtros: {}, modo: 'y', orden: [], pagina: 1, tam: null, filtrosAbiertos: false, densidad: null }
 
 export const guardarVista = (entidad: string, v: VistaListado) => vistas.set(entidad, v)
+
+/** Tras guardar la configuración de la entidad: el listado vuelve a abrir con lo configurado (filas por página, densidad, filtros). */
+export const olvidarVista = (entidad: string) => vistas.delete(entidad)

@@ -3,7 +3,8 @@
    * Elegir uno o varios registros de otra entidad (o de una lista fija). Las
    * entidades chicas se cargan enteras y se filtran al escribir; las de muchos
    * registros (usuarios, rutas, trayectos, enclaves) buscan en el servidor y
-   * piden aparte la etiqueta de lo ya elegido.
+   * piden aparte la etiqueta de lo ya elegido, igual que una columna marcada
+   * con «Autocompletar» en su configuración (`buscarEnServidor`).
    */
   import { Combobox } from 'bits-ui'
   import { untrack } from 'svelte'
@@ -24,6 +25,7 @@
     invalido = false,
     deshabilitado = false,
     limpiable = true,
+    buscarEnServidor = false,
   }: {
     destino?: string | null
     opciones?: Opcion[] | null
@@ -35,9 +37,10 @@
     invalido?: boolean
     deshabilitado?: boolean
     limpiable?: boolean
+    buscarEnServidor?: boolean
   } = $props()
 
-  const remota = $derived(!fijas && esBusquedaRemota(destino))
+  const remota = $derived(!fijas && !!destino && (buscarEnServidor || esBusquedaRemota(destino)))
   const elegidos = $derived(multiple ? ((valor as string[] | null) ?? []) : valor ? [valor as string] : [])
 
   let todas = $state.raw<Opcion[]>([])

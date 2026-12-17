@@ -4,6 +4,7 @@
  * cada columna y cómo se ordena. Las reglas son las del listado actual.
  */
 import type { CollectionFieldConfig, ListOptions } from './configuracion.ts'
+import { PRESETS_ANCHO } from './editorConfiguracion.ts'
 import type { EntitySchema, OrderCondition } from './tipos.ts'
 
 /** Argumento de la colección que combina los filtros con OR (`ColumnaFilter::COMBINAR`). */
@@ -35,6 +36,8 @@ export interface Columna {
   ancho: string | null
   /** Se edita en línea: lo habilita la configuración y la mutación de actualizar acepta el campo. */
   editable: boolean
+  /** Su filtro de relación busca en el servidor al teclear (`autocomplete` en la configuración). */
+  autocompletar: boolean
 }
 
 /** Subselección propia de algunas relaciones, y cómo se leen. */
@@ -138,14 +141,41 @@ export function columnasDe(entidad: EntitySchema, config: CollectionFieldConfig[
       campo: c.field,
       titulo: tituloDeColumna(c),
       tipo: tipoDeCampo(entidad, c.field),
-      ordenable: c.sortable !== false && entidad.orderFields.includes(c.field),
+      // Como en la configuración: se ordena y se filtra solo lo marcado, si el backend lo acepta.
+      ordenable: c.sortable === true && entidad.orderFields.includes(c.field),
       filtrable: c.filterable === true && filtraEnServidor(entidad, c.field),
       muchos: aMuchos(entidad, c.field),
       destino: f?.isRelation ? f.namedType : null,
       ancho: c.width ?? null,
       editable: c.editable === true && editaEnLinea(entidad, c.field),
+      autocompletar: c.autocomplete === true && Boolean(f?.isRelation),
     }
   })
+}
+
+/**
+ * La vista guardada al día con las columnas vigentes: se quitan los filtros y
+ * el orden de columnas que ya no se filtran u ordenan (la configuración
+ * cambió), porque seguirían aplicándose sin un control para quitarlos.
+ */
+export function filtrosYOrdenVigentes(columnas: readonly Columna[], filtros: Record<string, unknown>, orden: OrderCondition[]): { filtros: Record<string, unknown>; orden: OrderCondition[] } {
+  const filtrables = new Set(columnas.filter((c) => c.filtrable).map((c) => c.campo))
+  const ordenables = new Set(columnas.filter((c) => c.ordenable).map((c) => c.campo))
+  return {
+    filtros: Object.fromEntries(Object.entries(filtros).filter(([campo]) => filtrables.has(campo))),
+    orden: orden.filter((c) => Object.keys(c).every((campo) => ordenables.has(campo))),
+  }
+}
+
+/**
+ * Ancho fijo de la columna en la tabla según la configuración: un preset
+ * (`xs`…`xl`) o una longitud (`12rem`, `160px`). Una fracción (`2fr`) o nada
+ * dejan la columna flexible.
+ */
+export function anchoDeColumna(ancho: string | null | undefined): string | undefined {
+  const v = ancho?.trim() ?? ''
+  if (Object.hasOwn(PRESETS_ANCHO, v)) return PRESETS_ANCHO[v]
+  return /^\d+(\.\d+)?(px|rem|em|ch)$/.test(v) ? v : undefined
 }
 
 /** La mutación de actualizar acepta el campo; las relaciones a muchos van en el formulario. */
