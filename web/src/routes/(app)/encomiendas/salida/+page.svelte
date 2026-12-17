@@ -209,31 +209,31 @@
 
   <div class="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[22rem_minmax(0,1fr)]">
     <!-- Tablero de salidas -->
-    <section class="flex flex-col overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA] @5xl:sticky @5xl:top-4" aria-labelledby="es-tablero">
+    <section class="flex flex-col overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto @5xl:sticky @5xl:top-4" aria-labelledby="es-tablero">
       <div class="px-5 pt-4 pb-3">
         <h2 id="es-tablero" class="text-lg font-semibold">{nombreEstacion ? `Pasan por ${nombreEstacion}` : 'Salidas'}</h2>
       </div>
       {#if !contexto || cargandoSalidas}
         <div class="flex flex-col gap-2 px-5 pb-5">{#each { length: 4 } as _, i (i)}<div class="h-12 animate-pulse rounded bg-white/5"></div>{/each}</div>
       {:else if !estacionId}
-        <p class="px-5 pb-5 text-sm text-[#E4EAEA]/70">Elige la estación para ver sus salidas.</p>
+        <p class="px-5 pb-5 text-sm text-sobre-asfalto/70">Elige la estación para ver sus salidas.</p>
       {:else if !salidas.length}
-        <p class="px-5 pb-5 text-sm text-[#E4EAEA]/70">Ninguna salida pasa por aquí ese día.</p>
+        <p class="px-5 pb-5 text-sm text-sobre-asfalto/70">Ninguna salida pasa por aquí ese día.</p>
       {:else}
         <ul class="flex max-h-[34rem] flex-col overflow-y-auto border-t border-white/10" role="listbox" aria-label="Salidas">
           {#each salidas as s (s.id)}
             {@const on = salidaId === s.id}
             <li class="border-b border-white/10 last:border-b-0">
-              <button type="button" role="option" aria-selected={on} class="grid w-full grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-left transition-colors {on ? 'bg-white/10 shadow-[inset_3px_0_0_#7FD8C4]' : 'hover:bg-white/5'}" onclick={() => elegir(s.id)}>
-                <span class="letrero text-xl font-bold tabular-nums {on ? 'text-[#7FD8C4]' : ''}">{hora(s.hora)}</span>
+              <button type="button" role="option" aria-selected={on} class="grid w-full grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-left transition-colors {on ? 'bg-white/10 shadow-[inset_3px_0_0_var(--color-jade-asfalto)]' : 'hover:bg-white/5'}" onclick={() => elegir(s.id)}>
+                <span class="letrero text-xl font-bold tabular-nums {on ? 'text-jade-asfalto' : ''}">{hora(s.hora)}</span>
                 <span class="min-w-0">
                   <span class="block truncate">{s.ruta ?? 'Sin ruta'}</span>
-                  <span class="block truncate text-xs text-[#E4EAEA]/60">{s.empresa?.alias ?? s.empresa?.nombre ?? ''}{s.bus ? `, bus ${s.bus}` : ''}{s.estado !== 'programada' ? `, ${s.estado}` : ''}</span>
+                  <span class="block truncate text-xs text-sobre-asfalto/60">{s.empresa?.alias ?? s.empresa?.nombre ?? ''}{s.bus ? `, bus ${s.bus}` : ''}{s.estado !== 'programada' ? `, ${s.estado}` : ''}</span>
                 </span>
                 <span class="flex flex-col items-end gap-0.5 text-xs tabular-nums">
-                  {#if s.bajanAqui}<span class="flex items-center gap-1 text-[#F2B33D]" title="Bajan aquí"><Icono nombre="download" tam={14} />{s.bajanAqui}<span class="sr-only"> bajan aquí</span></span>{/if}
-                  {#if s.porEmbarcar && s.sigue}<span class="flex items-center gap-1 text-[#7FD8C4]" title="Esperan en bodega para su destino"><Icono nombre="upload" tam={14} />{s.porEmbarcar}<span class="sr-only"> por subir</span></span>{/if}
-                  {#if s.aBordo}<span class="flex items-center gap-1 text-[#E4EAEA]/60" title="A bordo"><Icono nombre="inventory-2-outline" tam={14} />{s.aBordo}<span class="sr-only"> a bordo</span></span>{/if}
+                  {#if s.bajanAqui}<span class="flex items-center gap-1 text-ambar-asfalto" title="Bajan aquí"><Icono nombre="download" tam={14} />{s.bajanAqui}<span class="sr-only"> bajan aquí</span></span>{/if}
+                  {#if s.porEmbarcar && s.sigue}<span class="flex items-center gap-1 text-jade-asfalto" title="Esperan en bodega para su destino"><Icono nombre="upload" tam={14} />{s.porEmbarcar}<span class="sr-only"> por subir</span></span>{/if}
+                  {#if s.aBordo}<span class="flex items-center gap-1 text-sobre-asfalto/60" title="A bordo"><Icono nombre="inventory-2-outline" tam={14} />{s.aBordo}<span class="sr-only"> a bordo</span></span>{/if}
                 </span>
               </button>
             </li>

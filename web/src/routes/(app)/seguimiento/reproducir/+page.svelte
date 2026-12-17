@@ -399,7 +399,7 @@
 
     <aside class="flex min-h-0 flex-col gap-3 {maximizado ? 'overflow-y-auto' : ''}">
       {#if trayectoria || telefono}
-        <article class="overflow-hidden rounded-lg bg-asfalto p-4 text-[#E4EAEA]" aria-label={trayectoria ? 'La salida' : 'El teléfono'}>
+        <article class="overflow-hidden rounded-lg bg-asfalto p-4 text-sobre-asfalto" aria-label={trayectoria ? 'La salida' : 'El teléfono'}>
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               {#if trayectoria}
@@ -413,12 +413,12 @@
             {#if posicion?.sinSenal}
               <span class="shrink-0 rounded-full bg-ambar-suave px-2 py-0.5 text-xs font-semibold text-ambar">Sin señal</span>
             {:else if puntos.length > 0}
-              <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {reproduciendo ? 'bg-[#7FD8C4] text-asfalto' : 'bg-white/10'}">{reproduciendo ? `×${velocidad}` : 'En pausa'}</span>
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {reproduciendo ? 'bg-jade-asfalto text-asfalto' : 'bg-white/10'}">{reproduciendo ? `×${velocidad}` : 'En pausa'}</span>
             {/if}
           </div>
           {#if puntos.length > 0}
             <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Avance de la reproducción" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div class="h-full rounded-full bg-[#7FD8C4]" style:width="{Math.round(progreso * 100)}%"></div>
+              <div class="h-full rounded-full bg-jade-asfalto" style:width="{Math.round(progreso * 100)}%"></div>
             </div>
           {/if}
           <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

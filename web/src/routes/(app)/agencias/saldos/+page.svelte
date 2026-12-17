@@ -58,11 +58,11 @@
   </header>
 
   {#if filas.length > 1}
-    <section class="flex flex-wrap items-end gap-x-10 gap-y-3 rounded-lg bg-asfalto px-5 py-4 text-[#E4EAEA]" aria-label="Totales">
-      <p><span class="letrero block text-4xl font-bold tabular-nums">{visibles.length}</span><span class="text-sm text-[#E4EAEA]/70">{visibles.length === 1 ? 'agencia' : 'agencias'}</span></p>
-      <p><span class="letrero block text-4xl font-bold text-[#7FD8C4] tabular-nums">{#each suma('saldo') as t, i (i)}<span class="block">{t}</span>{/each}</span><span class="text-sm text-[#E4EAEA]/70">disponible</span></p>
-      <p><span class="letrero block text-2xl font-bold tabular-nums">{#each suma('totalDepositado') as t, i (i)}<span class="block">{t}</span>{/each}</span><span class="text-sm text-[#E4EAEA]/70">depositado</span></p>
-      <p><span class="letrero block text-2xl font-bold text-[#F2B33D] tabular-nums">{#each suma('importePendiente') as t, i (i)}<span class="block">{t}</span>{/each}</span><span class="text-sm text-[#E4EAEA]/70">por acreditar</span></p>
+    <section class="flex flex-wrap items-end gap-x-10 gap-y-3 rounded-lg bg-asfalto px-5 py-4 text-sobre-asfalto" aria-label="Totales">
+      <p><span class="letrero block text-4xl font-bold tabular-nums">{visibles.length}</span><span class="text-sm text-sobre-asfalto/70">{visibles.length === 1 ? 'agencia' : 'agencias'}</span></p>
+      <p><span class="letrero block text-4xl font-bold text-jade-asfalto tabular-nums">{#each suma('saldo') as t, i (i)}<span class="block">{t}</span>{/each}</span><span class="text-sm text-sobre-asfalto/70">disponible</span></p>
+      <p><span class="letrero block text-2xl font-bold tabular-nums">{#each suma('totalDepositado') as t, i (i)}<span class="block">{t}</span>{/each}</span><span class="text-sm text-sobre-asfalto/70">depositado</span></p>
+      <p><span class="letrero block text-2xl font-bold text-ambar-asfalto tabular-nums">{#each suma('importePendiente') as t, i (i)}<span class="block">{t}</span>{/each}</span><span class="text-sm text-sobre-asfalto/70">por acreditar</span></p>
     </section>
 
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3">

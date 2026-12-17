@@ -22,13 +22,13 @@
 
 <Dialogo titulo={agencia.nombre} ancho="xl" bind:abierto={() => true, (v) => !v && oncerrar()}>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-end justify-between gap-3 rounded-md bg-asfalto px-4 py-3 text-[#E4EAEA]">
+    <div class="flex flex-wrap items-end justify-between gap-3 rounded-md bg-asfalto px-4 py-3 text-sobre-asfalto">
       <div>
-        <p class="text-sm text-[#E4EAEA]/70">Saldo disponible</p>
+        <p class="text-sm text-sobre-asfalto/70">Saldo disponible</p>
         <p class="letrero text-4xl font-bold tabular-nums">{estado?.saldo.texto ?? '…'}</p>
       </div>
       {#if pendientes}
-        <a class="rounded-md border border-[#F2B33D]/60 px-3 py-1.5 text-sm font-medium text-[#F2B33D] hover:bg-white/5" href={enlace('agencia-depositos', {}, { agencia: String(agencia.id), estado: 'registrado' }) ?? undefined}>
+        <a class="rounded-md border border-ambar-asfalto/60 px-3 py-1.5 text-sm font-medium text-ambar-asfalto hover:bg-white/5" href={enlace('agencia-depositos', {}, { agencia: String(agencia.id), estado: 'registrado' }) ?? undefined}>
           {pendientes} {pendientes === 1 ? 'depósito' : 'depósitos'} por acreditar
         </a>
       {/if}

@@ -35,11 +35,11 @@
 
   /** El tono de cada estado sobre el tablero oscuro. */
   const TONO: Record<Severidad, string> = {
-    success: 'text-[#7FD8C4]',
-    secondary: 'text-[#E4EAEA]/60',
-    info: 'text-[#E4EAEA]',
-    warn: 'text-[#F2B33D]',
-    danger: 'text-[#F2756B]',
+    success: 'text-jade-asfalto',
+    secondary: 'text-sobre-asfalto/60',
+    info: 'text-sobre-asfalto',
+    warn: 'text-ambar-asfalto',
+    danger: 'text-rojo-asfalto',
   }
 
   const p = new Programador()
@@ -307,18 +307,18 @@
 
       <!-- Tablero: lo que se crearía -->
       <aside class="flex min-w-0 flex-col gap-4 @5xl:sticky @5xl:top-4" aria-labelledby="pg-tablero">
-        <div class="flex flex-col overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA]">
+        <div class="flex flex-col overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto">
           <div class="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
             <h2 id="pg-tablero" class="text-lg font-semibold">Así quedaría</h2>
-            {#if p.cargandoPrevia}<span class="text-sm text-[#E4EAEA]/60" aria-live="polite">Actualizando…</span>{/if}
+            {#if p.cargandoPrevia}<span class="text-sm text-sobre-asfalto/60" aria-live="polite">Actualizando…</span>{/if}
           </div>
           <div class="flex flex-col gap-4 px-5 pb-5" aria-live="polite">
             {#if p.errores.length}
-              <ul class="flex flex-col gap-1.5 text-sm text-[#E4EAEA]/75">
-                {#each p.errores as e (e)}<li class="flex gap-2"><span class="mt-2 size-1 shrink-0 rounded-full bg-[#E4EAEA]/50" aria-hidden="true"></span>{e}</li>{/each}
+              <ul class="flex flex-col gap-1.5 text-sm text-sobre-asfalto/75">
+                {#each p.errores as e (e)}<li class="flex gap-2"><span class="mt-2 size-1 shrink-0 rounded-full bg-sobre-asfalto/50" aria-hidden="true"></span>{e}</li>{/each}
               </ul>
             {:else if p.errorPrevia}
-              <p class="text-sm text-[#F2756B]">{p.errorPrevia}</p>
+              <p class="text-sm text-rojo-asfalto">{p.errorPrevia}</p>
             {:else if !p.previa}
               <div class="flex flex-col gap-2">{#each { length: 3 } as _, i (i)}<div class="h-8 animate-pulse rounded bg-white/5"></div>{/each}</div>
             {:else}
@@ -330,20 +330,20 @@
                   {@const aviso = etiquetaDia(g)}
                   <details class="group border-b border-white/10" open={diasPlan.length <= 3 || g.problemas > 0}>
                     <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-2.5 text-sm hover:bg-white/5">
-                      <Icono nombre="chevron-right" tam={18} class="text-[#E4EAEA]/50 transition-transform group-open:rotate-90" />
+                      <Icono nombre="chevron-right" tam={18} class="text-sobre-asfalto/50 transition-transform group-open:rotate-90" />
                       <span class="flex-1 font-medium first-letter:uppercase">{diaTablero(g.dia)}</span>
                       {#if aviso}<span class={TONO[aviso.severidad]}>{aviso.texto}</span>{/if}
-                      <span class="text-[#E4EAEA]/60 tabular-nums">{g.items.length}</span>
+                      <span class="text-sobre-asfalto/60 tabular-nums">{g.items.length}</span>
                     </summary>
                     <ul class="pb-2">
                       {#each g.items as it, j (j)}
                         {@const est = ESTADO_ITEM[estadoItem(it)]}
                         <li class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-5 py-1.5">
                           <span class="letrero text-xl font-bold tabular-nums">{horaDe(it.fecha)}</span>
-                          <span class="truncate text-sm">Bus {it.bus}{#if it.id}<span class="text-[#E4EAEA]/50"> · salida {it.id}</span>{/if}</span>
+                          <span class="truncate text-sm">Bus {it.bus}{#if it.id}<span class="text-sobre-asfalto/50"> · salida {it.id}</span>{/if}</span>
                           <span class="text-sm font-semibold {TONO[est.severidad]}">{est.etiqueta}</span>
                           {#if it.choque}
-                            <span class="col-start-2 col-end-4 text-xs text-[#E4EAEA]/60">
+                            <span class="col-start-2 col-end-4 text-xs text-sobre-asfalto/60">
                               {it.estado === 'existe' ? 'Ya existía' : 'Choca con'}
                               {it.choque.id ? `la salida ${it.choque.id}` : 'otra hora de esta programación'}: {it.choque.ruta}, {fechaHora(it.choque.fecha)}
                             </span>

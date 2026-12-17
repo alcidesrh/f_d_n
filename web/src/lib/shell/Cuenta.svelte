@@ -18,7 +18,7 @@
 </script>
 
 <DropdownMenu.Root>
-  <DropdownMenu.Trigger class="grid size-9 place-items-center rounded-full bg-asfalto text-sm font-semibold text-[#E4EAEA] ring-offset-2 ring-offset-anden hover:ring-2 hover:ring-linea-2" aria-label="Tu cuenta">
+  <DropdownMenu.Trigger class="grid size-9 place-items-center rounded-full bg-asfalto text-sm font-semibold text-sobre-asfalto ring-offset-2 ring-offset-anden hover:ring-2 hover:ring-linea-2" aria-label="Tu cuenta">
     {iniciales}
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>

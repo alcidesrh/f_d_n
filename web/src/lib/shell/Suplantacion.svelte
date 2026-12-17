@@ -13,6 +13,6 @@
       Estás usando la cuenta de <strong>{sesion.user}</strong>{#if vence}, hasta las {vence}{/if}.
       {#if s?.chat === 'lectura'}Su chat es solo de lectura.{:else if s?.chat === 'bloquear'}Su chat está cerrado para ti.{/if}
     </p>
-    <button class="rounded-md bg-asfalto px-3 py-1 font-medium text-[#F2B33D] hover:brightness-125" onclick={() => sesion.terminarSuplantacion()}>Volver a mi cuenta</button>
+    <button class="rounded-md bg-asfalto px-3 py-1 font-medium text-ambar-asfalto hover:brightness-125" onclick={() => sesion.terminarSuplantacion()}>Volver a mi cuenta</button>
   </div>
 {/if}

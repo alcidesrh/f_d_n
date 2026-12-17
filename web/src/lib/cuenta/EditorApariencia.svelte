@@ -266,10 +266,10 @@
     </p>
     {#if par}
       <div class="flex gap-2" aria-label="Cómo queda" role="group">
-        {#each [{ modo: 'Claro', color: par.claro, papel: '#ffffff', tinta: 'oklch(0.25 0.01 250)' }, { modo: 'Oscuro', color: par.oscuro, papel: 'oklch(0.24 0.01 250)', tinta: 'oklch(0.93 0.01 250)' }] as m (m.modo)}
+        {#each [{ modo: 'Claro', color: par.claro, papel: 'oklch(1 0 0)', tinta: 'oklch(0.25 0.01 250)' }, { modo: 'Oscuro', color: par.oscuro, papel: 'oklch(0.24 0.01 250)', tinta: 'oklch(0.93 0.01 250)' }] as m (m.modo)}
           <div class="flex flex-1 items-center gap-2 rounded-md p-2 text-xs" style="background: {m.papel}; color: {m.tinta}; box-shadow: inset 0 0 0 1px var(--linea)">
             {#if clave === 'acento'}
-              <span class="inline-flex h-7 items-center rounded-md px-2.5 font-medium" style="background: {m.color}; color: {m.modo === 'Claro' ? '#ffffff' : (acentoPersonalizado(leido!).sobreNoche)}">Vender</span>
+              <span class="inline-flex h-7 items-center rounded-md px-2.5 font-medium" style="background: {m.color}; color: {m.modo === 'Claro' ? 'oklch(1 0 0)' : (acentoPersonalizado(leido!).sobreNoche)}">Vender</span>
             {:else}
               <span class="h-7 w-10 rounded-sm" style="background: {m.color}; box-shadow: inset 0 0 0 1px color-mix(in oklch, {m.tinta} 20%, transparent)"></span>
             {/if}

@@ -269,9 +269,9 @@
           {#if !receptor && resumen.destinatarios.length > 1}<p class="text-xs text-tinta-3">Si no eliges a nadie, cada una la retira su destinatario.</p>{/if}
         </div>
         {#if resumen.porCobrar}
-          <div class="flex items-baseline justify-between gap-3 rounded-md bg-asfalto px-4 py-3 text-[#E4EAEA]">
+          <div class="flex items-baseline justify-between gap-3 rounded-md bg-asfalto px-4 py-3 text-sobre-asfalto">
             <span class="text-sm">Por cobrar, {resumen.porCobrar}</span>
-            <span class="letrero text-3xl font-bold text-[#F2B33D] tabular-nums">{q(resumen.cobrar)}</span>
+            <span class="letrero text-3xl font-bold text-ambar-asfalto tabular-nums">{q(resumen.cobrar)}</span>
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="en-factura" class="text-sm font-medium text-tinta-2">Facturar a</label>

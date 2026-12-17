@@ -46,9 +46,10 @@
 </span>
 
 <style>
-  /* Tono generado por id (no es un color del tema): `light-dark()` sigue al esquema de la página. */
+  /* Tono generado por id (no es un color del tema): `light-dark()` sigue al
+     esquema de la página. En oklch, todos los tonos se ven igual de claros. */
   .avatar-tono {
-    color: light-dark(hsl(calc(var(--tono) * 1deg) 45% 30%), hsl(calc(var(--tono) * 1deg) 60% 84%));
-    background: light-dark(hsl(calc(var(--tono) * 1deg) 40% 90%), hsl(calc(var(--tono) * 1deg) 25% 26%));
+    color: light-dark(oklch(0.4 0.09 calc(var(--tono) * 1deg)), oklch(0.88 0.065 calc(var(--tono) * 1deg)));
+    background: light-dark(oklch(0.93 0.035 calc(var(--tono) * 1deg)), oklch(0.33 0.045 calc(var(--tono) * 1deg)));
   }
 </style>

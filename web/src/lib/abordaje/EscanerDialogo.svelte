@@ -111,9 +111,9 @@
       <div class="relative aspect-square overflow-hidden rounded-lg bg-asfalto">
         <video bind:this={video} class="size-full object-cover" playsinline muted></video>
         {#if camara !== 'activa'}
-          <p class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-[#E4EAEA]">{camara === 'pidiendo' ? 'Abriendo la cámara…' : 'No se pudo usar la cámara. Revisa el permiso o escribe el código.'}</p>
+          <p class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-sobre-asfalto">{camara === 'pidiendo' ? 'Abriendo la cámara…' : 'No se pudo usar la cámara. Revisa el permiso o escribe el código.'}</p>
         {:else}
-          <span class="pointer-events-none absolute inset-[18%] rounded-lg border-2 border-[#E4EAEA]/70" aria-hidden="true"></span>
+          <span class="pointer-events-none absolute inset-[18%] rounded-lg border-2 border-sobre-asfalto/70" aria-hidden="true"></span>
         {/if}
       </div>
     {:else}

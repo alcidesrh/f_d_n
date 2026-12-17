@@ -46,11 +46,11 @@
   <div class="flex flex-col gap-4">
     <p>{d.agencia.nombre}, boleta {d.numeroBoleta} del {dia(d.fecha)}. Lo registró {d.creadoPor ?? 'alguien sin usuario'}.</p>
     {#if accion === 'acreditar'}
-      <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 rounded-md bg-asfalto px-4 py-3 text-[#E4EAEA]">
-        <dt class="text-sm text-[#E4EAEA]/70">Depósito</dt><dd class="text-right tabular-nums">{d.importe.texto}</dd>
-        <dt class="text-sm text-[#E4EAEA]/70">Bono</dt><dd class="text-right tabular-nums">{d.aplicaBono ? d.bono.texto : 'No aplica'}</dd>
+      <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 rounded-md bg-asfalto px-4 py-3 text-sobre-asfalto">
+        <dt class="text-sm text-sobre-asfalto/70">Depósito</dt><dd class="text-right tabular-nums">{d.importe.texto}</dd>
+        <dt class="text-sm text-sobre-asfalto/70">Bono</dt><dd class="text-right tabular-nums">{d.aplicaBono ? d.bono.texto : 'No aplica'}</dd>
         <dt class="self-end border-t border-white/15 pt-2 text-sm">Se suma al saldo</dt>
-        <dd class="letrero border-t border-white/15 pt-2 text-right text-2xl font-bold text-[#7FD8C4] tabular-nums">{quetzales(d.importe.centavos + bono, d.importe.moneda)}</dd>
+        <dd class="letrero border-t border-white/15 pt-2 text-right text-2xl font-bold text-jade-asfalto tabular-nums">{quetzales(d.importe.centavos + bono, d.importe.moneda)}</dd>
       </dl>
       {#if d.observacion}<p class="text-sm text-tinta-2">{d.observacion}</p>{/if}
     {:else}

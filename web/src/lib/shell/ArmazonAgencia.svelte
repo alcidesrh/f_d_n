@@ -54,8 +54,8 @@
       </div>
       {#if saldo}
         <a href="/agencia/deposito" class="flex flex-col items-end rounded-md bg-asfalto px-3 py-1 leading-tight" title="Saldo de la agencia">
-          <span class="text-[0.7rem] text-[#E4EAEA]/70">Saldo</span>
-          <span class="letrero text-base font-bold text-[#7FD8C4] tabular-nums">{saldo.texto}</span>
+          <span class="text-[0.7rem] text-sobre-asfalto/70">Saldo</span>
+          <span class="letrero text-base font-bold text-jade-asfalto tabular-nums">{saldo.texto}</span>
         </a>
       {/if}
       <button type="button" class="grid size-10 shrink-0 place-items-center rounded-md text-tinta-2 hover:bg-realce" aria-label="Cerrar sesión" title="Cerrar sesión" onclick={() => sesion.logout()}>

@@ -25,27 +25,27 @@
   ])
 </script>
 
-<section aria-label="Cifras del periodo" class="overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA]">
+<section aria-label="Cifras del periodo" class="overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto">
   <div class="grid grid-cols-2 @3xl:grid-cols-4">
     {#each grandes as c, i (c.titulo)}
-      <div class="flex flex-col gap-1 border-[#E4EAEA]/10 px-5 py-4 {i % 2 ? 'border-l' : ''} {i >= 2 ? 'border-t @3xl:border-t-0' : ''} @3xl:border-l @3xl:first:border-l-0">
-        <span class="text-sm text-[#E4EAEA]/65">{c.titulo}</span>
+      <div class="flex flex-col gap-1 border-sobre-asfalto/10 px-5 py-4 {i % 2 ? 'border-l' : ''} {i >= 2 ? 'border-t @3xl:border-t-0' : ''} @3xl:border-l @3xl:first:border-l-0">
+        <span class="text-sm text-sobre-asfalto/65">{c.titulo}</span>
         <span class="letrero text-4xl leading-none font-bold tabular-nums @5xl:text-5xl" title={c.completo}>{c.valor}</span>
         <Variacion v={c.v} oscuro />
       </div>
     {/each}
   </div>
-  <div class="grid grid-cols-2 border-t border-[#E4EAEA]/10 bg-black/15 @xl:grid-cols-3 @4xl:grid-cols-5">
+  <div class="grid grid-cols-2 border-t border-sobre-asfalto/10 bg-black/15 @xl:grid-cols-3 @4xl:grid-cols-5">
     {#each chicas as c (c.titulo)}
       <div class="flex flex-col gap-0.5 px-5 py-3">
-        <span class="text-sm text-[#E4EAEA]/65">{c.titulo}</span>
+        <span class="text-sm text-sobre-asfalto/65">{c.titulo}</span>
         <span class="flex flex-wrap items-baseline gap-x-2">
           <span class="text-lg font-semibold tabular-nums">{c.valor}</span>
           <Variacion v={c.v} oscuro />
         </span>
-        {#if c.extra}<span class="text-xs text-[#E4EAEA]/55">{c.extra}</span>{/if}
+        {#if c.extra}<span class="text-xs text-sobre-asfalto/55">{c.extra}</span>{/if}
       </div>
     {/each}
   </div>
-  <p class="border-t border-[#E4EAEA]/10 px-5 py-2 text-xs text-[#E4EAEA]/55">{rango(t.periodo.desde, t.periodo.hasta)}, comparado con {rango(t.periodo.anteriorDesde, t.periodo.anteriorHasta)}</p>
+  <p class="border-t border-sobre-asfalto/10 px-5 py-2 text-xs text-sobre-asfalto/55">{rango(t.periodo.desde, t.periodo.hasta)}, comparado con {rango(t.periodo.anteriorDesde, t.periodo.anteriorHasta)}</p>
 </section>

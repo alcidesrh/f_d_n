@@ -6,7 +6,7 @@
   let { v, oscuro = false, class: clase = '' }: { v: Variacion | null; oscuro?: boolean; class?: string } = $props()
   const TONO = { buena: 'text-jade', mala: 'text-rojo', neutra: 'text-tinta-3' } as const
   /** Sobre el asfalto, los mismos tonos aclarados para que se lean. */
-  const TONO_OSCURO = { buena: 'text-[#5FD3A8]', mala: 'text-[#FF8A80]', neutra: 'text-[#E4EAEA]/55' } as const
+  const TONO_OSCURO = { buena: 'text-jade-asfalto', mala: 'text-rojo-asfalto', neutra: 'text-sobre-asfalto/55' } as const
   const FLECHA = { sube: 'arrow-upward', baja: 'arrow-downward', igual: 'remove' } as const
   const LECTURA = { buena: 'mejor', mala: 'peor', neutra: 'igual' } as const
 </script>

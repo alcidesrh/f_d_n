@@ -19,7 +19,7 @@ const SEP = '<div class="sep">**************************</div>'
 const ESTILOS = `
   @page { margin: 3mm; }
   * { box-sizing: border-box; }
-  body { width: 74mm; margin: 0; font: 12px/1.3 "DejaVu Serif", Georgia, serif; color: #000; }
+  body { width: 74mm; margin: 0; font: 12px/1.3 "DejaVu Serif", Georgia, serif; color: oklch(0 0 0); }
   p { margin: 2px 0; }
   h1 { font-size: 15px; margin: 0; text-align: center; }
   h2 { font-size: 13px; margin: 6px 0 2px; text-align: center; text-decoration: underline; }
@@ -27,12 +27,12 @@ const ESTILOS = `
   .sep { text-align: center; letter-spacing: 1px; margin: 3px 0; }
   .g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; margin: 4px 0; }
   .g > div { overflow-wrap: anywhere; }
-  .lbl { font-size: 10px; border-bottom: 1px dotted #000; display: inline-block; }
+  .lbl { font-size: 10px; border-bottom: 1px dotted oklch(0 0 0); display: inline-block; }
   table { width: 100%; border-collapse: collapse; } td { padding: 1px 0; vertical-align: top; overflow-wrap: anywhere; }
   td.r { white-space: nowrap; padding-left: 6px; }
   .total { text-align: right; font-size: 14px; margin-top: 4px; }
   .bar { text-align: center; margin-top: 8px; } .bar svg { width: 30mm; height: 30mm; display: block; margin: 0 auto; }
-  .firma { margin: 40px 0 0 auto; width: 40mm; border-top: 1px solid #000; text-align: center; font-weight: bold; }
+  .firma { margin: 40px 0 0 auto; width: 40mm; border-top: 1px solid oklch(0 0 0); text-align: center; font-weight: bold; }
   ol { margin: 4px 0; padding-left: 16px; font-size: 11px; } li { margin-bottom: 3px; }
   .guia { page-break-after: always; break-after: page; }
   .guia:last-child { page-break-after: auto; break-after: auto; }

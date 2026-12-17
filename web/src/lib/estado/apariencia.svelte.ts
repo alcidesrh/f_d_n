@@ -15,7 +15,7 @@ import { request } from '#lib/api/http.ts'
 import { fetchCuenta } from '#lib/cuenta/api.ts'
 import { conModo, modoDeLaCuenta, type Modo } from '#lib/dominio/apariencia/cuenta.ts'
 import { AJUSTES, ajustesDeLaCuenta, esOpcion, conAjustes, deFabrica, iguales, NOMBRES_CSS, normalizar, variablesCss, type Ajustes, type ClaveAjuste } from '#lib/dominio/apariencia/ajustes.ts'
-import { enHex } from '#lib/ui/colores.ts'
+import { resolverColor } from '#lib/ui/colores.ts'
 import { antesDeCerrarSesion, sesion } from './sesion.svelte.ts'
 
 export type { Modo }
@@ -171,7 +171,7 @@ class Apariencia {
       else raiz.style.removeProperty(nombre)
     }
     // La barra del navegador, del color del fondo de la página.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', enHex(getComputedStyle(raiz).backgroundColor) ?? (oscuro ? '#11181B' : '#F2F4F3'))
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolverColor(getComputedStyle(raiz).backgroundColor) ?? (oscuro ? 'oklch(0.203 0.012 225.9)' : 'oklch(0.965 0.002 165.1)'))
   }
 }
 

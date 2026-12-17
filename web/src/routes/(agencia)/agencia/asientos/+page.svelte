@@ -66,13 +66,13 @@
       {#if tramo.errorCotizacion}<p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{tramo.errorCotizacion}</p>{/if}
     {/if}
 
-    <footer class="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-auto flex items-center justify-between gap-3 rounded-lg bg-asfalto px-4 py-2.5 text-[#E4EAEA] shadow-lg">
+    <footer class="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-auto flex items-center justify-between gap-3 rounded-lg bg-asfalto px-4 py-2.5 text-sobre-asfalto shadow-lg">
       <span class="flex flex-col leading-tight">
-        <span class="text-xs text-[#E4EAEA]/70">{tramo.seleccion.length} {tramo.seleccion.length === 1 ? 'asiento' : 'asientos'}</span>
-        <span class="letrero text-xl font-bold text-[#7FD8C4] tabular-nums">{tramo.cotizacion?.total.texto ?? '—'}</span>
+        <span class="text-xs text-sobre-asfalto/70">{tramo.seleccion.length} {tramo.seleccion.length === 1 ? 'asiento' : 'asientos'}</span>
+        <span class="letrero text-xl font-bold text-jade-asfalto tabular-nums">{tramo.cotizacion?.total.texto ?? '—'}</span>
       </span>
       <span class="flex gap-2">
-        <button type="button" class="h-10 rounded-md px-3 text-sm text-[#E4EAEA] hover:bg-white/10" onclick={atras}>Atrás</button>
+        <button type="button" class="h-10 rounded-md px-3 text-sm text-sobre-asfalto hover:bg-white/10" onclick={atras}>Atrás</button>
         <Boton variante="principal" disabled={!puedeSeguir} onclick={siguiente}>Siguiente</Boton>
       </span>
     </footer>

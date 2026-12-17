@@ -295,7 +295,7 @@
       <Segmentado opciones={modalidades} valor={modalidad} etiqueta="Cómo se paga" class="w-full [&>button]:flex-1" onelegir={(m) => (modalidad = m)} />
       <p class="-mt-2 text-sm text-tinta-2">{ayudaModalidad}.</p>
 
-      <div class="flex flex-col overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA]">
+      <div class="flex flex-col overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto">
         <div class="flex flex-col gap-1 border-b border-white/10 px-4 py-3">
           <span class="letrero text-xl font-bold">{nombre(origen) ?? '—'} → {nombre(destino) ?? '—'}</span>
           <span class="text-sm opacity-75">{remitente?.nombreCompleto ?? 'Sin remitente'} para {destinatario?.nombreCompleto ?? 'sin destinatario'}</span>
@@ -309,7 +309,7 @@
         </dl>
         <div class="flex items-baseline justify-between gap-3 border-t border-white/10 px-4 py-3">
           <span class="text-sm">{etiquetaTotal}</span>
-          <span class="letrero text-4xl font-bold tabular-nums {modalidad === 'interna' ? 'line-through opacity-50' : modalidad === 'por_cobrar' ? 'text-[#F2B33D]' : 'text-[#7FD8C4]'}">{totalTexto}</span>
+          <span class="letrero text-4xl font-bold tabular-nums {modalidad === 'interna' ? 'line-through opacity-50' : modalidad === 'por_cobrar' ? 'text-ambar-asfalto' : 'text-jade-asfalto'}">{totalTexto}</span>
         </div>
       </div>
       {#if errorCotizacion}<p class="rounded-md bg-ambar-suave p-3 text-sm">{errorCotizacion}</p>{/if}

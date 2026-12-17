@@ -51,8 +51,8 @@
   const opcionesEnclave = $derived(lugares.filter((l) => l.activo).map((l) => ({ valor: String(l.id), etiqueta: l.nombre })))
 
   const color = (variable: `--${string}`, otro: string) => colorDeToken(variable, otro)
-  const jade = () => color('--jade', '#0e7458')
-  const ambar = () => color('--ambar', '#b45309')
+  const jade = () => color('--jade', 'oklch(0.498 0.097 168)')
+  const ambar = () => color('--ambar', 'oklch(0.555 0.146 49)')
 
   /** Posición del enclave en la ruta cargada; -1 si no está. */
   const indiceParada = (id: number | null) => (id === null ? -1 : (datos?.ruta.paradas.findIndex((p) => p.enclaveId === id) ?? -1))

@@ -73,9 +73,9 @@
   <div class="h-64 animate-pulse rounded-lg bg-realce" aria-hidden="true"></div>
 {:else}
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-end justify-between gap-3 rounded-lg bg-asfalto px-5 py-4 text-[#E4EAEA]">
+    <div class="flex flex-wrap items-end justify-between gap-3 rounded-lg bg-asfalto px-5 py-4 text-sobre-asfalto">
       <div>
-        <p class="text-sm text-[#E4EAEA]/70">Saldo disponible</p>
+        <p class="text-sm text-sobre-asfalto/70">Saldo disponible</p>
         <p class="letrero text-4xl font-bold tabular-nums">{estado.saldo.texto}</p>
       </div>
       {#if estado.porcentajeBonificacion}<Pastilla etiqueta="Bonifica {estado.porcentajeBonificacion} % de cada depósito" severidad="info" />{/if}

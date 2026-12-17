@@ -247,5 +247,5 @@ export function svg(texto: string, modulo = 4): string {
     }
   })
   const lado = (n + 8) * modulo
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="${lado}" height="${lado}" shape-rendering="crispEdges"><rect width="${lado}" height="${lado}" fill="#fff"/><g fill="#000">${rects}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="${lado}" height="${lado}" shape-rendering="crispEdges"><rect width="${lado}" height="${lado}" fill="oklch(1 0 0)"/><g fill="oklch(0 0 0)">${rects}</g></svg>`
 }

@@ -122,7 +122,7 @@ export function aplicarLocal(lista: Resumen[], ids: number[], accion: Accion, vi
 export function documentoAislado(html: string, imagenesRemotas: boolean, base: string): string {
   const img = imagenesRemotas ? `img-src ${base} data: https: http:` : `img-src ${base} data:`
   const csp = `default-src 'none'; ${img}; style-src 'unsafe-inline'; font-src data:`
-  const cabeza = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#0f172a;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}body{padding:2px}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style>`
+  const cabeza = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>html,body{margin:0;padding:0;background:oklch(1 0 0);color:oklch(0.208 0.04 265.8);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}body{padding:2px}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style>`
   return `<!doctype html><html><head>${cabeza}</head><body>${html}</body></html>`
 }
 

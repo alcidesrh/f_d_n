@@ -271,7 +271,7 @@
     {:else if detalle}
       {@const s = detalle.salida}
       <!-- La salida: en la tabla de salidas de la terminal -->
-      <section class="flex flex-col gap-4 rounded-lg bg-asfalto p-4 text-[#E4EAEA] @2xl:p-5" aria-label="Salida {s.id}">
+      <section class="flex flex-col gap-4 rounded-lg bg-asfalto p-4 text-sobre-asfalto @2xl:p-5" aria-label="Salida {s.id}">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0">
             <p class="flex flex-wrap items-baseline gap-x-3">
@@ -283,12 +283,12 @@
           </div>
           <dl class="grid grid-cols-3 gap-x-6 text-center">
             <div><dt class="text-xs opacity-75">Boletos</dt><dd class="letrero text-3xl font-bold tabular-nums">{cuenta.total}</dd></div>
-            <div><dt class="text-xs opacity-75">A bordo</dt><dd class="letrero text-3xl font-bold text-[#7FD8C4] tabular-nums">{cuenta.abordo}</dd></div>
+            <div><dt class="text-xs opacity-75">A bordo</dt><dd class="letrero text-3xl font-bold text-jade-asfalto tabular-nums">{cuenta.abordo}</dd></div>
             <div><dt class="text-xs opacity-75">Sin chequear</dt><dd class="letrero text-3xl font-bold tabular-nums">{cuenta.pendientes}</dd></div>
           </dl>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded-full bg-[#E4EAEA]/15 px-2.5 py-0.5 text-sm font-semibold">{etiquetaEstado(s.estado).etiqueta}</span>
+          <span class="rounded-full bg-sobre-asfalto/15 px-2.5 py-0.5 text-sm font-semibold">{etiquetaEstado(s.estado).etiqueta}</span>
           <span class="flex-1"></span>
           {#if hacer.abordar}<Boton variante="principal" icono="login" ocupado={operando === 'abordar'} onclick={abordar}>Abordar</Boton>{/if}
           {#if hacer.iniciar}<Boton variante="principal" icono="departure-board-outline" disabled={hayMarcas} title={hayMarcas ? 'Guarda o descarta el chequeo antes de iniciar' : undefined} onclick={() => (confirmar = 'iniciar')}>Iniciar salida</Boton>{/if}

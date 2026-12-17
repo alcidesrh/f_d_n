@@ -364,7 +364,7 @@
                     {#if e}
                       {#if esAsiento(e)}
                         <span class="asiento pointer-events-none size-full" class:clase-b={e.clase === 'B'}><span class="letrero">{e.numero}</span></span>
-                        {#if e.conBoletos}<span class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-asfalto text-[#E4EAEA]" title="Tiene boletos vendidos"><Icono nombre="lock-outline" tam={10} /></span>{/if}
+                        {#if e.conBoletos}<span class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-asfalto text-sobre-asfalto" title="Tiene boletos vendidos"><Icono nombre="lock-outline" tam={10} /></span>{/if}
                       {:else}
                         <span class="pointer-events-none grid size-full place-items-center rounded-md bg-realce text-tinta-2" class:espejo={c + 1 <= estado.columnas / 2}><Icono nombre={e.tipo === 'chofer' ? 'trip-origin' : 'door-front-outline'} tam={18} /></span>
                       {/if}

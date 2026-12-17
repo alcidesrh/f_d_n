@@ -602,6 +602,6 @@
     color: var(--sobre-jade);
     font-weight: 700;
     pointer-events: none;
-    box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.55);
+    box-shadow: 0 10px 24px -10px oklch(0 0 0 / 0.55);
   }
 </style>

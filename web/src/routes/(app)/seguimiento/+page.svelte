@@ -453,7 +453,7 @@
     <aside class="flex min-h-0 flex-col gap-3 {maximizado ? 'overflow-y-auto' : ''}">
       {#if elegido}
         {@const p = elegidoPos}
-        <article class="overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA]" aria-label="El bus elegido">
+        <article class="overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto" aria-label="El bus elegido">
           <div class="flex flex-col gap-3 p-4">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -463,14 +463,14 @@
                 </p>
                 <h2 class="mt-1 truncate text-lg font-semibold">{elegido.origen} a {elegido.destino}</h2>
               </div>
-              <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {elegido.posicion.fuente === 'gps' ? 'bg-[#7FD8C4] text-asfalto' : 'bg-white/10'}">{elegido.posicion.fuente === 'gps' ? 'GPS' : 'Simulado'}</span>
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {elegido.posicion.fuente === 'gps' ? 'bg-jade-asfalto text-asfalto' : 'bg-white/10'}">{elegido.posicion.fuente === 'gps' ? 'GPS' : 'Simulado'}</span>
             </div>
             <div>
               <p class="text-xs opacity-75">Llega a las</p>
               <p class="letrero text-4xl leading-none font-bold tabular-nums">{horaDe(elegido.llegadaEstimada)}</p>
             </div>
             <div class="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Recorrido hecho" aria-valuenow={Math.round((p?.progreso ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div class="h-full rounded-full bg-[#7FD8C4] transition-[width] mov-700" style:width="{Math.round((p?.progreso ?? 0) * 100)}%"></div>
+              <div class="h-full rounded-full bg-jade-asfalto transition-[width] mov-700" style:width="{Math.round((p?.progreso ?? 0) * 100)}%"></div>
             </div>
             <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt class="opacity-75">Estado</dt><dd>{ETIQUETA_ESTADO[p?.estado ?? 'en_ruta']}</dd>
@@ -485,7 +485,7 @@
               <p class="text-xs opacity-75">En el sistema figura como {elegido.estadoSistema}; se da por salida por su hora y sus boletos vendidos.</p>
             {/if}
             {#if elegido.posicion.fuente === 'gps'}
-              <a href="/seguimiento/reproducir?salida={elegido.salidaId}" class="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-[#7FD8C4] hover:underline"><Icono nombre="replay" tam={18} />Ver lo recorrido</a>
+              <a href="/seguimiento/reproducir?salida={elegido.salidaId}" class="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-jade-asfalto hover:underline"><Icono nombre="replay" tam={18} />Ver lo recorrido</a>
             {/if}
           </div>
           {#if llegadas}

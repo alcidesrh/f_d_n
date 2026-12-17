@@ -5,7 +5,7 @@
   font-size: 0.6875rem;
   line-height: 1.4;
   font-weight: 700;
-  color: #e4eaea;
+  color: oklch(0.932 0.006 197);
   background: var(--asfalto);
   border-radius: 4px;
   white-space: nowrap;
@@ -31,7 +31,7 @@
   background: var(--papel);
   border: 1px solid var(--linea);
   border-radius: 7px;
-  box-shadow: 0 4px 14px rgb(12 18 20 / 0.22);
+  box-shadow: 0 4px 14px oklch(0.177 0.01 220.1 / 0.22);
   font: inherit;
   font-size: 0.8125rem;
 }
@@ -109,8 +109,8 @@
   height: 26px;
   border-radius: 50%;
   background: var(--c);
-  border: 2px solid #fff;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.45);
+  border: 2px solid oklch(1 0 0);
+  box-shadow: 0 1px 5px oklch(0 0 0 / 0.45);
   transition: width 160ms, height 160ms, margin 160ms;
 }
 .bus-marca-rumbo {
@@ -127,7 +127,7 @@
   border: 5px solid transparent;
   border-top: 0;
   border-bottom: 7px solid var(--c);
-  filter: drop-shadow(0 -1px 0 #fff);
+  filter: drop-shadow(0 -1px 0 oklch(1 0 0));
 }
 .bus-marca-cuerpo.quieto {
   opacity: 0.8;
@@ -154,9 +154,9 @@
   padding: 0 6px;
   border-radius: 999px;
   background: var(--jade);
-  color: var(--sobre-jade, #fff);
-  border: 2px solid #fff;
-  box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+  color: var(--sobre-jade, oklch(1 0 0));
+  border: 2px solid oklch(1 0 0);
+  box-shadow: 0 1px 6px oklch(0 0 0 / 0.35);
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

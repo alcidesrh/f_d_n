@@ -22,7 +22,7 @@
   const ubicadas = $derived(paradas.filter((p) => p.latitud !== null && p.longitud !== null))
   const sinUbicar = $derived(paradas.filter((p) => p.activo && (p.latitud === null || p.longitud === null)).map((p) => p.nombre))
 
-  const jade = () => colorDeToken('--jade', '#0f766e')
+  const jade = () => colorDeToken('--jade', 'oklch(0.511 0.086 186.4)')
 
   function dibujar(m: MapaLibre) {
     const color = jade()

@@ -41,7 +41,7 @@ button.asiento:not(:disabled):active {
   background: var(--jade);
   border-color: var(--jade);
   color: var(--sobre-jade);
-  --respaldo: rgb(0 0 0 / 0.18);
+  --respaldo: oklch(0 0 0 / 0.18);
 }
 .t-ocupado {
   background: var(--canal-estacion-suave);
@@ -119,7 +119,7 @@ button.asiento:not(:disabled):active {
     background: var(--jade);
     border-color: var(--jade);
     color: var(--sobre-jade);
-    box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.18);
+    box-shadow: inset 0 3px 0 oklch(0 0 0 / 0.18);
   }
 }
 button.asiento:disabled {

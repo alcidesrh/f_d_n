@@ -108,7 +108,7 @@
             aria-label="{Number(dia.slice(8))}{n ? `, ${n} ${n === 1 ? 'salida' : 'salidas'}` : ''}"
             onclick={() => (elegido = dia)}>
             {Number(dia.slice(8))}
-            {#if n}<span class="absolute bottom-1 size-1.5 rounded-full {sel ? 'bg-[#7FD8C4]' : 'bg-jade'}" aria-hidden="true"></span>{/if}
+            {#if n}<span class="absolute bottom-1 size-1.5 rounded-full {sel ? 'bg-jade-asfalto' : 'bg-jade'}" aria-hidden="true"></span>{/if}
           </button>
         {:else}
           <span></span>

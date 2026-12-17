@@ -8,7 +8,7 @@
  */
 import { layers } from '@protomaps/basemaps'
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
-import { SABOR_OSM, colorearVias, oscurecer } from './sabor.ts'
+import { SABOR_OSM, colorearVias, enOklchCapas, oscurecer } from './sabor.ts'
 
 /** `/mapas/mapa.json`: qué archivo de teselas pedir y de cuándo son los datos (lo escribe `mapas/preparar.sh`). */
 export interface ManifiestoMapa {
@@ -36,7 +36,8 @@ export function esManifiesto(x: unknown): x is ManifiestoMapa {
 
 /** Estilo del mapa base en el tema dado; `origen` es el del sitio (las URLs del estilo deben ser absolutas). */
 export function estiloBase(manifiesto: ManifiestoMapa | null, tema: TemaMapa, origen: string): StyleSpecification {
-  const enTema = (capas: LayerSpecification[]) => (tema === 'dark' ? oscurecer(capas) : capas)
+  // Todos los colores en oklch: el oscuro sale así del filtro; el claro se convierte.
+  const enTema = (capas: LayerSpecification[]) => (tema === 'dark' ? oscurecer(capas) : enOklchCapas(capas))
   if (!manifiesto) {
     return { version: 8, sources: {}, layers: enTema([{ id: `${PREFIJO_BASE}fondo`, type: 'background', paint: { 'background-color': SABOR_OSM.earth } }]) }
   }

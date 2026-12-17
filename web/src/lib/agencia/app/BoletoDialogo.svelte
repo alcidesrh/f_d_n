@@ -33,20 +33,20 @@
   {:else if !c}
     <div class="h-56 animate-pulse rounded-lg bg-realce"></div>
   {:else}
-    <div class="overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA]">
+    <div class="overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto">
       <div class="flex items-end justify-between gap-3 px-4 pt-4 pb-3">
         <span class="min-w-0">
-          <span class="block text-xs text-[#E4EAEA]/70">{fecha(c.salida?.salidaOrigen)}</span>
+          <span class="block text-xs text-sobre-asfalto/70">{fecha(c.salida?.salidaOrigen)}</span>
           <span class="block truncate font-semibold">{c.origen?.nombre ?? '?'} → {c.destino?.nombre ?? '?'}</span>
         </span>
-        <span class="letrero text-3xl font-bold text-[#7FD8C4] tabular-nums">{hora(c.salida?.salidaOrigen)}</span>
+        <span class="letrero text-3xl font-bold text-jade-asfalto tabular-nums">{hora(c.salida?.salidaOrigen)}</span>
       </div>
       <ul class="border-t border-dashed border-white/20">
         {#each c.boletos as b (b.id)}
           <li class="flex items-center gap-3 border-b border-white/10 px-4 py-2 last:border-b-0 {b.estado !== 'emitido' ? 'opacity-50' : ''}">
             <span class="letrero w-10 text-xl font-bold tabular-nums">{b.asiento}</span>
             <span class="min-w-0 flex-1 truncate text-sm">{b.pasajero ?? c.cliente?.nombre ?? 'Pasajero'}</span>
-            {#if b.estado !== 'emitido'}<span class="text-xs text-[#F2B33D]">{ESTADOS[b.estado] ?? b.estado}</span>{/if}
+            {#if b.estado !== 'emitido'}<span class="text-xs text-ambar-asfalto">{ESTADOS[b.estado] ?? b.estado}</span>{/if}
           </li>
         {/each}
       </ul>

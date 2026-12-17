@@ -44,22 +44,22 @@
 </script>
 
 <div class="grid min-h-dvh md:grid-cols-[minmax(0,1.1fr)_minmax(22rem,0.9fr)]">
-  <section class="relative flex flex-col justify-between overflow-hidden bg-asfalto px-6 py-6 text-[#E4EAEA] md:px-12 md:py-10" aria-label="Fuentes del Norte">
+  <section class="relative flex flex-col justify-between overflow-hidden bg-asfalto px-6 py-6 text-sobre-asfalto md:px-12 md:py-10" aria-label="Fuentes del Norte">
     <p class="text-lg font-semibold tracking-tight">Fuentes del Norte</p>
 
     <div class="my-10 md:my-0">
-      <p class="text-sm text-[#A9B5B7]">{fechaDeHoy(ahora)}, hora de Guatemala</p>
-      <p class="letrero mt-2 flex items-baseline gap-3 text-[clamp(4.5rem,13vw,10rem)] font-semibold text-[#F2B33D]">
-        {reloj.hora}<span class="text-[0.28em] font-medium text-[#C9D2D3]">{reloj.periodo}</span>
+      <p class="text-sm text-sobre-asfalto-3">{fechaDeHoy(ahora)}, hora de Guatemala</p>
+      <p class="letrero mt-2 flex items-baseline gap-3 text-[clamp(4.5rem,13vw,10rem)] font-semibold text-ambar-asfalto">
+        {reloj.hora}<span class="text-[0.28em] font-medium text-sobre-asfalto-2">{reloj.periodo}</span>
       </p>
     </div>
 
     <!-- La línea de una ruta: cada empresa del grupo es una parada. -->
     <ol class="hidden md:flex items-start" aria-label="Empresas del grupo">
       {#each EMPRESAS as empresa, i}
-        <li class="relative flex-1 pt-5 text-xs text-[#A9B5B7]">
-          <span class="absolute top-[5px] left-0 h-0.5 bg-[#34424A] {i === EMPRESAS.length - 1 ? 'w-2' : 'right-0'}"></span>
-          <span class="absolute top-0 left-0 size-3 rounded-full border-2 border-[#46C49A] bg-asfalto"></span>
+        <li class="relative flex-1 pt-5 text-xs text-sobre-asfalto-3">
+          <span class="absolute top-[5px] left-0 h-0.5 bg-linea-asfalto {i === EMPRESAS.length - 1 ? 'w-2' : 'right-0'}"></span>
+          <span class="absolute top-0 left-0 size-3 rounded-full border-2 border-jade-asfalto bg-asfalto"></span>
           <span class="block pr-3">{empresa}</span>
         </li>
       {/each}

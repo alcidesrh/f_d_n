@@ -112,5 +112,5 @@ export class Etiquetas {
 }
 
 /** Gris del borde de un lugar que no es parada, y el relleno blanco de los puntos (en ambos temas). */
-export const GRIS_LUGAR = '#64748b'
-export const BLANCO = '#ffffff'
+export const GRIS_LUGAR = 'oklch(0.554 0.041 257.4)'
+export const BLANCO = 'oklch(1 0 0)'

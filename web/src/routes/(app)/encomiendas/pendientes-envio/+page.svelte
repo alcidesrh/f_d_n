@@ -109,11 +109,11 @@
   {#if error}<p class="rounded-md bg-rojo-suave p-3 text-sm text-rojo" role="alert">{error}</p>{/if}
 
   {#if filas.length}
-    <section class="flex flex-wrap items-end gap-x-10 gap-y-3 rounded-lg bg-asfalto px-5 py-4 text-[#E4EAEA]" aria-label="Totales">
-      <p><span class="letrero block text-4xl font-bold tabular-nums">{filas.length}</span><span class="text-sm text-[#E4EAEA]/70">{filas.length === 1 ? 'encomienda' : 'encomiendas'}</span></p>
-      <p><span class="letrero block text-4xl font-bold tabular-nums">{bultos}</span><span class="text-sm text-[#E4EAEA]/70">{bultos === 1 ? 'bulto' : 'bultos'}</span></p>
-      <p><span class="letrero block text-4xl font-bold tabular-nums">{destinos}</span><span class="text-sm text-[#E4EAEA]/70">{destinos === 1 ? 'destino' : 'destinos'}</span></p>
-      <p><span class="letrero block text-4xl font-bold tabular-nums {atrasadas ? 'text-[#F2756B]' : ''}">{atrasadas}</span><span class="text-sm text-[#E4EAEA]/70">con más de {DIAS_ALERTA} días</span></p>
+    <section class="flex flex-wrap items-end gap-x-10 gap-y-3 rounded-lg bg-asfalto px-5 py-4 text-sobre-asfalto" aria-label="Totales">
+      <p><span class="letrero block text-4xl font-bold tabular-nums">{filas.length}</span><span class="text-sm text-sobre-asfalto/70">{filas.length === 1 ? 'encomienda' : 'encomiendas'}</span></p>
+      <p><span class="letrero block text-4xl font-bold tabular-nums">{bultos}</span><span class="text-sm text-sobre-asfalto/70">{bultos === 1 ? 'bulto' : 'bultos'}</span></p>
+      <p><span class="letrero block text-4xl font-bold tabular-nums">{destinos}</span><span class="text-sm text-sobre-asfalto/70">{destinos === 1 ? 'destino' : 'destinos'}</span></p>
+      <p><span class="letrero block text-4xl font-bold tabular-nums {atrasadas ? 'text-rojo-asfalto' : ''}">{atrasadas}</span><span class="text-sm text-sobre-asfalto/70">con más de {DIAS_ALERTA} días</span></p>
       {#if filas.length > 5}
         <label class="relative ml-auto w-full max-w-sm min-w-56 text-tinta">
           <span class="sr-only">Filtrar</span>

@@ -62,13 +62,13 @@ export function ticketHtml(c: Comprobante): string {
 <style>
   @page { margin: 3mm; }
   * { box-sizing: border-box; }
-  body { width: 74mm; margin: 0; font: 12px/1.3 "DejaVu Serif", Georgia, serif; color: #000; }
+  body { width: 74mm; margin: 0; font: 12px/1.3 "DejaVu Serif", Georgia, serif; color: oklch(0 0 0); }
   p { margin: 2px 0; }
   h1 { font-size: 15px; margin: 0; text-align: center; }
   .c { text-align: center; } .r { text-align: right; } .small { font-size: 10px; word-break: break-all; }
   .sep { text-align: center; letter-spacing: 1px; margin: 3px 0; }
   .g { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 4px 0; }
-  .lbl { font-size: 10px; border-bottom: 1px dotted #000; display: inline-block; }
+  .lbl { font-size: 10px; border-bottom: 1px dotted oklch(0 0 0); display: inline-block; }
   table { width: 100%; border-collapse: collapse; } td { padding: 1px 0; vertical-align: top; }
   .total { text-align: right; font-size: 14px; margin-top: 4px; }
   .qrs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2mm 4mm; margin-top: 6px; }

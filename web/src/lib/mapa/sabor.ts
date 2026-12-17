@@ -14,13 +14,16 @@
  */
 import { LIGHT, type Flavor } from '@protomaps/basemaps'
 import type { LayerSpecification } from 'maplibre-gl'
+import { enOklch, leerColor, rgbaEnOklch } from '#lib/ui/oklch.ts'
 
-const TIERRA = '#f2efe9'
-const AGUA = '#aad3df'
-const ETIQUETA_AGUA = '#4d80b3'
-const BOSQUE = '#add19e'
-const PARQUE = '#c8facc'
-const GRIS_BORDE = '#bbbbbb'
+export { leerColor }
+
+const TIERRA = 'oklch(0.953 0.009 84.6)'
+const AGUA = 'oklch(0.841 0.046 217.5)'
+const ETIQUETA_AGUA = 'oklch(0.586 0.096 249.8)'
+const BOSQUE = 'oklch(0.821 0.08 136.6)'
+const PARQUE = 'oklch(0.938 0.08 147)'
+const GRIS_BORDE = 'oklch(0.792 0 0)'
 
 export const SABOR_OSM: Flavor = {
   ...LIGHT,
@@ -28,93 +31,93 @@ export const SABOR_OSM: Flavor = {
   earth: TIERRA,
   park_a: PARQUE,
   park_b: PARQUE,
-  hospital: '#ffffe5',
-  industrial: '#ebdbe8',
-  school: '#ffffe5',
+  hospital: 'oklch(0.993 0.034 107)',
+  industrial: 'oklch(0.908 0.025 331.9)',
+  school: 'oklch(0.993 0.034 107)',
   wood_a: BOSQUE,
   wood_b: BOSQUE,
-  pedestrian: '#dddde8',
-  scrub_a: '#c8d7ab',
-  scrub_b: '#c8d7ab',
-  glacier: '#ddecec',
-  sand: '#f5e9c6',
-  beach: '#fff1ba',
-  aerodrome: '#e9e7e2',
-  runway: '#bbbbcc',
+  pedestrian: 'oklch(0.901 0.015 286.1)',
+  scrub_a: 'oklch(0.856 0.061 123)',
+  scrub_b: 'oklch(0.856 0.061 123)',
+  glacier: 'oklch(0.932 0.016 196.9)',
+  sand: 'oklch(0.935 0.048 91.3)',
+  beach: 'oklch(0.956 0.072 95.5)',
+  aerodrome: 'oklch(0.928 0.007 88.6)',
+  runway: 'oklch(0.797 0.024 285.8)',
   water: AGUA,
-  zoo: '#c8facc',
-  military: '#f3e3dd',
+  zoo: 'oklch(0.938 0.08 147)',
+  military: 'oklch(0.927 0.019 41.8)',
   tunnel_other_casing: GRIS_BORDE,
   tunnel_minor_casing: GRIS_BORDE,
   tunnel_link_casing: GRIS_BORDE,
   tunnel_major_casing: GRIS_BORDE,
   tunnel_highway_casing: GRIS_BORDE,
-  tunnel_other: '#f5f5f5',
-  tunnel_minor: '#f5f5f5',
-  tunnel_link: '#f5f5f5',
-  tunnel_major: '#f5f5f5',
-  tunnel_highway: '#f5f5f5',
-  pier: '#f2efe9',
-  buildings: '#d9d0c9',
+  tunnel_other: 'oklch(0.97 0 0)',
+  tunnel_minor: 'oklch(0.97 0 0)',
+  tunnel_link: 'oklch(0.97 0 0)',
+  tunnel_major: 'oklch(0.97 0 0)',
+  tunnel_highway: 'oklch(0.97 0 0)',
+  pier: 'oklch(0.953 0.009 84.6)',
+  buildings: 'oklch(0.863 0.014 60.5)',
   minor_service_casing: GRIS_BORDE,
   minor_casing: GRIS_BORDE,
   link_casing: GRIS_BORDE,
-  major_casing_late: '#8f8f8f',
-  highway_casing_late: '#dc2a67',
-  other: '#fa8072',
-  minor_service: '#ffffff',
-  minor_a: '#ffffff',
-  minor_b: '#ffffff',
-  link: '#ffffff',
-  major_casing_early: '#8f8f8f',
-  major: '#ffffff',
-  highway_casing_early: '#dc2a67',
-  highway: '#e892a2',
-  railway: '#707070',
-  boundaries: '#8d618b',
+  major_casing_late: 'oklch(0.65 0 0)',
+  highway_casing_late: 'oklch(0.591 0.213 7.2)',
+  other: 'oklch(0.735 0.152 28.1)',
+  minor_service: 'oklch(1 0 0)',
+  minor_a: 'oklch(1 0 0)',
+  minor_b: 'oklch(1 0 0)',
+  link: 'oklch(1 0 0)',
+  major_casing_early: 'oklch(0.65 0 0)',
+  major: 'oklch(1 0 0)',
+  highway_casing_early: 'oklch(0.591 0.213 7.2)',
+  highway: 'oklch(0.752 0.105 7.8)',
+  railway: 'oklch(0.545 0 0)',
+  boundaries: 'oklch(0.554 0.082 328.2)',
   bridges_other_casing: GRIS_BORDE,
   bridges_minor_casing: GRIS_BORDE,
   bridges_link_casing: GRIS_BORDE,
-  bridges_major_casing: '#8f8f8f',
-  bridges_highway_casing: '#dc2a67',
-  bridges_other: '#fa8072',
-  bridges_minor: '#ffffff',
-  bridges_link: '#ffffff',
-  bridges_major: '#ffffff',
-  bridges_highway: '#e892a2',
-  roads_label_minor: '#333333',
-  roads_label_minor_halo: '#ffffff',
-  roads_label_major: '#333333',
-  roads_label_major_halo: '#ffffff',
+  bridges_major_casing: 'oklch(0.65 0 0)',
+  bridges_highway_casing: 'oklch(0.591 0.213 7.2)',
+  bridges_other: 'oklch(0.735 0.152 28.1)',
+  bridges_minor: 'oklch(1 0 0)',
+  bridges_link: 'oklch(1 0 0)',
+  bridges_major: 'oklch(1 0 0)',
+  bridges_highway: 'oklch(0.752 0.105 7.8)',
+  roads_label_minor: 'oklch(0.321 0 0)',
+  roads_label_minor_halo: 'oklch(1 0 0)',
+  roads_label_major: 'oklch(0.321 0 0)',
+  roads_label_major_halo: 'oklch(1 0 0)',
   ocean_label: ETIQUETA_AGUA,
-  subplace_label: '#555555',
-  subplace_label_halo: '#ffffff',
-  city_label: '#222222',
-  city_label_halo: '#ffffff',
-  state_label: '#8d618b',
-  state_label_halo: '#ffffff',
-  country_label: '#8d618b',
-  address_label: '#666666',
-  address_label_halo: '#ffffff',
+  subplace_label: 'oklch(0.45 0 0)',
+  subplace_label_halo: 'oklch(1 0 0)',
+  city_label: 'oklch(0.252 0 0)',
+  city_label_halo: 'oklch(1 0 0)',
+  state_label: 'oklch(0.554 0.082 328.2)',
+  state_label_halo: 'oklch(1 0 0)',
+  country_label: 'oklch(0.554 0.082 328.2)',
+  address_label: 'oklch(0.51 0 0)',
+  address_label_halo: 'oklch(1 0 0)',
   landcover: {
     // A poca escala (zoom < 7), suave como en Carto: ahí casi todo es tierra.
-    barren: '#eee5dc',
-    farmland: '#eef0d5',
-    forest: '#d7e6c8',
-    glacier: '#ddecec',
-    grassland: '#e3eed5',
-    scrub: '#e3e9d2',
-    urban_area: '#e0dfdf',
+    barren: 'oklch(0.927 0.016 67.6)',
+    farmland: 'oklch(0.947 0.036 110.5)',
+    forest: 'oklch(0.906 0.043 129)',
+    glacier: 'oklch(0.932 0.016 196.9)',
+    grassland: 'oklch(0.934 0.035 126.5)',
+    scrub: 'oklch(0.923 0.031 118.9)',
+    urban_area: 'oklch(0.904 0.001 17.2)',
   },
 }
 
 /** Relleno y borde de cada categoría de carretera de OpenStreetMap (`kind_detail`), los de Carto. */
 const VIAS: Record<string, [relleno: string, borde: string]> = {
-  motorway: ['#e892a2', '#dc2a67'],
-  trunk: ['#f9b29c', '#c84e2f'],
-  primary: ['#fcd6a4', '#a06b00'],
-  secondary: ['#f7fabf', '#707d05'],
-  tertiary: ['#ffffff', '#8f8f8f'],
+  motorway: ['oklch(0.752 0.105 7.8)', 'oklch(0.591 0.213 7.2)'],
+  trunk: ['oklch(0.825 0.089 37.9)', 'oklch(0.582 0.162 35.3)'],
+  primary: ['oklch(0.897 0.077 74.2)', 'oklch(0.57 0.12 74.9)'],
+  secondary: ['oklch(0.969 0.076 110.1)', 'oklch(0.56 0.127 116.8)'],
+  tertiary: ['oklch(1 0 0)', 'oklch(0.65 0 0)'],
 }
 
 /** Capas de autopistas y vías principales (normales, puentes y túneles; relleno o borde). */
@@ -143,23 +146,6 @@ export function colorearVias(capas: LayerSpecification[], sabor: Flavor = SABOR_
   })
 }
 
-type Rgba = [number, number, number, number]
-
-/** `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()` y `rgba()`: los formatos de los colores de Protomaps y de este archivo. */
-export function leerColor(texto: string): Rgba | null {
-  const t = texto.trim().toLowerCase()
-  let m = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(t)
-  if (m) {
-    let h = m[1]!
-    if (h.length === 3) h = [...h].map((c) => c + c).join('')
-    const n = (i: number) => parseInt(h.slice(i, i + 2), 16)
-    return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1]
-  }
-  m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(t)
-  if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])]
-  return null
-}
-
 const limitar = (x: number) => Math.min(1, Math.max(0, x))
 
 /**
@@ -178,20 +164,21 @@ export function filtroOscuro(color: string): string {
     0.426 * r + 1.43 * g - 0.856 * b,
   ].map(limitar)
   const final = girado.map((x) => Math.round(limitar((limitar(x * 0.95) - 0.5) * 0.9 + 0.5) * 255))
-  return `rgba(${final.join(', ')}, ${c[3]})`
+  return rgbaEnOklch([final[0]!, final[1]!, final[2]!, c[3]])
 }
 
-function oscurecerValor(valor: unknown): unknown {
-  if (typeof valor === 'string') return filtroOscuro(valor)
-  if (Array.isArray(valor)) return valor.map(oscurecerValor)
-  return valor
-}
-
-/** Las capas en el tema oscuro: cada color de su `paint` pasado por `filtroOscuro`. */
-export function oscurecer(capas: LayerSpecification[]): LayerSpecification[] {
+/** Cada color del `paint` de las capas (también dentro de expresiones) pasado por `f`. */
+function pintar(capas: LayerSpecification[], f: (color: string) => string): LayerSpecification[] {
+  const valor = (v: unknown): unknown => (typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map(valor) : v)
   return capas.map((capa) => {
     if (!capa.paint) return capa
-    const paint = Object.fromEntries(Object.entries(capa.paint).map(([clave, valor]) => [clave, clave.endsWith('-color') ? oscurecerValor(valor) : valor]))
+    const paint = Object.fromEntries(Object.entries(capa.paint).map(([clave, v]) => [clave, clave.endsWith('-color') ? valor(v) : v]))
     return { ...capa, paint } as LayerSpecification
   })
 }
+
+/** Las capas en el tema oscuro: cada color de su `paint` pasado por `filtroOscuro`. */
+export const oscurecer = (capas: LayerSpecification[]): LayerSpecification[] => pintar(capas, filtroOscuro)
+
+/** Los colores que traen las capas de Protomaps (hex) pasados a oklch, como el resto. */
+export const enOklchCapas = (capas: LayerSpecification[]): LayerSpecification[] => pintar(capas, enOklch)

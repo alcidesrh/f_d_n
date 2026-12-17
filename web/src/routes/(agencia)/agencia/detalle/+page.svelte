@@ -47,20 +47,20 @@
 
 {#if v.tramosElegidos.length}
   <div class="flex flex-1 flex-col gap-5">
-    <section class="overflow-hidden rounded-lg bg-asfalto text-[#E4EAEA]" aria-label="La compra">
+    <section class="overflow-hidden rounded-lg bg-asfalto text-sobre-asfalto" aria-label="La compra">
       {#each v.tramosElegidos as t, i (t.salida.id)}
         <div class="flex flex-col gap-1 border-b border-white/10 px-4 py-3">
           <span class="flex items-baseline justify-between gap-3">
             <span class="letrero text-lg font-bold">{v.idaYVuelta ? (i === 0 ? 'Ida' : 'Regreso') : 'Viaje'} {siglasRuta(t.salida.ruta)}</span>
             <span class="text-sm font-semibold tabular-nums">{t.cotizacion?.total.texto ?? ''}</span>
           </span>
-          <span class="text-sm text-[#E4EAEA]/70 first-letter:uppercase">{cuando(t)}</span>
+          <span class="text-sm text-sobre-asfalto/70 first-letter:uppercase">{cuando(t)}</span>
           <span class="text-sm">{t.seleccion.length === 1 ? 'Asiento' : 'Asientos'} <span class="font-semibold tabular-nums">{numeros(t).join(', ')}</span></span>
         </div>
       {/each}
       <div class="flex items-baseline justify-between gap-3 px-4 py-3">
-        <span class="text-sm text-[#E4EAEA]/70">Total</span>
-        <span class="letrero text-3xl font-bold text-[#7FD8C4] tabular-nums">{v.total?.texto ?? '—'}</span>
+        <span class="text-sm text-sobre-asfalto/70">Total</span>
+        <span class="letrero text-3xl font-bold text-jade-asfalto tabular-nums">{v.total?.texto ?? '—'}</span>
       </div>
     </section>
 

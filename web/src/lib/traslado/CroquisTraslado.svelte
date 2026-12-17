@@ -222,7 +222,7 @@
     right: -0.4rem;
     bottom: -0.4rem;
     background: var(--asfalto);
-    color: #e4eaea;
+    color: oklch(0.932 0.006 197);
   }
   .conflicto {
     top: -0.4rem;

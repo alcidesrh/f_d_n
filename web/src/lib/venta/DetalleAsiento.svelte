@@ -115,7 +115,7 @@
 <Popover.Root open={true} onOpenChange={(v) => !v && oncerrar()}>
   <Popover.Portal>
     <Popover.Content customAnchor={ancla} side="right" align="start" sideOffset={10} collisionPadding={12}
-      class="z-40 flex max-h-[min(40rem,calc(100dvh-2rem))] w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto rounded-lg border border-linea-2 bg-papel p-4 text-sm shadow-[0_12px_32px_-12px_rgb(0_0_0/.35)]">
+      class="z-40 flex max-h-[min(40rem,calc(100dvh-2rem))] w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto rounded-lg border border-linea-2 bg-papel p-4 text-sm shadow-[0_12px_32px_-12px_oklch(0_0_0/0.35)]">
       {#if error}
         <p class="text-ambar">{error}</p>
       {:else if !detalle}

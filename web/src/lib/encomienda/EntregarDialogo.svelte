@@ -68,9 +68,9 @@
       <ClienteBuscador id="entrega-receptor" cliente={receptor} onelegir={(c) => (receptor = c)} placeholder="{e.destinatario.nombre} (destinatario)" />
     </div>
     {#if e.porCobrar}
-      <div class="flex items-baseline justify-between rounded-md bg-asfalto px-4 py-3 text-[#E4EAEA]">
+      <div class="flex items-baseline justify-between rounded-md bg-asfalto px-4 py-3 text-sobre-asfalto">
         <span class="text-sm">Por cobrar</span>
-        <span class="letrero text-3xl font-bold text-[#F2B33D] tabular-nums">{e.total.texto}</span>
+        <span class="letrero text-3xl font-bold text-ambar-asfalto tabular-nums">{e.total.texto}</span>
       </div>
       <div class="flex flex-col gap-1.5">
         <label for="entrega-factura" class="text-sm font-medium text-tinta-2">Facturar a</label>
